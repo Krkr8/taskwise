@@ -10,6 +10,7 @@ import '../../../shared/settings/sign_in_page.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../theme/tokens.dart';
 import '../../../shared/tasks/labels.dart';
+import '../../../shared/tasks/task_actions.dart';
 import '../../../shared/tasks/task_rows.dart';
 import 'task_detail.dart';
 import 'task_filters.dart';
@@ -156,14 +157,14 @@ class _TaskListPane extends ConsumerWidget {
             ),
             child: TaskToolbar(),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
               Spacing.lg,
               Spacing.xs,
               Spacing.lg,
               Spacing.sm,
             ),
-            child: QuickAddField(),
+            child: QuickAddField(onCreated: onOpen),
           ),
           Expanded(
             child: _Sections(selectedId: selectedId, onOpen: onOpen),
@@ -275,7 +276,11 @@ class _TodayProgressCard extends ConsumerWidget {
 
 /// Elevated single-line "title + Enter" task creation. Keeps focus for rapid entry.
 class QuickAddField extends ConsumerStatefulWidget {
-  const QuickAddField({super.key});
+  const QuickAddField({super.key, this.onCreated});
+
+  /// Opens a new task's details, when the "Open details of a new task"
+  /// setting is on.
+  final ValueChanged<String>? onCreated;
 
   @override
   ConsumerState<QuickAddField> createState() => _QuickAddFieldState();
@@ -294,9 +299,19 @@ class _QuickAddFieldState extends ConsumerState<QuickAddField> {
 
   Future<void> _submit(String value) async {
     if (value.trim().isEmpty) return;
+    final onCreated = widget.onCreated;
+    final open = onCreated != null && opensNewTaskDetails(ref);
     _controller.clear();
-    _focus.requestFocus();
-    await ref.read(taskRepositoryProvider).createTask(title: value.trim());
+    // Keep the focus for rapid entry, unless the details take over.
+    if (open) {
+      _focus.unfocus();
+    } else {
+      _focus.requestFocus();
+    }
+    final task = await ref
+        .read(taskRepositoryProvider)
+        .createTask(title: value.trim());
+    if (open && mounted) onCreated(task.id);
   }
 
   @override

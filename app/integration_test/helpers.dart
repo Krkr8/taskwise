@@ -23,23 +23,32 @@ import 'package:taskwise/state/providers.dart';
 const shotsDir = String.fromEnvironment('SHOTS');
 
 /// Starts the app in English, on [database] or a fresh in-memory one.
+///
+/// New tasks stay closed unless [openNewTaskDetails] is set, so the tests
+/// can add several tasks from the quick-add field in a row.
 Future<AppDatabase> startApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
   String deviceId = 'laptop',
   AppDatabase? database,
+  bool openNewTaskDetails = false,
 }) async {
   configureIntl();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = database ?? AppDatabase(NativeDatabase.memory());
-  await SettingsRepository(db, deviceId: deviceId).setLanguage(AppLanguage.en);
+  final settings = SettingsRepository(db, deviceId: deviceId);
+  await settings.setLanguage(AppLanguage.en);
+  await settings.setOpenNewTaskDetails(openNewTaskDetails);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
         deviceIdProvider.overrideWithValue(deviceId),
         initialSettingsProvider.overrideWithValue(
-          const AppSettings(language: AppLanguage.en),
+          AppSettings(
+            language: AppLanguage.en,
+            openNewTaskDetails: openNewTaskDetails,
+          ),
         ),
         // No desktop pop-ups from the test.
         reminderNotifierProvider.overrideWithValue(NoopNotifier()),

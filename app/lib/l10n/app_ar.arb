@@ -155,6 +155,8 @@
   "taskTapDetailsAndSubtasks": "فتح التفاصيل وإظهار المهام الفرعية",
   "taskTapSubtasksOnly": "إظهار المهام الفرعية فقط",
   "taskTapDetailsOnly": "فتح التفاصيل فقط",
+  "openNewTaskDetails": "فتح تفاصيل المهمة الجديدة",
+  "openNewTaskDetailsHint": "بعد إضافة مهمة تُفتح تفاصيلها لتحدد التاريخ والتذكيرات وغيرها.",
 
   "navCalendar": "التقويم",
   "calendarWeek": "أسبوع",

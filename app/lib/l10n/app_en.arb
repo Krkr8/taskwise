@@ -192,6 +192,8 @@
   "taskTapDetailsAndSubtasks": "Open details and show subtasks",
   "taskTapSubtasksOnly": "Show subtasks only",
   "taskTapDetailsOnly": "Open details only",
+  "openNewTaskDetails": "Open details of a new task",
+  "openNewTaskDetailsHint": "After you add a task, its details open so you can set the date, reminders and more.",
 
   "navCalendar": "Calendar",
   "calendarWeek": "Week",

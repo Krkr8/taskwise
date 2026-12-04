@@ -58,6 +58,7 @@ void main() {
         const AppSettings().taskTapAction,
         TaskTapAction.detailsAndSubtasks,
       );
+      expect(const AppSettings().openNewTaskDetails, isTrue);
     });
 
     test('stores values and marks only week start as synced', () async {
@@ -68,6 +69,7 @@ void main() {
       await repo.setWeekStart(WeekStart.saturday);
       await repo.setWeekStart(WeekStart.monday);
       await repo.setTaskTapAction(TaskTapAction.subtasksOnly);
+      await repo.setOpenNewTaskDetails(false);
 
       expect(
         await repo.loadSettings(),
@@ -77,6 +79,7 @@ void main() {
           timeFormat: TimeFormat.h24,
           weekStart: WeekStart.monday,
           taskTapAction: TaskTapAction.subtasksOnly,
+          openNewTaskDetails: false,
         ),
       );
       final synced = await (db.select(

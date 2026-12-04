@@ -591,6 +591,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskTapDetailsOnly => 'Open details only';
 
   @override
+  String get openNewTaskDetails => 'Open details of a new task';
+
+  @override
+  String get openNewTaskDetailsHint =>
+      'After you add a task, its details open so you can set the date, reminders and more.';
+
+  @override
   String get navCalendar => 'Calendar';
 
   @override

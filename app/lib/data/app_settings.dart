@@ -59,7 +59,8 @@ enum DefaultReminder {
 /// User settings the app reads at runtime.
 ///
 /// Device-only: theme, design, language, time format, snooze options, all-day
-/// reminder time and the desktop background options. Synced (shared across
+/// reminder time, the desktop background options and the task tap and
+/// new-task options. Synced (shared across
 /// the owner's devices once sync lands in M6): week start and the default
 /// reminder.
 final class AppSettings {
@@ -76,6 +77,7 @@ final class AppSettings {
     this.keepRunningInBackground = true,
     this.startOnLogin = false,
     this.taskTapAction = TaskTapAction.detailsAndSubtasks,
+    this.openNewTaskDetails = true,
   });
 
   static const defaultSnoozeMinutes = [5, 15, 60];
@@ -113,6 +115,10 @@ final class AppSettings {
   /// What tapping a task with subtasks does (device-only).
   final TaskTapAction taskTapAction;
 
+  /// A task added from the quick-add field or the calendar opens its details
+  /// right away (device-only, on by default).
+  final bool openNewTaskDetails;
+
   AppSettings copyWith({
     ThemePreference? theme,
     AppDesign? design,
@@ -126,6 +132,7 @@ final class AppSettings {
     bool? keepRunningInBackground,
     bool? startOnLogin,
     TaskTapAction? taskTapAction,
+    bool? openNewTaskDetails,
   }) => AppSettings(
     theme: theme ?? this.theme,
     design: design ?? this.design,
@@ -140,6 +147,7 @@ final class AppSettings {
         keepRunningInBackground ?? this.keepRunningInBackground,
     startOnLogin: startOnLogin ?? this.startOnLogin,
     taskTapAction: taskTapAction ?? this.taskTapAction,
+    openNewTaskDetails: openNewTaskDetails ?? this.openNewTaskDetails,
   );
 
   @override
@@ -156,7 +164,8 @@ final class AppSettings {
       other.allDayReminderMinutes == allDayReminderMinutes &&
       other.keepRunningInBackground == keepRunningInBackground &&
       other.startOnLogin == startOnLogin &&
-      other.taskTapAction == taskTapAction;
+      other.taskTapAction == taskTapAction &&
+      other.openNewTaskDetails == openNewTaskDetails;
 
   @override
   int get hashCode => Object.hash(
@@ -172,6 +181,7 @@ final class AppSettings {
     keepRunningInBackground,
     startOnLogin,
     taskTapAction,
+    openNewTaskDetails,
   );
 }
 

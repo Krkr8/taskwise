@@ -22,6 +22,7 @@ abstract final class SettingKeys {
   static const keepRunningInBackground = 'keep_running_in_background';
   static const startOnLogin = 'start_on_login';
   static const taskTapAction = 'task_tap';
+  static const openNewTaskDetails = 'open_new_task_details';
 
   /// Active snoozes (JSON list of [Snooze]); device-only.
   static const snoozes = 'snoozes';
@@ -88,6 +89,9 @@ class SettingsRepository extends RepositoryBase {
 
   Future<void> setTaskTapAction(TaskTapAction value) =>
       _put(SettingKeys.taskTapAction, value.name, synced: false);
+
+  Future<void> setOpenNewTaskDetails(bool value) =>
+      _put(SettingKeys.openNewTaskDetails, '$value', synced: false);
 
   Future<void> setDefaultReminder(DefaultReminder value) =>
       _put(SettingKeys.defaultReminder, value.name, synced: true);
@@ -320,6 +324,7 @@ class SettingsRepository extends RepositoryBase {
       taskTapAction:
           TaskTapAction.values.asNameMap()[values[SettingKeys.taskTapAction]] ??
           TaskTapAction.detailsAndSubtasks,
+      openNewTaskDetails: values[SettingKeys.openNewTaskDetails] != 'false',
     );
   }
 

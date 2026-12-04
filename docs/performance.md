@@ -155,6 +155,39 @@ after.
   sections takes about 0.5 ms, and the month's calendar items (including
   repeats) about 0.5 ms.
 
+## Memory
+
+Measured on 2026-12-04 for 1.5.0, on the Fedora laptop (16 GB).
+
+**The real release app**, started with an empty database (a separate data folder, `XDG_DATA_HOME=<temp dir>`), read 30 seconds after start from `/proc/<pid>/status` and `smaps_rollup`, three runs each:
+
+| Build | Resident (RSS) | Proportional (PSS) | Private (PSS anon) | Peak RSS |
+|---|---|---|---|---|
+| 1.4.0 release | 219–229 MB | 149–159 MB | 112–122 MB | 219–239 MB |
+| 1.5.0 release | 215–227 MB | 146–158 MB | 108–121 MB | 218–234 MB |
+
+RSS counts the shared libraries (GTK, the Flutter engine) in full; PSS splits them with the other programs that use them, so it is closer to what Taskwise itself adds. For comparison, the installed 1.4.0 with the maintainer's own tasks, after 10 minutes: RSS 216 MB, PSS 145 MB.
+
+**With 2,000 tasks and the new "Open details of a new task"**, in a profile build (`integration_test/memory_test.dart`; the test framework runs inside the app, so a few MB more than a release build):
+
+```bash
+cd app
+flutter drive --profile -d linux \
+  --driver=test_driver/integration_test.dart \
+  --target=integration_test/memory_test.dart
+```
+
+| Step | RSS (MB) | Change (MB) |
+|---|---|---|
+| started, no tasks | 231.6 | +0.0 |
+| 2,000 tasks in the list | 253.4 | +21.8 |
+| +20 tasks, details open (desktop) | 262.1 | +30.5 |
+| +20 tasks, details open (phone) | 261.1 | +29.5 |
+| +20 tasks, details closed (phone) | 269.8 | +38.1 |
+| +20 tasks, details open again (phone) | 264.8 | +33.1 |
+
+Peak: 284 MB. Between runs the numbers move by about 10 MB (the Dart garbage collector decides when to give memory back). Opening the details after each new task costs no lasting memory: the second round with the details open ended lower than the round with them closed, so nothing leaks.
+
 ## Web
 
 Measured on 2026-11-27 with the release web build (`flutter build web --pwa-strategy=none`, the same files the site serves under `/app/`), in Chrome for Testing 158 on the Fedora laptop, **headless with software rendering** (no GPU). Real browsers with a GPU should do at least as well. 2,000 tasks, spread like the desktop test's, were imported with Settings → Backup → Import from a file (a file made with the same generator idea; no subtasks, tags or reminders).

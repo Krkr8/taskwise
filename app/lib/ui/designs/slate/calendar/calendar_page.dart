@@ -97,7 +97,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             date,
             timeMinutes: minutes,
           );
-          if (id != null && wide) openTask(id);
+          if (id != null && mounted && opensNewTaskDetails(ref)) {
+            openTask(id);
+          }
         }
 
         void openDay(LocalDate day) {
@@ -357,7 +359,11 @@ class DayAgenda extends ConsumerWidget {
                 icon: const Icon(Icons.add_rounded),
                 onPressed: () async {
                   final id = await addTaskOnDate(context, ref, day);
-                  if (id != null) onOpen(id);
+                  if (id != null &&
+                      context.mounted &&
+                      opensNewTaskDetails(ref)) {
+                    onOpen(id);
+                  }
                 },
               ),
               if (onClose != null)

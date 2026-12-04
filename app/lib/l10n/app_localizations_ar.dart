@@ -613,6 +613,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskTapDetailsOnly => 'فتح التفاصيل فقط';
 
   @override
+  String get openNewTaskDetails => 'فتح تفاصيل المهمة الجديدة';
+
+  @override
+  String get openNewTaskDetailsHint =>
+      'بعد إضافة مهمة تُفتح تفاصيلها لتحدد التاريخ والتذكيرات وغيرها.';
+
+  @override
   String get navCalendar => 'التقويم';
 
   @override

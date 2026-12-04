@@ -72,6 +72,12 @@ void appTest(
       db,
       deviceId: 'test',
     ).setTaskTapAction(settings.taskTapAction);
+    if (!settings.openNewTaskDetails) {
+      await SettingsRepository(
+        db,
+        deviceId: 'test',
+      ).setOpenNewTaskDetails(false);
+    }
 
     await tester.pumpWidget(
       ProviderScope(
@@ -135,17 +141,57 @@ void main() {
     expect(find.byType(BrutalNavRail), findsOneWidget);
   });
 
-  appTest('quick add puts an undated task under "No date"', (
+  appTest(
+    'quick add puts an undated task under "No date"',
+    (tester, repo) async {
+      await _quickAdd(tester, 'Buy milk');
+
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text('NO DATE'), findsOneWidget);
+      // The field is cleared and ready for the next task.
+      expect(find.widgetWithText(TextField, 'Buy milk'), findsNothing);
+    },
+    settings: const AppSettings(
+      language: AppLanguage.en,
+      openNewTaskDetails: false,
+    ),
+  );
+
+  appTest('quick add opens the new task\'s details beside the list', (
     tester,
     repo,
   ) async {
     await _quickAdd(tester, 'Buy milk');
 
-    expect(find.text('Buy milk'), findsOneWidget);
-    expect(find.text('NO DATE'), findsOneWidget);
-    // The field is cleared and ready for the next task.
-    expect(find.widgetWithText(TextField, 'Buy milk'), findsNothing);
+    expect(find.byType(TaskDetailView), findsOneWidget);
+    // The details' title field; the quick-add field is empty again.
+    expect(find.widgetWithText(TextField, 'Buy milk'), findsOneWidget);
   });
+
+  appTest('quick add opens the new task\'s details on a phone', (
+    tester,
+    repo,
+  ) async {
+    await _quickAdd(tester, 'Buy milk');
+
+    expect(find.byType(TaskDetailPage), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Buy milk'), findsOneWidget);
+  }, size: _phone);
+
+  appTest(
+    'quick add leaves the details closed when the setting is off',
+    (tester, repo) async {
+      await _quickAdd(tester, 'Buy milk');
+
+      expect(find.byType(TaskDetailPage), findsNothing);
+      expect(find.text('Buy milk'), findsOneWidget);
+    },
+    size: _phone,
+    settings: const AppSettings(
+      language: AppLanguage.en,
+      openNewTaskDetails: false,
+    ),
+  );
 
   appTest('tasks are grouped by due date', (tester, repo) async {
     await repo.createTask(title: 'Late', dueDate: LocalDate(2026, 10, 19));

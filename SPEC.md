@@ -165,6 +165,7 @@ Two types, a task can mix both:
 - Language: English / Arabic (switches layout to RTL)
 - Week starts on: Sunday (default) / Saturday / Monday
 - Tapping a task with subtasks (M13, device-only): Open details and show subtasks (default) / Show subtasks only (an arrow on the row opens the details) / Open details only.
+- Open details of a new task (1.5.0, device-only, on by default): a task added from the quick-add field or the calendar opens its details right away (the panel on wide screens, a page on phones). Off: quick add keeps the focus for the next task, and the calendar doesn't open the new task.
 - Time format: 12h / 24h
 - Default reminder (e.g., none / at due time / 15 min before) — M4: added when a task first gets a due time and has no reminders; synced.
 - Default snooze durations — M4: pick up to 3 of 5/10/15/30/60/120 min (default 5/15/60); device-only. Plus the all-day reminder time and, on desktop, keep running in background / start on login.
@@ -349,7 +350,11 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-11-28)
+### Where we left off (2026-12-04)
+- **Status for a new chat:** **1.5.0 adds "Open details of a new task"** (Settings → Tasks, device-only, on by default; a small feature asked for by the maintainer outside the milestones). Quick add (all four designs) and the calendar's add open the new task's details; with the setting off, quick add keeps the focus as before. Tests: 474 app tests (+1 skipped), shared 155, server 151. The integration helper `startApp` keeps the setting off so the location test can add tasks in a row. Memory, measured for this release (`docs/performance.md#memory`): the Linux release build uses about 220 MB resident (about 150 MB proportional) after start, the same as 1.4.0; with 2,000 tasks about 250–270 MB, and opening the details after adding tasks doesn't grow it. Still to do by the maintainer: publish the v1.5.0 draft release, update the devices, and the M15 checks below.
+- **Next:** to be chosen with the maintainer.
+
+### Earlier (2026-11-28)
 - **Status for a new chat:** **M15 (web reminders) is merged and tagged v1.4.0** (2026-11-28). The production server runs it (commit `684333c`) with the VAPID keys set (private key only in `~/.config/taskwise/server-secrets.env`). A live check on a server preview with a scratch database passed: a reminder due 2 minutes after the plan upload was delivered by Vercel Queues 1.7 s after its time, and an already-due one at once. Still to do by the maintainer: publish v1.3.0 and v1.4.0, update the other devices to 1.4.0 (they plan the browser's reminders), then the iPhone Home Screen test (Settings → Turn on notifications in this browser, a reminder 3 minutes ahead with the app closed) and a desktop browser test.
 - **Next after M15:** to be chosen with the maintainer.
 
@@ -389,6 +394,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M13 Subtasks tree, Skip, missed repeats | ✅ Released (v1.2.0), device test pending | 2026-11-18 | Subtasks unfold under their task on a tree line (list and calendar) with a per-device tap setting (`handleTaskTap`, `SubtaskTree` + a `SubtaskTreeStyle` per design); Skip any task (`Task.skipped` on top of `done`, schema v5, Undo); missed repeats roll over on their own (`missedRepeatDate`, `rollOverMissedRepeats`, `missedRepeatsProvider` waiting for sync), with derived (UUID v5) ids for every next copy. Four mockups by design agents, approved as they are. 536 automated tests (app 310 + 1 live, shared 146, server 80). |
 | M14 Web app | ✅ Released (v1.3.0), maintainer test pending | 2026-11-27 | Taskwise in the browser (`/app/`) plus a home page (EN + AR) on Vercel, deployed by `web.yml` on a published release. `AppTarget`, conditional imports, drift on wasm/OPFS, own service worker, `DeviceType.web`, sign-in with a server address, Brutal + Lapis, iPhone Home Screen guide, CORS on the server. Local checks: 366 app tests (+1 live skipped), shared 146, server 85; browser smoke test (sign in, add a task, reload, second tab) passes in Chrome; native Linux integration tests unchanged. Web with 2,000 tasks (headless, software rendering, Fast 4G): first visit 6.0 s to the first screen (7.2 s with the list), 3.3 MB; list scroll about 30 frames a second, calendar switch one 367 ms frame (`docs/performance.md`). |
 | M15 Web reminders | ✅ Built (v1.4.0), live queue check passed, device test pending | 2026-11-28 | Reminders in the browser through Web Push: a push plan per web device uploaded by the apps, server tables, Vercel Queues (Node timer on Docker), `web-push` with VAPID keys, service worker notification that opens the task, Settings → Notifications section in the web app (Brutal + Lapis), sign-out removes the subscription. Local checks: 436 app tests (+1 skipped), shared 152 (in 3 time zones), server 143; site check, browser checks (push shows a notification, tap opens the task) and the web smoke test pass; Linux location integration tests pass. |
+| 1.5.0 Open a new task's details | ✅ Tagged v1.5.0, device test pending | 2026-12-04 | Settings → Tasks → "Open details of a new task" (device-only, on by default): quick add in all four designs and the calendar's add open the new task's details. RAM measured: release build ~220 MB RSS / ~150 MB PSS at start, same as 1.4.0 (`docs/performance.md#memory`, new `integration_test/memory_test.dart`). |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

@@ -82,6 +82,11 @@ the "Tapping a task with subtasks" setting), `showsDetailsArrow` and `skipTask`,
 `SubtaskTreeStyle` from `designs/<name>/tasks/subtask_tree_style.dart` and draws its own
 Skip button and skipped look. The mockups each design follows are in `design/m13/`.
 
+**Opening a new task (1.5.0).** Each design's `QuickAddField` takes an `onCreated` callback
+(the list page's "open task"), and the calendar's add opens the task too; both ask
+`opensNewTaskDetails` in `ui/shared/tasks/task_actions.dart`, which reads the "Open details of a
+new task" setting.
+
 **How a design finds a file.** A design folder holds only the files that design changed. For any other file it uses Classic's copy, and otherwise the one in `shared/`. For example, Lapis has no reminder editor of its own, so its task details import `designs/classic/tasks/reminder_editor.dart`. Shared files never import from a design folder.
 
 **Themes do most of the work.** Shared screens take their colours, fonts and shapes from the current design's theme, so the sign-in page looks right in every design without four copies.

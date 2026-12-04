@@ -154,6 +154,13 @@ class SettingsPage extends ConsumerWidget {
                 onSelectionChanged: (s) => repo.setTaskTapAction(s.single),
               ),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.openNewTaskDetails),
+              subtitle: Text(l10n.openNewTaskDetailsHint),
+              value: settings.openNewTaskDetails,
+              onChanged: repo.setOpenNewTaskDetails,
+            ),
             _Section(l10n.settingsNotifications),
             _Setting(
               label: l10n.defaultReminder,

@@ -77,6 +77,12 @@ void appTest(
         deviceId: 'test',
       ).setTaskTapAction(settings.taskTapAction);
     }
+    if (!settings.openNewTaskDetails) {
+      await SettingsRepository(
+        db,
+        deviceId: 'test',
+      ).setOpenNewTaskDetails(false);
+    }
 
     await tester.pumpWidget(
       ProviderScope(
@@ -295,17 +301,57 @@ void main() {
     expect(find.byType(NavigationRail), findsOneWidget);
   });
 
-  appTest('quick add puts an undated task under "No date"', (
+  appTest(
+    'quick add puts an undated task under "No date"',
+    (tester, repo) async {
+      await _quickAdd(tester, 'Buy milk');
+
+      expect(find.text('Buy milk'), findsOneWidget);
+      expect(find.text('No date'), findsOneWidget);
+      // The field is cleared and ready for the next task.
+      expect(find.widgetWithText(TextField, 'Buy milk'), findsNothing);
+    },
+    settings: const AppSettings(
+      language: AppLanguage.en,
+      openNewTaskDetails: false,
+    ),
+  );
+
+  appTest('quick add opens the new task\'s details beside the list', (
     tester,
     repo,
   ) async {
     await _quickAdd(tester, 'Buy milk');
 
-    expect(find.text('Buy milk'), findsOneWidget);
-    expect(find.text('No date'), findsOneWidget);
-    // The field is cleared and ready for the next task.
-    expect(find.widgetWithText(TextField, 'Buy milk'), findsNothing);
+    expect(find.byType(TaskDetailView), findsOneWidget);
+    // The details' title field; the quick-add field is empty again.
+    expect(find.widgetWithText(TextField, 'Buy milk'), findsOneWidget);
   });
+
+  appTest('quick add opens the new task\'s details on a phone', (
+    tester,
+    repo,
+  ) async {
+    await _quickAdd(tester, 'Buy milk');
+
+    expect(find.byType(TaskDetailPage), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Buy milk'), findsOneWidget);
+  }, size: _phone);
+
+  appTest(
+    'quick add leaves the details closed when the setting is off',
+    (tester, repo) async {
+      await _quickAdd(tester, 'Buy milk');
+
+      expect(find.byType(TaskDetailPage), findsNothing);
+      expect(find.text('Buy milk'), findsOneWidget);
+    },
+    size: _phone,
+    settings: const AppSettings(
+      language: AppLanguage.en,
+      openNewTaskDetails: false,
+    ),
+  );
 
   appTest('tasks are grouped by due date', (tester, repo) async {
     await repo.createTask(title: 'Late', dueDate: LocalDate(2026, 10, 19));
@@ -619,6 +665,39 @@ void main() {
     expect(task.dueDate, LocalDate(2026, 10, 21));
     expect(task.dueTimeMinutes, isNull);
   });
+
+  Future<void> addFromCalendar(WidgetTester tester, String title) async {
+    await openCalendar(tester);
+    await tester.tap(find.byTooltip('Add task'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, title);
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+  }
+
+  appTest('a task added in the calendar opens its details', (
+    tester,
+    repo,
+  ) async {
+    await addFromCalendar(tester, 'Dentist');
+    expect(find.byType(TaskDetailPage), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Dentist'), findsOneWidget);
+  }, size: _phone);
+
+  appTest(
+    'the calendar leaves a new task closed when the setting is off',
+    (tester, repo) async {
+      await addFromCalendar(tester, 'Dentist');
+      expect(find.byType(TaskDetailPage), findsNothing);
+      final tasks = await tester.runAsync(() => repo.watchEntries().first);
+      expect(tasks!.single.task.title, 'Dentist');
+    },
+    size: _phone,
+    settings: const AppSettings(
+      language: AppLanguage.en,
+      openNewTaskDetails: false,
+    ),
+  );
 
   appTest('the repeat editor sets a rule', (tester, repo) async {
     final task = await repo.createTask(

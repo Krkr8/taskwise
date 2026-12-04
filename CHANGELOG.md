@@ -6,6 +6,12 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-04
+
+### Added
+
+- **A new task opens its details.** When you add a task from the quick-add field or the calendar, its details open right away, so you can set the date, reminders, subtasks and more. On a computer they open in the panel beside the list, on a phone as their own page. Don't want it? Turn off **Settings → Tasks → Open details of a new task** (each device has its own setting), and the quick-add field stays ready for the next task as before. In the calendar, with the setting off, a new task no longer opens in the side panel either.
+
 ## [1.4.0] - 2026-11-28
 
 ### Added

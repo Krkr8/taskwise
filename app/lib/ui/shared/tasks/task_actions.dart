@@ -138,3 +138,8 @@ void handleTaskTap(
 bool showsDetailsArrow(WidgetRef ref, {required bool hasSubtasks}) =>
     hasSubtasks &&
     ref.watch(appSettingsProvider).taskTapAction == TaskTapAction.subtasksOnly;
+
+/// Whether a task the user just added opens its details (the "Open details
+/// of a new task" setting).
+bool opensNewTaskDetails(WidgetRef ref) =>
+    ref.read(appSettingsProvider).openNewTaskDetails;

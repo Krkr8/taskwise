@@ -992,6 +992,18 @@ abstract class AppLocalizations {
   /// **'Open details only'**
   String get taskTapDetailsOnly;
 
+  /// No description provided for @openNewTaskDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Open details of a new task'**
+  String get openNewTaskDetails;
+
+  /// No description provided for @openNewTaskDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After you add a task, its details open so you can set the date, reminders and more.'**
+  String get openNewTaskDetailsHint;
+
   /// No description provided for @navCalendar.
   ///
   /// In en, this message translates to:
