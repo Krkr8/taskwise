@@ -147,7 +147,7 @@ Any other proxy (nginx, Traefik) works too. It must pass the real client address
 
 ### 4. Create your account
 
-You do this once. Choose a username and a password of at least 10 characters. In the app: **Settings → Sync → Connect to your server → First time? Create the account**. Or from a terminal:
+You do this once. Choose a username and a password of at least 10 characters. In the app: **Settings → Sync → Connect to your server → Is it a new server of yours? Create its account**. Or from a terminal:
 
 ```bash
 curl -X POST https://taskwise.example.com/api/v1/auth/setup \

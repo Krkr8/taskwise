@@ -644,6 +644,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
   /// No description provided for @save.
   ///
   /// In en, this message translates to:
@@ -1457,13 +1463,13 @@ abstract class AppLocalizations {
   /// No description provided for @signInCreateAccount.
   ///
   /// In en, this message translates to:
-  /// **'First time? Create the account'**
+  /// **'Is it a new server of yours? Create its account'**
   String get signInCreateAccount;
 
   /// No description provided for @signInCreateAccountHelp.
   ///
   /// In en, this message translates to:
-  /// **'Enter the setup secret you set on the server (SETUP_SECRET). It\'s only needed this once. Choose a password of at least 10 characters.'**
+  /// **'Enter the setup secret you set on the server (SETUP_SECRET). Choose a password of at least 10 characters.'**
   String get signInCreateAccountHelp;
 
   /// No description provided for @signInSetupSecret.
@@ -1483,6 +1489,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I already have an account'**
   String get signInHaveAccount;
+
+  /// No description provided for @accountLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Did someone send you an invite or a password link?'**
+  String get accountLinkHint;
+
+  /// No description provided for @accountLinkHave.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a link'**
+  String get accountLinkHave;
+
+  /// No description provided for @accountLinkPasteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your link'**
+  String get accountLinkPasteTitle;
+
+  /// No description provided for @accountLinkPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite or password link'**
+  String get accountLinkPasteLabel;
+
+  /// No description provided for @accountLinkPasteError.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t an invite or a password link. Copy the whole link and try again.'**
+  String get accountLinkPasteError;
+
+  /// No description provided for @accountLinkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get accountLinkOpen;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get linkCopied;
+
+  /// No description provided for @linkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This link doesn\'t work any more. It was used already, or it\'s too old. Ask for a new one.'**
+  String get linkInvalid;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Taskwise'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re invited to {server}. Choose a username and a password for your account.'**
+  String inviteIntro(String server);
+
+  /// No description provided for @inviteCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create my account'**
+  String get inviteCreate;
+
+  /// No description provided for @inviteCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is ready. You only need to sign in.'**
+  String get inviteCreated;
+
+  /// No description provided for @inviteUsernameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That username is taken. Choose another one.'**
+  String get inviteUsernameTaken;
+
+  /// No description provided for @inviteServerFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no room for more accounts. Tell the person who runs it.'**
+  String get inviteServerFull;
+
+  /// No description provided for @inviteSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already signed in as {username} on {server}. To use this invite, sign out first.'**
+  String inviteSignedIn(String username, String server);
+
+  /// No description provided for @inviteForAppHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Is Taskwise installed on this device? Copy the invite, then choose Connect and “I have a link” in the app.'**
+  String get inviteForAppHelp;
+
+  /// No description provided for @inviteForApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the invite for the app'**
+  String get inviteForApp;
+
+  /// No description provided for @resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get resetTitle;
+
+  /// No description provided for @resetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password for {username} on {server}.'**
+  String resetIntro(String username, String server);
+
+  /// No description provided for @resetSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out all my devices'**
+  String get resetSignOut;
+
+  /// No description provided for @resetButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Set password'**
+  String get resetButton;
+
+  /// No description provided for @resetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password is changed. Use it the next time you sign in.'**
+  String get resetDone;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your password?'**
+  String get forgotPassword;
+
+  /// No description provided for @forgotPasswordText.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the person who invited you for a password link. It lets you choose a new password.\n\nIs it your own server? You can set a new password with its setup secret.'**
+  String get forgotPasswordText;
+
+  /// No description provided for @forgotPasswordOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s my server'**
+  String get forgotPasswordOwner;
+
+  /// No description provided for @ownerResetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the setup secret you set on the server (SETUP_SECRET), and a new password for your account.'**
+  String get ownerResetHelp;
+
+  /// No description provided for @ownerResetButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Set password and sign in'**
+  String get ownerResetButton;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePassword;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @wrongCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t your current password.'**
+  String get wrongCurrentPassword;
+
+  /// No description provided for @passwordSignOutOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out my other devices'**
+  String get passwordSignOutOthers;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed'**
+  String get passwordChanged;
+
+  /// No description provided for @passwordShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get passwordShow;
+
+  /// No description provided for @passwordHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get passwordHide;
 
   /// No description provided for @otherAccountTitle.
   ///
@@ -2737,6 +2953,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open Taskwise from your Home Screen and sign in there.'**
   String get homeScreenGuideStep3;
+
+  /// No description provided for @homeScreenInviteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy your invite. You\'ll need it at the end.'**
+  String get homeScreenInviteCopy;
+
+  /// No description provided for @homeScreenInviteCopyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy my invite'**
+  String get homeScreenInviteCopyButton;
+
+  /// No description provided for @homeScreenInvitePaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Taskwise from your Home Screen. Tap Connect, then “I have a link”, and paste your invite.'**
+  String get homeScreenInvitePaste;
 
   /// No description provided for @homeScreenGuideContinue.
   ///

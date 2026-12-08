@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../../../platform/web_shell.dart';
+import '../settings/account_link_page.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 
 /// In an iPhone Safari tab, shows [AddToHomeScreenPage] before [child]
 /// (the design's shell), once per tab. A Safari tab and the Home Screen app
 /// keep separate storage on iOS, so most people should sign in only in the
-/// Home Screen app. Elsewhere it is just [child]. Wraps the shell (see
+/// Home Screen app. An invite the tab was opened with has to be copied over
+/// there; a password reset works right in the tab. Elsewhere it is just
+/// [child]. Wraps the shell (see
 /// app.dart).
 class AddToHomeScreenGate extends ConsumerStatefulWidget {
   const AddToHomeScreenGate({super.key, required this.child});
@@ -22,18 +26,25 @@ class AddToHomeScreenGate extends ConsumerStatefulWidget {
 
 class _AddToHomeScreenGateState extends ConsumerState<AddToHomeScreenGate> {
   late bool _guide;
+  AccountLink? _invite;
 
   @override
   void initState() {
     super.initState();
     final shell = ref.read(webShellProvider);
-    _guide = shell.isIosBrowserTab && !shell.guideDismissed;
+    final link = ref.read(launchAccountLinkProvider);
+    if (link != null && link.isInvite) _invite = link;
+    _guide =
+        shell.isIosBrowserTab &&
+        !shell.guideDismissed &&
+        (link == null || link.isInvite);
   }
 
   @override
   Widget build(BuildContext context) {
     if (!_guide) return widget.child;
     return AddToHomeScreenPage(
+      invite: _invite,
       onContinue: () {
         ref.read(webShellProvider).dismissGuide();
         setState(() => _guide = false);
@@ -43,9 +54,12 @@ class _AddToHomeScreenGateState extends ConsumerState<AddToHomeScreenGate> {
 }
 
 /// "Add Taskwise to your Home Screen": Share → Add to Home Screen, with
-/// "Continue in the browser anyway" below.
+/// "Continue in the browser anyway" below. With an [invite], copying it
+/// comes first and pasting it last.
 class AddToHomeScreenPage extends StatelessWidget {
-  const AddToHomeScreenPage({super.key, required this.onContinue});
+  const AddToHomeScreenPage({super.key, required this.onContinue, this.invite});
+
+  final AccountLink? invite;
 
   final VoidCallback onContinue;
 
@@ -94,9 +108,23 @@ class AddToHomeScreenPage extends StatelessWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: Spacing.xl),
+                  if (invite case final invite?) ...[
+                    step(Icons.copy, l10n.homeScreenInviteCopy),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.copy),
+                      label: Text(l10n.homeScreenInviteCopyButton),
+                      onPressed: () => copyAccountLink(context, invite),
+                    ),
+                    const SizedBox(height: Spacing.md),
+                  ],
                   step(Icons.ios_share, l10n.homeScreenGuideStep1),
                   step(Icons.add_box_outlined, l10n.homeScreenGuideStep2),
-                  step(Icons.home_outlined, l10n.homeScreenGuideStep3),
+                  step(
+                    Icons.home_outlined,
+                    invite == null
+                        ? l10n.homeScreenGuideStep3
+                        : l10n.homeScreenInvitePaste,
+                  ),
                   const SizedBox(height: Spacing.xl),
                   TextButton(
                     onPressed: onContinue,

@@ -9,8 +9,21 @@ import 'package:http/testing.dart';
 class FakeSyncServer {
   FakeSyncServer({this.username = 'owner', this.password = 'a long password'});
 
-  final String username;
-  final String password;
+  String username;
+  String password;
+
+  String setupSecret = 'the setup secret';
+
+  /// Invite and reset links that still work: token -> kind.
+  final links = <String, String>{};
+
+  /// Names an invite can't take.
+  final takenNames = <String>{};
+
+  /// What `GET /people` lists besides the signed-in owner.
+  final people = <Map<String, Object?>>[];
+  final invites = <Map<String, Object?>>[];
+  int _linkCount = 0;
 
   /// (type, id) -> (seq, record)
   final records = <(String, String), (int, Map<String, Object?>)>{};
@@ -30,6 +43,9 @@ class FakeSyncServer {
 
   /// True: the owner paused this account.
   bool paused = false;
+
+  /// The next login answers 500.
+  bool failNextLogin = false;
 
   /// Set to make every request fail like a network error.
   bool offline = false;
@@ -76,6 +92,10 @@ class FakeSyncServer {
 
     if (path == '/health') return _json({'status': 'ok', 'apiVersion': 1});
     if (path == '/auth/login') {
+      if (failNextLogin) {
+        failNextLogin = false;
+        return _error(500, 'internal');
+      }
       if ((body!['username']! as String).trim().toLowerCase() !=
               username.toLowerCase() ||
           body['password'] != password) {
@@ -102,6 +122,10 @@ class FakeSyncServer {
         'device': devices[device['id']],
         if (!beforeAccounts) 'account': _account,
       });
+    }
+
+    if (!beforeAccounts) {
+      if (_accountLink(path, body) case final response?) return response;
     }
 
     final auth = request.headers['authorization']?.replaceFirst('Bearer ', '');
@@ -189,6 +213,22 @@ class FakeSyncServer {
       }
       return _error(404, 'not_found');
     }
+    if (path == '/auth/password' && !beforeAccounts) {
+      if (body!['currentPassword'] != password) {
+        return _error(403, 'wrong_password');
+      }
+      password = body['newPassword']! as String;
+      if (body['signOutOthers'] == true) {
+        for (final d in devices.values) {
+          if (d['id'] != deviceId) d['deleted'] = true;
+        }
+      }
+      return _json({});
+    }
+    if (path.startsWith('/people') && !beforeAccounts) {
+      if (!owner) return _error(403, 'owner_only');
+      return _people(request.method, path, body);
+    }
     if (path == '/devices') return _json({'devices': devices.values.toList()});
     final me = devices[deviceId]!;
     if (path == '/devices/claim-main') {
@@ -226,6 +266,116 @@ class FakeSyncServer {
       return _json(device);
     }
     return _error(404, 'not_found');
+  }
+
+  /// The endpoints of people who aren't signed in.
+  http.Response? _accountLink(String path, Map<String, Object?>? body) {
+    final token = body?['token'] as String?;
+    switch (path) {
+      case '/auth/link':
+        final kind = links[token];
+        if (kind == null) return _error(404, 'link_invalid');
+        return _json({
+          'kind': kind,
+          if (kind == 'reset') 'username': username,
+          'expiresAt': '2026-11-09T10:00:00.000Z',
+        });
+      case '/auth/invite':
+        if (links[token] != 'invite') return _error(404, 'link_invalid');
+        final name = body!['username']! as String;
+        if (takenNames.contains(name)) return _error(409, 'username_taken');
+        links.remove(token);
+        username = name;
+        password = body['password']! as String;
+        return _json({'username': name}, 201);
+      case '/auth/reset':
+        if (links[token] != 'reset') return _error(404, 'link_invalid');
+        links.remove(token);
+        password = body!['password']! as String;
+        if (body['signOutDevices'] == true) {
+          for (final d in devices.values) {
+            d['deleted'] = true;
+          }
+        }
+        return _json({'username': username});
+      case '/auth/owner-reset':
+        if (body!['setupSecret'] != setupSecret) {
+          return _error(403, 'forbidden');
+        }
+        password = body['password']! as String;
+        return _json({'username': username});
+      default:
+        return null;
+    }
+  }
+
+  http.Response _people(
+    String method,
+    String path,
+    Map<String, Object?>? body,
+  ) {
+    http.Response newLink(String kind, [int? id]) {
+      final token = '${kind}_token_0123456789_${_linkCount++}';
+      links[token] = kind;
+      return _json({
+        'id': id ?? _linkCount,
+        'token': token,
+        'expiresAt': '2026-11-09T10:00:00.000Z',
+      }, 201);
+    }
+
+    if (path == '/people') {
+      return _json({
+        'people': [
+          {
+            'id': 1,
+            'username': username,
+            'owner': true,
+            'createdAt': '2026-10-01T10:00:00.000Z',
+            'lastSeenAt': '2026-11-02T08:59:30.000Z',
+            'devices': 1,
+            'pausedAt': null,
+            'deleteAt': null,
+          },
+          ...people,
+        ],
+        'invites': invites,
+        'limit': 20,
+      });
+    }
+    if (path == '/people/invites') {
+      final response = newLink('invite');
+      invites.add({
+        'id': _linkCount,
+        'label': body!['label'],
+        'expiresAt': '2026-11-09T10:00:00.000Z',
+      });
+      return response;
+    }
+    final parts = path.split('/').skip(2).toList();
+    if (parts.first == 'invites') {
+      invites.removeWhere((i) => '${i['id']}' == parts[1]);
+      return _json({});
+    }
+    final person = people.where((p) => '${p['id']}' == parts.first).firstOrNull;
+    if (person == null) return _error(404, 'not_found');
+    switch (parts.elementAtOrNull(1)) {
+      case null:
+        person['pausedAt'] = body!['paused'] == true
+            ? '2026-11-02T09:00:00.000Z'
+            : null;
+      case 'restore':
+        person['deleteAt'] = null;
+      case 'remove' || 'reset-link' when body!['password'] != password:
+        return _error(403, 'wrong_password');
+      case 'remove':
+        person
+          ..['deleteAt'] = '2026-12-02T09:00:00.000Z'
+          ..['devices'] = 0;
+      case 'reset-link':
+        return newLink('reset');
+    }
+    return _json({});
   }
 
   Map<String, Object?> get _account => {'username': username, 'owner': owner};

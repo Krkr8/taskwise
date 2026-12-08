@@ -307,6 +307,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
+  String get tryAgain => 'Try again';
+
+  @override
   String get save => 'Save';
 
   @override
@@ -905,11 +908,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInButton => 'Sign in';
 
   @override
-  String get signInCreateAccount => 'First time? Create the account';
+  String get signInCreateAccount =>
+      'Is it a new server of yours? Create its account';
 
   @override
   String get signInCreateAccountHelp =>
-      'Enter the setup secret you set on the server (SETUP_SECRET). It\'s only needed this once. Choose a password of at least 10 characters.';
+      'Enter the setup secret you set on the server (SETUP_SECRET). Choose a password of at least 10 characters.';
 
   @override
   String get signInSetupSecret => 'Setup secret';
@@ -919,6 +923,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInHaveAccount => 'I already have an account';
+
+  @override
+  String get accountLinkHint =>
+      'Did someone send you an invite or a password link?';
+
+  @override
+  String get accountLinkHave => 'I have a link';
+
+  @override
+  String get accountLinkPasteTitle => 'Paste your link';
+
+  @override
+  String get accountLinkPasteLabel => 'Invite or password link';
+
+  @override
+  String get accountLinkPasteError =>
+      'That isn\'t an invite or a password link. Copy the whole link and try again.';
+
+  @override
+  String get accountLinkOpen => 'Continue';
+
+  @override
+  String get linkCopied => 'Link copied';
+
+  @override
+  String get linkInvalid =>
+      'This link doesn\'t work any more. It was used already, or it\'s too old. Ask for a new one.';
+
+  @override
+  String get inviteTitle => 'Welcome to Taskwise';
+
+  @override
+  String inviteIntro(String server) {
+    return 'You\'re invited to $server. Choose a username and a password for your account.';
+  }
+
+  @override
+  String get inviteCreate => 'Create my account';
+
+  @override
+  String get inviteCreated =>
+      'Your account is ready. You only need to sign in.';
+
+  @override
+  String get inviteUsernameTaken =>
+      'That username is taken. Choose another one.';
+
+  @override
+  String get inviteServerFull =>
+      'This server has no room for more accounts. Tell the person who runs it.';
+
+  @override
+  String inviteSignedIn(String username, String server) {
+    return 'You\'re already signed in as $username on $server. To use this invite, sign out first.';
+  }
+
+  @override
+  String get inviteForAppHelp =>
+      'Is Taskwise installed on this device? Copy the invite, then choose Connect and “I have a link” in the app.';
+
+  @override
+  String get inviteForApp => 'Copy the invite for the app';
+
+  @override
+  String get resetTitle => 'New password';
+
+  @override
+  String resetIntro(String username, String server) {
+    return 'Choose a new password for $username on $server.';
+  }
+
+  @override
+  String get resetSignOut => 'Sign out all my devices';
+
+  @override
+  String get resetButton => 'Set password';
+
+  @override
+  String get resetDone =>
+      'Your password is changed. Use it the next time you sign in.';
+
+  @override
+  String get forgotPassword => 'Forgot your password?';
+
+  @override
+  String get forgotPasswordText =>
+      'Ask the person who invited you for a password link. It lets you choose a new password.\n\nIs it your own server? You can set a new password with its setup secret.';
+
+  @override
+  String get forgotPasswordOwner => 'It\'s my server';
+
+  @override
+  String get ownerResetHelp =>
+      'Enter the setup secret you set on the server (SETUP_SECRET), and a new password for your account.';
+
+  @override
+  String get ownerResetButton => 'Set password and sign in';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get wrongCurrentPassword => 'That isn\'t your current password.';
+
+  @override
+  String get passwordSignOutOthers => 'Sign out my other devices';
+
+  @override
+  String get passwordChanged => 'Password changed';
+
+  @override
+  String get passwordShow => 'Show password';
+
+  @override
+  String get passwordHide => 'Hide password';
 
   @override
   String get otherAccountTitle => 'There are tasks from another account here';
@@ -1671,6 +1796,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeScreenGuideStep3 =>
       'Open Taskwise from your Home Screen and sign in there.';
+
+  @override
+  String get homeScreenInviteCopy =>
+      'Copy your invite. You\'ll need it at the end.';
+
+  @override
+  String get homeScreenInviteCopyButton => 'Copy my invite';
+
+  @override
+  String get homeScreenInvitePaste =>
+      'Open Taskwise from your Home Screen. Tap Connect, then “I have a link”, and paste your invite.';
 
   @override
   String get homeScreenGuideContinue => 'Continue in the browser anyway';

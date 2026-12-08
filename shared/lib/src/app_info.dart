@@ -9,6 +9,9 @@ abstract final class AppInfo {
   /// Where the source lives (also the contact in [userAgent]).
   static const String repositoryUrl = 'https://github.com/Krkr8/taskwise';
 
+  /// The web app, which invite and password reset links open.
+  static const String webAppUrl = 'https://taskwise-web.vercel.app/app/';
+
   /// User-Agent for third-party services such as map search, which ask
   /// clients to identify themselves.
   static const String userAgent = '$name (+$repositoryUrl)';

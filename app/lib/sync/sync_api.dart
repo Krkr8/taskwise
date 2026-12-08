@@ -57,6 +57,31 @@ typedef SyncAccount = ({String username, bool owner});
 /// [account] is null from a server older than 1.6.0.
 typedef LoginResult = ({String token, Device device, SyncAccount? account});
 
+/// What an invite or reset link is for. A reset's [username] is whose
+/// password it sets.
+typedef AccountLinkInfo = ({bool invite, String? username, DateTime expiresAt});
+
+/// A link the owner just made: the only time its [token] is known.
+typedef NewAccountLink = ({String token, DateTime expiresAt});
+
+/// Someone with an account on the server, as its owner sees them.
+typedef Person = ({
+  int id,
+  String username,
+  bool owner,
+  DateTime? lastSeenAt,
+  int devices,
+  bool paused,
+
+  /// Removed: when the account is deleted for good.
+  DateTime? deleteAt,
+});
+
+/// An invite nobody has used yet.
+typedef Invite = ({int id, String label, DateTime expiresAt});
+
+typedef People = ({List<Person> people, List<Invite> invites, int limit});
+
 /// One page of a pull.
 typedef PullPage = ({
   List<({String type, int seq, Map<String, Object?> record})> changes,
@@ -158,6 +183,138 @@ class SyncApi {
       account: _account(body),
     );
   }
+
+  // --------------------------------------------------- links and passwords
+
+  /// What an invite or reset link is for. Like the next two it throws
+  /// [SyncHttpException] with code `link_invalid` when the link was used,
+  /// cancelled or is too old.
+  Future<AccountLinkInfo> linkInfo(String linkToken) async {
+    final body = await _send('POST', '/auth/link', body: {'token': linkToken});
+    return (
+      invite: body['kind'] == 'invite',
+      username: body['username'] as String?,
+      expiresAt: JsonFields.parseRequiredDateTime(body['expiresAt']),
+    );
+  }
+
+  /// Makes the account an invite is for; `username_taken` if the name is.
+  Future<void> acceptInvite({
+    required String linkToken,
+    required String username,
+    required String password,
+  }) => _send(
+    'POST',
+    '/auth/invite',
+    body: {'token': linkToken, 'username': username, 'password': password},
+  );
+
+  /// Sets the password a reset link is for; returns whose it was.
+  Future<String> resetPassword({
+    required String linkToken,
+    required String password,
+    required bool signOutDevices,
+  }) async =>
+      (await _send(
+            'POST',
+            '/auth/reset',
+            body: {
+              'token': linkToken,
+              'password': password,
+              'signOutDevices': signOutDevices,
+            },
+          ))['username']!
+          as String;
+
+  /// Sets the owner's password with the server's setup secret; returns the
+  /// owner's username.
+  Future<String> ownerReset({
+    required String setupSecret,
+    required String password,
+  }) async =>
+      (await _send(
+            'POST',
+            '/auth/owner-reset',
+            body: {'setupSecret': setupSecret, 'password': password},
+          ))['username']!
+          as String;
+
+  /// Changes the signed-in person's password; `wrong_password` if
+  /// [currentPassword] isn't it.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required bool signOutOthers,
+  }) => _send(
+    'POST',
+    '/auth/password',
+    body: {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+      'signOutOthers': signOutOthers,
+    },
+  );
+
+  // ------------------------------------------------ people (the owner only)
+
+  Future<People> people() async {
+    final body = await _send('GET', '/people');
+    DateTime? time(Object? value) =>
+        value == null ? null : JsonFields.parseRequiredDateTime(value);
+    return (
+      people: [
+        for (final p in (body['people']! as List).cast<Map<String, Object?>>())
+          (
+            id: p['id']! as int,
+            username: p['username']! as String,
+            owner: p['owner']! as bool,
+            lastSeenAt: time(p['lastSeenAt']),
+            devices: p['devices']! as int,
+            paused: p['pausedAt'] != null,
+            deleteAt: time(p['deleteAt']),
+          ),
+      ],
+      invites: [
+        for (final i in (body['invites']! as List).cast<Map<String, Object?>>())
+          (
+            id: i['id']! as int,
+            label: i['label']! as String,
+            expiresAt: JsonFields.parseRequiredDateTime(i['expiresAt']),
+          ),
+      ],
+      limit: body['limit']! as int,
+    );
+  }
+
+  static NewAccountLink _newLink(Map<String, Object?> body) => (
+    token: body['token']! as String,
+    expiresAt: JsonFields.parseRequiredDateTime(body['expiresAt']),
+  );
+
+  Future<NewAccountLink> createInvite(String label) async =>
+      _newLink(await _send('POST', '/people/invites', body: {'label': label}));
+
+  Future<void> cancelInvite(int id) => _send('DELETE', '/people/invites/$id');
+
+  /// [password] is the owner's, here and in [removePerson].
+  Future<NewAccountLink> createResetLink(int id, String password) async =>
+      _newLink(
+        await _send(
+          'POST',
+          '/people/$id/reset-link',
+          body: {'password': password},
+        ),
+      );
+
+  Future<void> setPersonPaused(int id, bool paused) =>
+      _send('PATCH', '/people/$id', body: {'paused': paused});
+
+  Future<void> removePerson(int id, String password) =>
+      _send('POST', '/people/$id/remove', body: {'password': password});
+
+  Future<void> restorePerson(int id) => _send('POST', '/people/$id/restore');
+
+  // ---------------------------------------------------------------- sync
 
   /// Pushes up to [maxPushChanges] changes; returns `applied`/`stale` per
   /// change, in order.

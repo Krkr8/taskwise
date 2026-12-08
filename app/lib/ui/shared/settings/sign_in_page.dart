@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../l10n/app_localizations.dart';
 import '../../../platform/app_target.dart';
 import '../../../platform/web_launch_params.dart';
-import '../../../state/providers.dart';
 import '../../../sync/sync_api.dart';
 import '../../../sync/sync_controller.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
+import 'account_form.dart';
+import 'account_link_page.dart';
+import 'sign_in_errors.dart';
 
 /// Opens the sign-in screen. Returns true once signed in.
 Future<bool> showSignInPage(BuildContext context) async =>
@@ -16,11 +17,24 @@ Future<bool> showSignInPage(BuildContext context) async =>
         .push<bool>(MaterialPageRoute(builder: (_) => const SignInPage())) ??
     false;
 
-/// Server address, username and password, and this device's name. A link
-/// switches to creating the account first (needs the server's setup
-/// secret, SPEC.md section 3.4).
+enum _Mode {
+  signIn,
+
+  /// The server's first account (needs its setup secret, SPEC.md section 3.4).
+  createAccount,
+
+  /// The server's owner forgot the password: a new one, with the setup secret.
+  ownerReset,
+}
+
+/// Server address, username and password, and this device's name; or a link
+/// from the person who runs the server.
 class SignInPage extends ConsumerStatefulWidget {
-  const SignInPage({super.key});
+  const SignInPage({super.key, this.server, this.username});
+
+  /// What the form starts with, if known.
+  final String? server;
+  final String? username;
 
   @override
   ConsumerState<SignInPage> createState() => _SignInPageState();
@@ -30,36 +44,27 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   final _form = GlobalKey<FormState>();
   late final _server = TextEditingController(
     text:
+        widget.server ??
         ref.read(syncControllerProvider).serverUrl ??
         (appTarget.isWeb ? launchServerParam() : null) ??
         '',
   );
   late final _username = TextEditingController(
-    text: ref.read(syncControllerProvider).username ?? '',
+    text: widget.username ?? ref.read(syncControllerProvider).username ?? '',
   );
   final _password = TextEditingController();
   final _secret = TextEditingController();
   final _deviceName = TextEditingController();
-  bool _createAccount = false;
+  _Mode _mode = _Mode.signIn;
   bool _busy = false;
-  bool _showPassword = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadDeviceName();
-  }
-
-  Future<void> _loadDeviceName() async {
-    final db = ref.read(databaseProvider);
-    final id = ref.read(deviceIdProvider);
-    final device = await (db.select(
-      db.devices,
-    )..where((d) => d.id.equals(id))).getSingleOrNull();
-    if (mounted && _deviceName.text.isEmpty) {
-      _deviceName.text = device?.name ?? '';
-    }
+    loadDeviceName(ref).then((name) {
+      if (mounted && _deviceName.text.isEmpty) _deviceName.text = name;
+    });
   }
 
   @override
@@ -70,6 +75,11 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     super.dispose();
   }
 
+  void _setMode(_Mode mode) => setState(() {
+    _mode = mode;
+    _error = null;
+  });
+
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -78,15 +88,29 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     });
     final l10n = context.l10n;
     try {
+      var username = _username.text.trim();
+      if (_mode == _Mode.ownerReset) {
+        username =
+            await SyncApi(
+              baseUrl: _server.text,
+              client: ref.read(syncHttpClientProvider),
+            ).ownerReset(
+              setupSecret: _secret.text.trim(),
+              password: _password.text,
+            );
+      }
+      if (!mounted) return;
       final signedIn = await ref
           .read(syncControllerProvider.notifier)
           .signIn(
             serverUrl: _server.text,
-            username: _username.text.trim(),
+            username: username,
             password: _password.text,
             deviceName: _deviceName.text.trim(),
             onOtherAccountData: () => askAboutLocalData(context),
-            setupSecret: _createAccount ? _secret.text.trim() : null,
+            setupSecret: _mode == _Mode.createAccount
+                ? _secret.text.trim()
+                : null,
           );
       if (signedIn && mounted) Navigator.of(context).pop(true);
     } on Object catch (e) {
@@ -96,6 +120,35 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     }
   }
 
+  Future<void> _openLink() async {
+    final link = await askForAccountLink(context);
+    if (link == null || !mounted) return;
+    final signedIn = await showAccountLinkPage(context, link);
+    if (signedIn && mounted) Navigator.of(context).pop(true);
+  }
+
+  Future<void> _forgotPassword() async {
+    final l10n = context.l10n;
+    final owner = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.forgotPassword),
+        content: SingleChildScrollView(child: Text(l10n.forgotPasswordText)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.forgotPasswordOwner),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+    if ((owner ?? false) && mounted) _setMode(_Mode.ownerReset);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -103,157 +156,125 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     String? required(String? value) =>
         (value ?? '').trim().isEmpty ? l10n.fieldRequired : null;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.signInTitle)),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Form(
-              key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(Spacing.lg),
-                children: [
-                  TextFormField(
-                    controller: _server,
-                    decoration: InputDecoration(
-                      labelText: l10n.signInServer,
-                      hintText: l10n.signInServerHint,
-                      prefixIcon: const Icon(Icons.dns_outlined),
-                    ),
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) {
-                      if (required(value) case final error?) return error;
-                      try {
-                        final server = SyncApi.normalizeServerUrl(value!);
-                        final origin = appTarget.isWeb ? pageOrigin() : null;
-                        if (origin != null &&
-                            checkServerForWeb(server, pageOrigin: origin) !=
-                                null) {
-                          return l10n.signInErrorNeedsHttps;
-                        }
-                        return null;
-                      } on FormatException {
-                        return l10n.signInErrorBadAddress;
-                      }
-                    },
-                  ),
-                  const SizedBox(height: Spacing.md),
-                  if (_createAccount) ...[
-                    Text(
-                      l10n.signInCreateAccountHelp,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: Spacing.sm),
-                    TextFormField(
-                      controller: _secret,
-                      decoration: InputDecoration(
-                        labelText: l10n.signInSetupSecret,
-                        prefixIcon: const Icon(Icons.key_outlined),
-                      ),
-                      obscureText: true,
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      validator: required,
-                    ),
-                    const SizedBox(height: Spacing.md),
-                  ],
-                  TextFormField(
-                    controller: _username,
-                    decoration: InputDecoration(
-                      labelText: l10n.signInUsername,
-                      prefixIcon: const Icon(Icons.person_outline),
-                    ),
-                    autocorrect: false,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.username],
-                    validator: required,
-                  ),
-                  const SizedBox(height: Spacing.md),
-                  TextFormField(
-                    controller: _password,
-                    decoration: InputDecoration(
-                      labelText: l10n.signInPassword,
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _showPassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                        ),
-                        onPressed: () =>
-                            setState(() => _showPassword = !_showPassword),
-                      ),
-                    ),
-                    obscureText: !_showPassword,
-                    autocorrect: false,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.password],
-                    validator: (value) {
-                      if ((value ?? '').isEmpty) return l10n.fieldRequired;
-                      if (_createAccount && value!.length < 10) {
-                        return l10n.passwordTooShort;
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: Spacing.md),
-                  TextFormField(
-                    controller: _deviceName,
-                    decoration: InputDecoration(
-                      labelText: l10n.signInDeviceName,
-                      prefixIcon: const Icon(Icons.devices_outlined),
-                    ),
-                    textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) => _submit(),
-                    validator: required,
-                  ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: Spacing.md),
-                    Text(
-                      error,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: Spacing.lg),
-                  FilledButton(
-                    onPressed: _busy ? null : _submit,
-                    child: _busy
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            _createAccount
-                                ? l10n.signInCreateButton
-                                : l10n.signInButton,
-                          ),
-                  ),
-                  const SizedBox(height: Spacing.sm),
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() {
-                            _createAccount = !_createAccount;
-                            _error = null;
-                          }),
-                    child: Text(
-                      _createAccount
-                          ? l10n.signInHaveAccount
-                          : l10n.signInCreateAccount,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return AccountFormPage(
+      title: l10n.signInTitle,
+      formKey: _form,
+      children: [
+        if (_mode == _Mode.signIn) ...[
+          Text(l10n.accountLinkHint, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: Spacing.sm),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.link),
+            label: Text(l10n.accountLinkHave),
+            onPressed: _busy ? null : _openLink,
           ),
+          const SizedBox(height: Spacing.lg),
+        ],
+        TextFormField(
+          controller: _server,
+          decoration: InputDecoration(
+            labelText: l10n.signInServer,
+            hintText: l10n.signInServerHint,
+            prefixIcon: const Icon(Icons.dns_outlined),
+          ),
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          textInputAction: TextInputAction.next,
+          validator: (value) {
+            if (required(value) case final error?) return error;
+            try {
+              final server = SyncApi.normalizeServerUrl(value!);
+              final origin = appTarget.isWeb ? pageOrigin() : null;
+              if (origin != null &&
+                  checkServerForWeb(server, pageOrigin: origin) != null) {
+                return l10n.signInErrorNeedsHttps;
+              }
+              return null;
+            } on FormatException {
+              return l10n.signInErrorBadAddress;
+            }
+          },
         ),
-      ),
+        const SizedBox(height: Spacing.md),
+        if (_mode != _Mode.signIn) ...[
+          Text(
+            _mode == _Mode.ownerReset
+                ? l10n.ownerResetHelp
+                : l10n.signInCreateAccountHelp,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: Spacing.sm),
+          TextFormField(
+            controller: _secret,
+            decoration: InputDecoration(
+              labelText: l10n.signInSetupSecret,
+              prefixIcon: const Icon(Icons.key_outlined),
+            ),
+            obscureText: true,
+            autocorrect: false,
+            textInputAction: TextInputAction.next,
+            validator: required,
+          ),
+          const SizedBox(height: Spacing.md),
+        ],
+        if (_mode != _Mode.ownerReset) ...[
+          TextFormField(
+            controller: _username,
+            decoration: InputDecoration(
+              labelText: l10n.signInUsername,
+              prefixIcon: const Icon(Icons.person_outline),
+            ),
+            autocorrect: false,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.username],
+            validator: required,
+          ),
+          const SizedBox(height: Spacing.md),
+        ],
+        PasswordFormField(
+          controller: _password,
+          label: _mode == _Mode.ownerReset
+              ? l10n.newPassword
+              : l10n.signInPassword,
+          isNew: _mode != _Mode.signIn,
+        ),
+        const SizedBox(height: Spacing.md),
+        TextFormField(
+          controller: _deviceName,
+          decoration: InputDecoration(
+            labelText: l10n.signInDeviceName,
+            prefixIcon: const Icon(Icons.devices_outlined),
+          ),
+          textInputAction: TextInputAction.done,
+          onFieldSubmitted: (_) => _submit(),
+          validator: required,
+        ),
+        FormErrorText(_error),
+        FormSubmitButton(
+          busy: _busy,
+          label: switch (_mode) {
+            _Mode.signIn => l10n.signInButton,
+            _Mode.createAccount => l10n.signInCreateButton,
+            _Mode.ownerReset => l10n.ownerResetButton,
+          },
+          onPressed: _submit,
+        ),
+        const SizedBox(height: Spacing.sm),
+        if (_mode == _Mode.signIn) ...[
+          TextButton(
+            onPressed: _busy ? null : _forgotPassword,
+            child: Text(l10n.forgotPassword),
+          ),
+          TextButton(
+            onPressed: _busy ? null : () => _setMode(_Mode.createAccount),
+            child: Text(l10n.signInCreateAccount),
+          ),
+        ] else
+          TextButton(
+            onPressed: _busy ? null : () => _setMode(_Mode.signIn),
+            child: Text(l10n.signInHaveAccount),
+          ),
+      ],
     );
   }
 }
@@ -290,24 +311,3 @@ Future<LocalDataChoice> askAboutLocalData(BuildContext context) async {
       ) ??
       LocalDataChoice.cancel;
 }
-
-/// Plain-words explanation of a failed sign-in or account setup.
-String signInErrorText(AppLocalizations l10n, Object error) => switch (error) {
-  FormatException() => l10n.signInErrorBadAddress,
-  SyncNetworkException(kind: SyncNetworkKind.blockedOrUnreachable) =>
-    l10n.signInErrorBlockedInBrowser,
-  SyncNetworkException() => l10n.signInErrorUnreachable,
-  SyncHttpException(code: 'bad_response' || 'not_found') =>
-    l10n.signInErrorNotTaskwise,
-  SyncHttpException(code: 'rate_limited', :final retryAfter) =>
-    l10n.signInErrorRateLimited(((retryAfter?.inSeconds ?? 900) / 60).ceil()),
-  SyncHttpException(code: 'forbidden') => l10n.signInErrorWrongSecret,
-  SyncHttpException(code: 'conflict') => l10n.signInErrorAccountExists,
-  SyncHttpException(code: 'setup_disabled') => l10n.signInErrorSetupDisabled,
-  SyncHttpException(code: 'account_paused') => l10n.syncStatusPaused,
-  SyncHttpException(status: 401) => l10n.signInErrorWrongPassword,
-  SyncHttpException(:final code, :final message) => l10n.signInErrorOther(
-    '$code: $message',
-  ),
-  _ => l10n.signInErrorOther('$error'),
-};

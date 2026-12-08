@@ -8,6 +8,7 @@ import '../../../state/providers.dart';
 import '../../../sync/sync_controller.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
+import 'change_password_page.dart';
 import 'devices_page.dart';
 import 'sign_in_page.dart';
 
@@ -80,7 +81,7 @@ class SyncSection extends ConsumerWidget {
             ),
           ],
         ),
-        if (!signedOut)
+        if (!signedOut) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.devices_outlined),
@@ -91,6 +92,21 @@ class SyncSection extends ConsumerWidget {
               MaterialPageRoute<void>(builder: (_) => const DevicesPage()),
             ),
           ),
+          // A server older than 1.6.0 doesn't say who is signed in, and
+          // can't change passwords.
+          if (sync.account != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.lock_outline),
+              title: Text(l10n.changePassword),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ChangePasswordPage(),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }

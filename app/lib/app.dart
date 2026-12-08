@@ -14,6 +14,7 @@ import 'sync/sync_controller.dart';
 import 'ui/designs/design.dart';
 import 'ui/shared/assistant/assistant_action_listener.dart';
 import 'ui/shared/common/storage_warning_bar.dart';
+import 'ui/shared/settings/account_link_page.dart';
 import 'ui/shared/update/update_listener.dart';
 import 'ui/shared/web/add_to_home_screen_page.dart';
 import 'ui/shared/web/browser_safe_area.dart';
@@ -95,14 +96,16 @@ class TaskwiseApp extends ConsumerWidget {
         ),
       ),
       // The web-only parts (storage warning, new version, the iPhone Home
-      // Screen guide, and the safe areas above) do nothing outside the
+      // Screen guide, invite links, and the safe areas above) do nothing outside the
       // browser.
       home: UpdateListener(
         child: NewVersionBar(
           child: AssistantActionListener(
             child: StorageWarningBar(
               child: AddToHomeScreenGate(
-                child: WebOpenTaskListener(child: spec.shell()),
+                child: AccountLinkListener(
+                  child: WebOpenTaskListener(child: spec.shell()),
+                ),
               ),
             ),
           ),

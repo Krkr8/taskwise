@@ -436,6 +436,25 @@ class SyncController extends Notifier<SyncState> {
     }
   }
 
+  /// The signed-in API (for the People page). Throws when signed out.
+  SyncApi get signedInApi => _requireEngine().api;
+
+  /// Changes this account's password; `wrong_password` if [current] isn't
+  /// it.
+  Future<void> changePassword({
+    required String current,
+    required String next,
+    required bool signOutOthers,
+  }) async {
+    final engine = _requireEngine();
+    await engine.api.changePassword(
+      currentPassword: current,
+      newPassword: next,
+      signOutOthers: signOutOthers,
+    );
+    if (signOutOthers) await engine.refreshDevices();
+  }
+
   SyncEngine _requireEngine() =>
       _engine ??
       (throw const SyncHttpException(401, 'unauthorized', 'Not signed in'));

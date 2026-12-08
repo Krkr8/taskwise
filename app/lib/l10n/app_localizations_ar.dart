@@ -309,6 +309,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancel => 'إلغاء';
 
   @override
+  String get tryAgain => 'حاول مجددًا';
+
+  @override
   String get save => 'حفظ';
 
   @override
@@ -939,11 +942,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInButton => 'تسجيل الدخول';
 
   @override
-  String get signInCreateAccount => 'أول مرة؟ أنشئ الحساب';
+  String get signInCreateAccount => 'هل هذا خادم جديد لك؟ أنشئ حسابه';
 
   @override
   String get signInCreateAccountHelp =>
-      'أدخل سر الإعداد الذي وضعته على الخادم (SETUP_SECRET). يُطلب مرة واحدة فقط. اختر كلمة مرور من 10 أحرف على الأقل.';
+      'أدخل سر الإعداد الذي وضعته على الخادم (SETUP_SECRET). اختر كلمة مرور من 10 أحرف على الأقل.';
 
   @override
   String get signInSetupSecret => 'سر الإعداد';
@@ -953,6 +956,124 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInHaveAccount => 'لدي حساب بالفعل';
+
+  @override
+  String get accountLinkHint => 'هل أرسل لك أحد دعوة أو رابط كلمة مرور؟';
+
+  @override
+  String get accountLinkHave => 'لدي رابط';
+
+  @override
+  String get accountLinkPasteTitle => 'الصق رابطك';
+
+  @override
+  String get accountLinkPasteLabel => 'رابط الدعوة أو كلمة المرور';
+
+  @override
+  String get accountLinkPasteError =>
+      'هذا ليس رابط دعوة ولا رابط كلمة مرور. انسخ الرابط كاملًا وحاول مجددًا.';
+
+  @override
+  String get accountLinkOpen => 'متابعة';
+
+  @override
+  String get linkCopied => 'نُسخ الرابط';
+
+  @override
+  String get linkInvalid =>
+      'لم يعد هذا الرابط يعمل، فقد استُخدم من قبل أو انتهت مدته. اطلب رابطًا جديدًا.';
+
+  @override
+  String get inviteTitle => 'أهلًا بك في Taskwise';
+
+  @override
+  String inviteIntro(String server) {
+    return 'أنت مدعو إلى $server. اختر اسم مستخدم وكلمة مرور لحسابك.';
+  }
+
+  @override
+  String get inviteCreate => 'إنشاء حسابي';
+
+  @override
+  String get inviteCreated => 'حسابك جاهز، ولم يبقَ إلا تسجيل الدخول.';
+
+  @override
+  String get inviteUsernameTaken => 'اسم المستخدم هذا مأخوذ. اختر اسمًا آخر.';
+
+  @override
+  String get inviteServerFull =>
+      'لا مكان لحسابات أخرى على هذا الخادم. أخبر الشخص الذي يديره.';
+
+  @override
+  String inviteSignedIn(String username, String server) {
+    return 'أنت مسجّل الدخول باسم $username على $server. لاستخدام هذه الدعوة، سجّل الخروج أولًا.';
+  }
+
+  @override
+  String get inviteForAppHelp =>
+      'هل تطبيق Taskwise مثبّت على هذا الجهاز؟ انسخ الدعوة، ثم اختر «اتصال» و«لدي رابط» في التطبيق.';
+
+  @override
+  String get inviteForApp => 'انسخ الدعوة للتطبيق';
+
+  @override
+  String get resetTitle => 'كلمة مرور جديدة';
+
+  @override
+  String resetIntro(String username, String server) {
+    return 'اختر كلمة مرور جديدة للحساب $username على $server.';
+  }
+
+  @override
+  String get resetSignOut => 'سجّل الخروج من كل أجهزتي';
+
+  @override
+  String get resetButton => 'حفظ كلمة المرور';
+
+  @override
+  String get resetDone =>
+      'تغيّرت كلمة مرورك. استخدمها عند تسجيل الدخول في المرة القادمة.';
+
+  @override
+  String get forgotPassword => 'هل نسيت كلمة المرور؟';
+
+  @override
+  String get forgotPasswordText =>
+      'اطلب من الشخص الذي دعاك رابط كلمة مرور، وستختار به كلمة مرور جديدة.\n\nهل هذا خادمك؟ يمكنك ضبط كلمة مرور جديدة بسر الإعداد.';
+
+  @override
+  String get forgotPasswordOwner => 'هذا خادمي';
+
+  @override
+  String get ownerResetHelp =>
+      'أدخل سر الإعداد الذي وضعته على الخادم (SETUP_SECRET)، وكلمة مرور جديدة لحسابك.';
+
+  @override
+  String get ownerResetButton => 'حفظ كلمة المرور وتسجيل الدخول';
+
+  @override
+  String get changePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get currentPassword => 'كلمة المرور الحالية';
+
+  @override
+  String get newPassword => 'كلمة المرور الجديدة';
+
+  @override
+  String get wrongCurrentPassword => 'هذه ليست كلمة مرورك الحالية.';
+
+  @override
+  String get passwordSignOutOthers => 'سجّل الخروج من أجهزتي الأخرى';
+
+  @override
+  String get passwordChanged => 'تغيّرت كلمة المرور';
+
+  @override
+  String get passwordShow => 'إظهار كلمة المرور';
+
+  @override
+  String get passwordHide => 'إخفاء كلمة المرور';
 
   @override
   String get otherAccountTitle => 'توجد هنا مهام من حساب آخر';
@@ -1706,6 +1827,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get homeScreenGuideStep3 =>
       'افتح Taskwise من الشاشة الرئيسية وسجّل الدخول هناك.';
+
+  @override
+  String get homeScreenInviteCopy => 'انسخ دعوتك، فستحتاجها في النهاية.';
+
+  @override
+  String get homeScreenInviteCopyButton => 'انسخ دعوتي';
+
+  @override
+  String get homeScreenInvitePaste =>
+      'افتح Taskwise من الشاشة الرئيسية. اضغط «اتصال» ثم «لدي رابط» والصق دعوتك.';
 
   @override
   String get homeScreenGuideContinue => 'المتابعة في المتصفح على أي حال';

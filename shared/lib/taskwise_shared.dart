@@ -4,6 +4,7 @@
 library;
 
 export 'src/app_info.dart';
+export 'src/logic/account_link.dart';
 export 'src/logic/task_entry.dart';
 export 'src/logic/task_grouping.dart';
 export 'src/logic/app_update.dart';

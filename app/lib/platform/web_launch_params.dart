@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:taskwise_shared/taskwise_shared.dart';
 
 import 'launch_params_stub.dart'
     if (dart.library.js_interop) 'launch_params_web.dart'
@@ -9,6 +10,9 @@ import 'launch_params_stub.dart'
 String? Function()? debugLaunchServerParam;
 
 @visibleForTesting
+AccountLink? Function()? debugLaunchAccountLink;
+
+@visibleForTesting
 Uri? debugPageOrigin;
 
 /// The server address the page was opened with (the web only), so the
@@ -17,6 +21,13 @@ String? launchServerParam() {
   if (debugLaunchServerParam case final fake?) return fake();
   final uri = page.currentPageUri();
   return uri == null ? null : serverParamIn(uri);
+}
+
+/// The invite or reset link the page was opened with (the web only).
+AccountLink? launchAccountLink() {
+  if (debugLaunchAccountLink case final fake?) return fake();
+  final uri = page.currentPageUri();
+  return uri == null ? null : AccountLink.tryParse(uri.toString());
 }
 
 /// The server address in a page address: `#server=<url>` (a fragment, which
