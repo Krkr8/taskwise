@@ -65,6 +65,7 @@ void signOutTest(
             username: server.username,
             password: server.password,
             deviceName: 'This one',
+            onOtherAccountData: () async => LocalDataChoice.cancel,
           );
       // Let the first sync finish before the widgets take over.
       await Future<void>.delayed(const Duration(milliseconds: 50));

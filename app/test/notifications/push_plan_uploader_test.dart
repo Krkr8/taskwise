@@ -122,6 +122,7 @@ void main() {
           username: server.username,
           password: server.password,
           deviceName: 'Laptop',
+          onOtherAccountData: () async => LocalDataChoice.cancel,
         );
     await container.read(syncControllerProvider.notifier).syncNow();
     container.read(pushPlanUploaderProvider);
@@ -415,6 +416,7 @@ void main() {
             username: server.username,
             password: server.password,
             deviceName: 'Browser',
+            onOtherAccountData: () async => LocalDataChoice.cancel,
           );
       expect(server.devices[deviceId]!['allDayMinutes'], 9 * 60);
       await container.read(syncControllerProvider.notifier).syncNow();

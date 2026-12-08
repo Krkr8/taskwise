@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../data/db/app_database.dart';
+import '../data/repositories/settings_repository.dart';
 import '../state/providers.dart';
 import 'sync_api.dart';
 import 'sync_engine.dart';
@@ -49,6 +50,19 @@ enum SyncPhase {
 
   /// Something else went wrong; retried every minute.
   error,
+}
+
+/// What to do with the tasks of another account that are still on this
+/// device when someone signs in.
+enum LocalDataChoice {
+  /// Delete them from this device.
+  remove,
+
+  /// Upload them to the account signing in.
+  merge,
+
+  /// Don't sign in.
+  cancel,
 }
 
 /// What the UI shows about sync.
@@ -166,6 +180,15 @@ class SyncController extends Notifier<SyncState> {
     final token = saved.serverUrl == null
         ? null
         : await ref.read(tokenStoreProvider).read();
+    if (saved.serverUrl case final url?) {
+      // Signed in since before 1.6.0: the tasks here are this account's.
+      final settings = ref.read(settingsRepositoryProvider);
+      if (await settings.getSyncDataOwner() == null) {
+        await settings.setSyncDataOwner(
+          SettingsRepository.syncDataOwnerOf(url, saved.username ?? ''),
+        );
+      }
+    }
     if (_disposed) return;
     state = state.copyWith(
       loaded: true,
@@ -186,11 +209,16 @@ class SyncController extends Notifier<SyncState> {
   /// setup secret), signs this device in and starts syncing. Throws
   /// [SyncApiException] or [FormatException] (bad address) for the sign-in
   /// screen to explain.
-  Future<void> signIn({
+  ///
+  /// If this device still holds another account's tasks, [onOtherAccountData]
+  /// says what to do with them; nothing is uploaded before that. Returns
+  /// false if it said cancel.
+  Future<bool> signIn({
     required String serverUrl,
     required String username,
     required String password,
     required String deviceName,
+    required Future<LocalDataChoice> Function() onOtherAccountData,
     String? setupSecret,
   }) async {
     final api = SyncApi(
@@ -219,25 +247,54 @@ class SyncController extends Notifier<SyncState> {
       timeZone: timeZone,
       allDayMinutes: allDay,
     );
+    final url = api.baseUri.toString();
+    final name = login.account?.username ?? username.trim();
+    final db = ref.read(databaseProvider);
+    final settings = ref.read(settingsRepositoryProvider);
+    final owner = SettingsRepository.syncDataOwnerOf(url, name);
+    final before = await settings.getSyncDataOwner();
+    var remove = false;
+    if (before != null && before != owner) {
+      // Nothing left but traces (deleted tasks, settings): no need to ask.
+      final choice = await db.hasUserData()
+          ? await onOtherAccountData()
+          : LocalDataChoice.remove;
+      if (choice == LocalDataChoice.cancel) {
+        try {
+          await api.withToken(login.token).revokeDevice(deviceId);
+        } on SyncApiException {
+          // It stays listed until removed; it has no token.
+        }
+        return false;
+      }
+      remove = choice == LocalDataChoice.remove;
+    }
     _stop();
+    // A sync still running would write the old account's records after this.
+    await _running;
     _timeZoneSent = timeZone;
     _allDaySent = allDay;
-    await ref.read(tokenStoreProvider).write(login.token);
-    final url = api.baseUri.toString();
-    final settings = ref.read(settingsRepositoryProvider);
-    await settings.setSyncAccount(serverUrl: url, username: username);
-    // Plans uploaded to another account or server don't count here.
-    await settings.setPushPlanHashes(const {});
-    final db = ref.read(databaseProvider);
-    await (db.update(db.devices)..where((d) => d.id.equals(deviceId))).write(
-      DevicesCompanion(name: Value(login.device.name)),
-    );
-    // The server may not have this device's data yet (first connect, or a
-    // different server): offer all of it; what it has comes back stale.
-    await db.queueAllForSync();
+    // The old account's token goes first and the new one comes last, so if
+    // the app is closed in between, no tasks go to the wrong account.
+    final tokens = ref.read(tokenStoreProvider);
+    await tokens.delete();
+    await db.transaction(() async {
+      if (remove) await db.deleteSyncedData(deviceId: deviceId);
+      await settings.setSyncAccount(serverUrl: url, username: name);
+      await settings.setSyncDataOwner(owner);
+      // Plans uploaded to another account or server don't count here.
+      await settings.setPushPlanHashes(const {});
+      await (db.update(db.devices)..where((d) => d.id.equals(deviceId))).write(
+        DevicesCompanion(name: Value(login.device.name)),
+      );
+      // The server may not have this device's data yet (first connect, or a
+      // different server): offer all of it; what it has comes back stale.
+      await db.queueAllForSync();
+    });
+    await tokens.write(login.token);
     state = state.copyWith(
       serverUrl: () => url,
-      username: () => username,
+      username: () => name,
       phase: SyncPhase.idle,
       message: () => null,
       lastSyncedAt: () => null,
@@ -245,6 +302,7 @@ class SyncController extends Notifier<SyncState> {
       account: () => login.account,
     );
     _start(url, login.token);
+    return true;
   }
 
   /// Revokes this device on the server (if it can be reached) and stops
@@ -422,6 +480,8 @@ class SyncController extends Notifier<SyncState> {
       _fail(engine, SyncPhase.offline, e.message);
     } on SyncHttpException catch (e) {
       if (e.status == 401) {
+        // Signed out or in again meanwhile: the new token isn't refused.
+        if (_disposed || _engine != engine) return;
         _stop();
         await ref.read(tokenStoreProvider).delete();
         _fail(engine, SyncPhase.signedOut, e.message, stopped: true);

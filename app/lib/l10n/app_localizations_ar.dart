@@ -955,6 +955,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInHaveAccount => 'لدي حساب بالفعل';
 
   @override
+  String get otherAccountTitle => 'توجد هنا مهام من حساب آخر';
+
+  @override
+  String get otherAccountText =>
+      'سجّل شخص آخر الدخول على هذا الجهاز من قبل، ولا تزال مهامه عليه.\n\nهل تريد إزالتها من هذا الجهاز، أم إضافتها إلى الحساب الذي تسجّل الدخول إليه؟\n\nالإزالة لا تمس ما هو محفوظ في حسابه، لكن التغييرات التي لم تُزامَن بعد ستُفقد.';
+
+  @override
+  String get otherAccountMerge => 'أضفها إلى حسابي';
+
+  @override
+  String get otherAccountRemove => 'أزلها من هذا الجهاز';
+
+  @override
   String get fieldRequired => 'مطلوب';
 
   @override

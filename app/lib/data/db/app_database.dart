@@ -118,6 +118,39 @@ class AppDatabase extends _$AppDatabase {
     }
   });
 
+  /// Whether there is anything a person made here: what signing in as
+  /// someone else asks about.
+  Future<bool> hasUserData() async {
+    for (final table in ['tasks', 'categories', 'tags', 'places']) {
+      final found = await customSelect(
+        'SELECT 1 FROM $table WHERE deleted = 0 LIMIT 1',
+      ).get();
+      if (found.isNotEmpty) return true;
+    }
+    return false;
+  }
+
+  /// Deletes everything that belongs to the signed-in account, for signing in
+  /// as someone else. This device's own settings and its id stay.
+  Future<void> deleteSyncedData({required String deviceId}) =>
+      transaction(() async {
+        for (final table in <TableInfo<Table, Object?>>[
+          tasks,
+          subtasks,
+          categories,
+          tags,
+          taskTags,
+          reminders,
+          places,
+          taskTargetDevices,
+          syncOutbox,
+        ]) {
+          await delete(table).go();
+        }
+        await (delete(settings)..where((s) => s.synced)).go();
+        await (delete(devices)..where((d) => d.id.equals(deviceId).not())).go();
+      });
+
   Future<void> _createSyncTriggers() async {
     for (final statement in syncTriggers) {
       await customStatement(statement);

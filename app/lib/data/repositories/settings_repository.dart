@@ -49,6 +49,9 @@ abstract final class SettingKeys {
   static const lastSyncedAt = 'sync_last_synced_at';
   static const syncBannerDismissed = 'sync_banner_dismissed';
 
+  /// Whose tasks this device holds (see [SettingsRepository.getSyncDataOwner]).
+  static const syncDataOwner = 'sync_data_owner';
+
   // Updates (device only, M12).
   static const updateAutoCheck = 'update_auto_check';
   static const updateCheckedAt = 'update_checked_at';
@@ -273,6 +276,21 @@ class SettingsRepository extends RepositoryBase {
     at.toUtc().toIso8601String(),
     synced: false,
   );
+
+  /// The account this device last signed in to, also after signing out: the
+  /// tasks here are its. Null if it never signed in.
+  Future<String?> getSyncDataOwner() async =>
+      (await (db.select(db.settings)
+                ..where((s) => s.id.equals(SettingKeys.syncDataOwner)))
+              .getSingleOrNull())
+          ?.value;
+
+  Future<void> setSyncDataOwner(String owner) =>
+      _put(SettingKeys.syncDataOwner, owner, synced: false);
+
+  /// What [getSyncDataOwner] holds for an account.
+  static String syncDataOwnerOf(String serverUrl, String username) =>
+      '$serverUrl|${username.trim().toLowerCase()}';
 
   Future<void> setSyncBannerDismissed() =>
       _put(SettingKeys.syncBannerDismissed, 'true', synced: false);

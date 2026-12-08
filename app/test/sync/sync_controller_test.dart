@@ -71,6 +71,7 @@ void main() {
     username: server.username,
     password: server.password,
     deviceName: 'My laptop',
+    onOtherAccountData: () async => LocalDataChoice.cancel,
     setupSecret: secret,
   );
 
@@ -133,6 +134,7 @@ void main() {
         username: server.username,
         password: 'nope',
         deviceName: 'x',
+        onOtherAccountData: () async => LocalDataChoice.cancel,
       ),
       throwsA(isA<SyncHttpException>().having((e) => e.status, 'status', 401)),
     );

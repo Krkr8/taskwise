@@ -76,7 +76,7 @@ class FakeSyncServer {
 
     if (path == '/health') return _json({'status': 'ok', 'apiVersion': 1});
     if (path == '/auth/login') {
-      if ((body!['username']! as String).toLowerCase() !=
+      if ((body!['username']! as String).trim().toLowerCase() !=
               username.toLowerCase() ||
           body['password'] != password) {
         return _error(401, 'unauthorized');

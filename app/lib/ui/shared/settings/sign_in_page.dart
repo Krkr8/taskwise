@@ -78,16 +78,17 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     });
     final l10n = context.l10n;
     try {
-      await ref
+      final signedIn = await ref
           .read(syncControllerProvider.notifier)
           .signIn(
             serverUrl: _server.text,
             username: _username.text.trim(),
             password: _password.text,
             deviceName: _deviceName.text.trim(),
+            onOtherAccountData: () => askAboutLocalData(context),
             setupSecret: _createAccount ? _secret.text.trim() : null,
           );
-      if (mounted) Navigator.of(context).pop(true);
+      if (signedIn && mounted) Navigator.of(context).pop(true);
     } on Object catch (e) {
       if (mounted) setState(() => _error = signInErrorText(l10n, e));
     } finally {
@@ -257,6 +258,39 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   }
 }
 
+/// Asks what to do with another account's tasks that are still on this
+/// device (see [LocalDataChoice]).
+Future<LocalDataChoice> askAboutLocalData(BuildContext context) async {
+  if (!context.mounted) return LocalDataChoice.cancel;
+  final l10n = context.l10n;
+  return await showDialog<LocalDataChoice>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.otherAccountTitle),
+          content: SingleChildScrollView(child: Text(l10n.otherAccountText)),
+          actionsOverflowAlignment: OverflowBarAlignment.center,
+          actionsOverflowButtonSpacing: Spacing.xs,
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(LocalDataChoice.cancel),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(LocalDataChoice.merge),
+              child: Text(l10n.otherAccountMerge),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(LocalDataChoice.remove),
+              child: Text(l10n.otherAccountRemove),
+            ),
+          ],
+        ),
+      ) ??
+      LocalDataChoice.cancel;
+}
+
 /// Plain-words explanation of a failed sign-in or account setup.
 String signInErrorText(AppLocalizations l10n, Object error) => switch (error) {
   FormatException() => l10n.signInErrorBadAddress,
@@ -270,6 +304,7 @@ String signInErrorText(AppLocalizations l10n, Object error) => switch (error) {
   SyncHttpException(code: 'forbidden') => l10n.signInErrorWrongSecret,
   SyncHttpException(code: 'conflict') => l10n.signInErrorAccountExists,
   SyncHttpException(code: 'setup_disabled') => l10n.signInErrorSetupDisabled,
+  SyncHttpException(code: 'account_paused') => l10n.syncStatusPaused,
   SyncHttpException(status: 401) => l10n.signInErrorWrongPassword,
   SyncHttpException(:final code, :final message) => l10n.signInErrorOther(
     '$code: $message',

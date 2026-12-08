@@ -921,6 +921,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInHaveAccount => 'I already have an account';
 
   @override
+  String get otherAccountTitle => 'There are tasks from another account here';
+
+  @override
+  String get otherAccountText =>
+      'Someone else signed in on this device before, and their tasks are still on it.\n\nRemove them from this device, or add them to the account you\'re signing in to?\n\nRemoving keeps what their account already has. Changes that haven\'t synced yet are lost.';
+
+  @override
+  String get otherAccountMerge => 'Add them to my account';
+
+  @override
+  String get otherAccountRemove => 'Remove from this device';
+
+  @override
   String get fieldRequired => 'Required';
 
   @override

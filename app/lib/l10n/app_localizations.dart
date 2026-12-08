@@ -1484,6 +1484,30 @@ abstract class AppLocalizations {
   /// **'I already have an account'**
   String get signInHaveAccount;
 
+  /// No description provided for @otherAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'There are tasks from another account here'**
+  String get otherAccountTitle;
+
+  /// No description provided for @otherAccountText.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else signed in on this device before, and their tasks are still on it.\n\nRemove them from this device, or add them to the account you\'re signing in to?\n\nRemoving keeps what their account already has. Changes that haven\'t synced yet are lost.'**
+  String get otherAccountText;
+
+  /// No description provided for @otherAccountMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Add them to my account'**
+  String get otherAccountMerge;
+
+  /// No description provided for @otherAccountRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this device'**
+  String get otherAccountRemove;
+
   /// No description provided for @fieldRequired.
   ///
   /// In en, this message translates to:
