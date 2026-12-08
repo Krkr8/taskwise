@@ -10,6 +10,7 @@ import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'change_password_page.dart';
 import 'devices_page.dart';
+import 'people_page.dart';
 import 'sign_in_page.dart';
 
 /// Settings → Sync: connect to a server, or the connection's status with
@@ -92,6 +93,17 @@ class SyncSection extends ConsumerWidget {
               MaterialPageRoute<void>(builder: (_) => const DevicesPage()),
             ),
           ),
+          if (sync.account?.owner ?? false)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.group_outlined),
+              title: Text(l10n.peopleTitle),
+              subtitle: Text(l10n.peopleSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const PeoplePage()),
+              ),
+            ),
           // A server older than 1.6.0 doesn't say who is signed in, and
           // can't change passwords.
           if (sync.account != null)

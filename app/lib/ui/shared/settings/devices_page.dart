@@ -6,6 +6,7 @@ import '../../../state/providers.dart';
 import '../../../sync/sync_api.dart';
 import '../../../sync/sync_controller.dart';
 import '../common/dialogs.dart';
+import '../common/password_dialog.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'sync_section.dart';
@@ -102,20 +103,20 @@ class DevicesPage extends ConsumerWidget {
                                   );
                                 }
                               case 'main':
-                                if (await _confirm(
+                                if (await showConfirmDialog(
                                   context,
-                                  l10n.deviceMakeMainConfirm(device.name),
-                                  l10n.deviceMakeMain,
+                                  text: l10n.deviceMakeMainConfirm(device.name),
+                                  confirmLabel: l10n.deviceMakeMain,
                                 )) {
                                   await run(
                                     () => controller.makeMain(device.id),
                                   );
                                 }
                               case 'remove':
-                                if (await _confirm(
+                                if (await showConfirmDialog(
                                   context,
-                                  l10n.deviceRemoveConfirm(device.name),
-                                  l10n.deviceRemove,
+                                  text: l10n.deviceRemoveConfirm(device.name),
+                                  confirmLabel: l10n.deviceRemove,
                                 )) {
                                   await run(
                                     () => controller.removeDevice(device.id),
@@ -157,7 +158,11 @@ class DevicesPage extends ConsumerWidget {
                         icon: const Icon(Icons.admin_panel_settings_outlined),
                         label: Text(l10n.deviceClaimMain),
                         onPressed: () async {
-                          final password = await _askPassword(context);
+                          final password = await askPassword(
+                            context,
+                            title: l10n.deviceClaimMain,
+                            confirmLabel: l10n.deviceClaimMain,
+                          );
                           if (password != null) {
                             await run(() => controller.claimMain(password));
                           }
@@ -175,79 +180,4 @@ class DevicesPage extends ConsumerWidget {
 
   static void _snack(BuildContext context, String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
-  Future<bool> _confirm(
-    BuildContext context,
-    String text,
-    String action,
-  ) async {
-    final l10n = context.l10n;
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            content: Text(text),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text(action),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-  }
-
-  Future<String?> _askPassword(BuildContext context) => showDialog<String>(
-    context: context,
-    builder: (_) => const _PasswordDialog(),
-  );
-}
-
-class _PasswordDialog extends StatefulWidget {
-  const _PasswordDialog();
-
-  @override
-  State<_PasswordDialog> createState() => _PasswordDialogState();
-}
-
-class _PasswordDialogState extends State<_PasswordDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    if (_controller.text.isNotEmpty) {
-      Navigator.of(context).pop(_controller.text);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.deviceClaimMain),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        obscureText: true,
-        decoration: InputDecoration(labelText: l10n.signInPassword),
-        onSubmitted: (_) => _submit(),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(onPressed: _submit, child: Text(l10n.deviceClaimMain)),
-      ],
-    );
-  }
 }

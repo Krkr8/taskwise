@@ -24,6 +24,30 @@ Future<String?> showTextInputDialog(
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
+/// Asks before doing something; true when confirmed.
+Future<bool> showConfirmDialog(
+  BuildContext context, {
+  required String text,
+  required String confirmLabel,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
 /// Owns its controller, so it's disposed only after the closing animation
 /// (disposing it when the dialog's future completes is too early).
 class _TextInputDialog extends StatefulWidget {

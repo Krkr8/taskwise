@@ -2066,6 +2066,198 @@ abstract class AppLocalizations {
   /// **'Wrong password.'**
   String get deviceWrongPassword;
 
+  /// No description provided for @peopleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get peopleTitle;
+
+  /// No description provided for @peopleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite people to your server'**
+  String get peopleSubtitle;
+
+  /// No description provided for @peopleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone has their own account and their own tasks. Nobody sees yours, and you don\'t see theirs here.'**
+  String get peopleHint;
+
+  /// No description provided for @peopleInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite someone'**
+  String get peopleInvite;
+
+  /// No description provided for @peopleInviteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is it for?'**
+  String get peopleInviteLabel;
+
+  /// No description provided for @peopleInviteLabelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see this. You can leave it empty.'**
+  String get peopleInviteLabelHelp;
+
+  /// No description provided for @peopleMakeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a link'**
+  String get peopleMakeLink;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @peopleInviteReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invite is ready'**
+  String get peopleInviteReady;
+
+  /// No description provided for @peopleInviteReadyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this link to one person. It works once, until {date}. You can\'t see it again after closing this.'**
+  String peopleInviteReadyText(String date);
+
+  /// No description provided for @peopleInviteOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get peopleInviteOpen;
+
+  /// No description provided for @peopleInviteFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite for {name}'**
+  String peopleInviteFor(String name);
+
+  /// No description provided for @peopleInviteExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used yet. Works until {date}'**
+  String peopleInviteExpires(String date);
+
+  /// No description provided for @peopleInviteCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel invite'**
+  String get peopleInviteCancel;
+
+  /// No description provided for @peopleInviteCancelText.
+  ///
+  /// In en, this message translates to:
+  /// **'The link you sent stops working.'**
+  String get peopleInviteCancelText;
+
+  /// No description provided for @peopleInviteCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the invite'**
+  String get peopleInviteCancelConfirm;
+
+  /// No description provided for @peopleYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get peopleYou;
+
+  /// No description provided for @peopleDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No devices} =1{1 device} other{{count} devices}}'**
+  String peopleDevices(int count);
+
+  /// No description provided for @peopleNeverSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Never signed in'**
+  String get peopleNeverSeen;
+
+  /// No description provided for @peoplePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get peoplePaused;
+
+  /// No description provided for @peopleDeletedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed. Their tasks are deleted on {date}'**
+  String peopleDeletedOn(String date);
+
+  /// No description provided for @peopleYourPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get peopleYourPassword;
+
+  /// No description provided for @peopleReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset link'**
+  String get peopleReset;
+
+  /// No description provided for @peopleResetText.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} forgot their password? Make a link for choosing a new one.'**
+  String peopleResetText(String name);
+
+  /// No description provided for @peopleResetReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The link is ready'**
+  String get peopleResetReady;
+
+  /// No description provided for @peopleResetReadyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this link to {name} and nobody else: whoever opens it can choose the password. It works once, for 24 hours.'**
+  String peopleResetReadyText(String name);
+
+  /// No description provided for @peoplePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get peoplePause;
+
+  /// No description provided for @peoplePauseText.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t sync or sign in, and gets no web reminders, until you resume the account. Nothing is deleted.'**
+  String peoplePauseText(String name);
+
+  /// No description provided for @peoplePauseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause {name}'**
+  String peoplePauseConfirm(String name);
+
+  /// No description provided for @peopleResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get peopleResume;
+
+  /// No description provided for @peopleRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String peopleRemoveTitle(String name);
+
+  /// No description provided for @peopleRemoveText.
+  ///
+  /// In en, this message translates to:
+  /// **'Their devices are signed out now. Their tasks are deleted from the server after 30 days; until then you can undo it.'**
+  String get peopleRemoveText;
+
   /// No description provided for @notifSnoozedNoDate.
   ///
   /// In en, this message translates to:

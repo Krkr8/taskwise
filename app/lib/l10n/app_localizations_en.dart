@@ -1263,6 +1263,132 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceWrongPassword => 'Wrong password.';
 
   @override
+  String get peopleTitle => 'People';
+
+  @override
+  String get peopleSubtitle => 'Invite people to your server';
+
+  @override
+  String get peopleHint =>
+      'Everyone has their own account and their own tasks. Nobody sees yours, and you don\'t see theirs here.';
+
+  @override
+  String get peopleInvite => 'Invite someone';
+
+  @override
+  String get peopleInviteLabel => 'Who is it for?';
+
+  @override
+  String get peopleInviteLabelHelp =>
+      'Only you see this. You can leave it empty.';
+
+  @override
+  String get peopleMakeLink => 'Make a link';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get peopleInviteReady => 'Your invite is ready';
+
+  @override
+  String peopleInviteReadyText(String date) {
+    return 'Send this link to one person. It works once, until $date. You can\'t see it again after closing this.';
+  }
+
+  @override
+  String get peopleInviteOpen => 'Invite';
+
+  @override
+  String peopleInviteFor(String name) {
+    return 'Invite for $name';
+  }
+
+  @override
+  String peopleInviteExpires(String date) {
+    return 'Not used yet. Works until $date';
+  }
+
+  @override
+  String get peopleInviteCancel => 'Cancel invite';
+
+  @override
+  String get peopleInviteCancelText => 'The link you sent stops working.';
+
+  @override
+  String get peopleInviteCancelConfirm => 'Cancel the invite';
+
+  @override
+  String get peopleYou => 'You';
+
+  @override
+  String peopleDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices',
+      one: '1 device',
+      zero: 'No devices',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleNeverSeen => 'Never signed in';
+
+  @override
+  String get peoplePaused => 'Paused';
+
+  @override
+  String peopleDeletedOn(String date) {
+    return 'Removed. Their tasks are deleted on $date';
+  }
+
+  @override
+  String get peopleYourPassword => 'Your password';
+
+  @override
+  String get peopleReset => 'Password reset link';
+
+  @override
+  String peopleResetText(String name) {
+    return '$name forgot their password? Make a link for choosing a new one.';
+  }
+
+  @override
+  String get peopleResetReady => 'The link is ready';
+
+  @override
+  String peopleResetReadyText(String name) {
+    return 'Send this link to $name and nobody else: whoever opens it can choose the password. It works once, for 24 hours.';
+  }
+
+  @override
+  String get peoplePause => 'Pause';
+
+  @override
+  String peoplePauseText(String name) {
+    return '$name can\'t sync or sign in, and gets no web reminders, until you resume the account. Nothing is deleted.';
+  }
+
+  @override
+  String peoplePauseConfirm(String name) {
+    return 'Pause $name';
+  }
+
+  @override
+  String get peopleResume => 'Resume';
+
+  @override
+  String peopleRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get peopleRemoveText =>
+      'Their devices are signed out now. Their tasks are deleted from the server after 30 days; until then you can undo it.';
+
+  @override
   String get notifSnoozedNoDate => 'Snoozed';
 
   @override

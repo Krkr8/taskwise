@@ -1290,6 +1290,133 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deviceWrongPassword => 'كلمة المرور غير صحيحة.';
 
   @override
+  String get peopleTitle => 'الأشخاص';
+
+  @override
+  String get peopleSubtitle => 'ادعُ أشخاصًا إلى خادمك';
+
+  @override
+  String get peopleHint =>
+      'لكل شخص حسابه ومهامه. لا أحد يرى مهامك، وأنت لا ترى مهامهم هنا.';
+
+  @override
+  String get peopleInvite => 'ادعُ شخصًا';
+
+  @override
+  String get peopleInviteLabel => 'لمن الدعوة؟';
+
+  @override
+  String get peopleInviteLabelHelp => 'هذا لك وحدك، ويمكنك تركه فارغًا.';
+
+  @override
+  String get peopleMakeLink => 'إنشاء رابط';
+
+  @override
+  String get copyLink => 'نسخ الرابط';
+
+  @override
+  String get peopleInviteReady => 'دعوتك جاهزة';
+
+  @override
+  String peopleInviteReadyText(String date) {
+    return 'أرسل هذا الرابط إلى شخص واحد. يعمل مرة واحدة، حتى $date. لن تراه مجددًا بعد الإغلاق.';
+  }
+
+  @override
+  String get peopleInviteOpen => 'دعوة';
+
+  @override
+  String peopleInviteFor(String name) {
+    return 'دعوة إلى $name';
+  }
+
+  @override
+  String peopleInviteExpires(String date) {
+    return 'لم تُستخدم بعد. تعمل حتى $date';
+  }
+
+  @override
+  String get peopleInviteCancel => 'إلغاء الدعوة';
+
+  @override
+  String get peopleInviteCancelText => 'سيتوقف الرابط الذي أرسلته عن العمل.';
+
+  @override
+  String get peopleInviteCancelConfirm => 'ألغِ الدعوة';
+
+  @override
+  String get peopleYou => 'أنت';
+
+  @override
+  String peopleDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جهازًا',
+      few: '$count أجهزة',
+      two: 'جهازان',
+      one: 'جهاز واحد',
+      zero: 'لا أجهزة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleNeverSeen => 'لم يسجّل الدخول بعد';
+
+  @override
+  String get peoplePaused => 'متوقف مؤقتًا';
+
+  @override
+  String peopleDeletedOn(String date) {
+    return 'أُزيل. ستُحذف مهامه في $date';
+  }
+
+  @override
+  String get peopleYourPassword => 'كلمة مرورك';
+
+  @override
+  String get peopleReset => 'رابط كلمة مرور جديدة';
+
+  @override
+  String peopleResetText(String name) {
+    return 'هل نسي $name كلمة المرور؟ أنشئ رابطًا لاختيار كلمة جديدة.';
+  }
+
+  @override
+  String get peopleResetReady => 'الرابط جاهز';
+
+  @override
+  String peopleResetReadyText(String name) {
+    return 'أرسل هذا الرابط إلى $name وحده، فمن يفتحه يستطيع اختيار كلمة المرور. يعمل مرة واحدة خلال 24 ساعة.';
+  }
+
+  @override
+  String get peoplePause => 'إيقاف مؤقت';
+
+  @override
+  String peoplePauseText(String name) {
+    return 'لن يستطيع $name المزامنة أو تسجيل الدخول، ولن تصله تذكيرات الويب، حتى تستأنف حسابه. لن يُحذف شيء.';
+  }
+
+  @override
+  String peoplePauseConfirm(String name) {
+    return 'أوقف $name مؤقتًا';
+  }
+
+  @override
+  String get peopleResume => 'استئناف';
+
+  @override
+  String peopleRemoveTitle(String name) {
+    return 'إزالة $name؟';
+  }
+
+  @override
+  String get peopleRemoveText =>
+      'سيُسجَّل خروج أجهزته الآن. وتُحذف مهامه من الخادم بعد 30 يومًا، ويمكنك التراجع حتى ذلك الحين.';
+
+  @override
   String get notifSnoozedNoDate => 'مؤجَّل';
 
   @override
