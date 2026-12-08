@@ -1,4 +1,5 @@
-// Two app devices syncing through the real TypeScript server (server/).
+// App devices syncing through the real TypeScript server (server/): one
+// person with two devices, then two people.
 // Skipped unless TASKWISE_TEST_SERVER is set; run it with:
 //
 //   (cd server && DATABASE_URL=:memory: SETUP_SECRET=live-test-secret \
@@ -42,18 +43,25 @@ class _Device {
   Future<Task?> task(String id) => tasks.getTask(id);
 }
 
-Future<_Device> _signIn(String name, DateTime start) async {
+Future<_Device> _signIn(
+  String name,
+  DateTime start, {
+  String username = _user,
+  String? deviceId,
+}) async {
   final clock = FakeClock(start);
   final db = openTestDatabase();
-  final id = await ensureThisDevice(
+  final ownId = await ensureThisDevice(
     db,
     type: DeviceType.linux,
     name: name,
     clock: clock.call,
   );
+  // Pretend to be a device another account also has.
+  final id = deviceId ?? ownId;
   final api = SyncApi(baseUrl: _server!);
   final login = await api.login(
-    username: _user,
+    username: username,
     password: _password,
     deviceId: id,
     deviceName: name,
@@ -166,5 +174,111 @@ void main() {
 
     await laptop.db.close();
     await phone.db.close();
+  }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
+
+  test('two people on one server never see each other’s tasks', () async {
+    final start = DateTime.now().toUtc();
+    final friendName = 'friend-${start.microsecondsSinceEpoch}';
+    final ownerLaptop = await _signIn('Owner laptop', start);
+    final ownerApi = ownerLaptop.engine.api;
+
+    // The owner invites a friend, who makes an account.
+    final invite = await ownerApi.createInvite('Live friend');
+    final outside = SyncApi(baseUrl: _server!);
+    expect((await outside.linkInfo(invite.token)).invite, isTrue);
+    await outside.acceptInvite(
+      linkToken: invite.token,
+      username: friendName,
+      password: _password,
+    );
+    await expectLater(
+      outside.linkInfo(invite.token),
+      throwsA(
+        isA<SyncHttpException>().having((e) => e.code, 'code', 'link_invalid'),
+      ),
+    );
+
+    // Two devices each; the friend's first has the owner's device id.
+    final ownerPhone = await _signIn('Owner phone', start);
+    final friendLaptop = await _signIn(
+      'Friend laptop',
+      start,
+      username: friendName,
+      deviceId: ownerLaptop.id,
+    );
+    final friendPhone = await _signIn(
+      'Friend phone',
+      start,
+      username: friendName.toUpperCase(),
+    );
+    final mine = await ownerLaptop.tasks.createTask(title: 'The owner’s');
+    final theirs = await friendLaptop.tasks.createTask(title: 'The friend’s');
+    for (final d in [ownerLaptop, friendLaptop, ownerPhone, friendPhone]) {
+      await d.engine.sync();
+    }
+    expect((await ownerPhone.task(mine.id))!.title, 'The owner’s');
+    expect(await ownerPhone.task(theirs.id), isNull);
+    expect((await friendPhone.task(theirs.id))!.title, 'The friend’s');
+    expect(await friendPhone.task(mine.id), isNull);
+    expect(friendPhone.engine.serverDevices, hasLength(2));
+
+    // Only the owner manages people.
+    await expectLater(
+      friendPhone.engine.api.people(),
+      throwsA(
+        isA<SyncHttpException>().having((e) => e.code, 'code', 'owner_only'),
+      ),
+    );
+    final friend = (await ownerApi.people()).people.singleWhere(
+      (p) => p.username == friendName,
+    );
+    expect(friend.devices, 2);
+
+    // Paused, resumed.
+    Matcher fails(String code) =>
+        throwsA(isA<SyncHttpException>().having((e) => e.code, 'code', code));
+    await ownerApi.setPersonPaused(friend.id, true);
+    await expectLater(friendPhone.engine.sync(), fails('account_paused'));
+    await ownerApi.setPersonPaused(friend.id, false);
+    await friendPhone.engine.sync();
+
+    // A new password, with a link.
+    final reset = await ownerApi.createResetLink(friend.id, _password);
+    expect(
+      await outside.resetPassword(
+        linkToken: reset.token,
+        password: 'a new live password',
+        signOutDevices: false,
+      ),
+      friendName,
+    );
+    await friendPhone.engine.sync();
+    await friendPhone.engine.api.changePassword(
+      currentPassword: 'a new live password',
+      newPassword: _password,
+      signOutOthers: true,
+    );
+    await expectLater(friendLaptop.engine.sync(), fails('unauthorized'));
+    // The owner's device with the same id isn't signed out by that.
+    await ownerLaptop.engine.sync();
+
+    // Removed, and brought back.
+    await ownerApi.removePerson(friend.id, _password);
+    await expectLater(friendPhone.engine.sync(), fails('unauthorized'));
+    await ownerApi.restorePerson(friend.id);
+    final again = await _signIn('Friend again', start, username: friendName);
+    await again.engine.sync();
+    expect((await again.task(theirs.id))!.title, 'The friend’s');
+    await ownerApi.removePerson(friend.id, _password);
+
+    for (final d in [
+      ownerLaptop,
+      ownerPhone,
+      friendLaptop,
+      friendPhone,
+      again,
+    ]) {
+      await d.db.close();
+    }
   }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
 }
