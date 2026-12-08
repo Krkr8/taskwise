@@ -1,4 +1,6 @@
-# Install Taskwise on iPhone
+# Install Taskwise on iPhone (up to 1.5.0)
+
+> **The iPhone app isn't released any more.** [1.5.0](https://github.com/Krkr8/taskwise/releases/tag/v1.5.0) is the last version with an `.ipa` file. On an iPhone, use [Taskwise in the browser](web-app.md#on-an-iphone-add-it-to-the-home-screen) instead: it doesn't have to be installed again every week. To move over, sync your tasks first, add the web app to the Home Screen, and sign in there. This guide stays for people who build the app themselves.
 
 Taskwise isn't on the App Store, so it's **sideloaded**: GitHub builds an unsigned app file (`.ipa`), and a sideloading tool signs it with your free Apple ID and installs it. No Mac is needed: **iloader** runs on Linux, Windows and macOS.
 
@@ -46,10 +48,10 @@ Download it from <https://iloader.app> or its [releases page](https://github.com
 
 ## 2. Download Taskwise
 
-On the computer, open **[Releases](https://github.com/Krkr8/taskwise/releases/latest)** and download `taskwise-<version>-ios-unsigned.ipa`. Or, with the GitHub CLI:
+On the computer, open **[Releases](https://github.com/Krkr8/taskwise/releases/tag/v1.5.0)** and download `taskwise-<version>-ios-unsigned.ipa`. Or, with the GitHub CLI:
 ```bash
 cd ~/Downloads
-gh release download --repo Krkr8/taskwise --pattern '*ios-unsigned.ipa' --clobber
+gh release download v1.5.0 --repo Krkr8/taskwise --pattern '*ios-unsigned.ipa' --clobber
 ```
 
 ## 3. Install it
@@ -113,7 +115,7 @@ SideStore is an app on the phone that re-signs and refreshes your apps without t
 
 ## Part 5: Install Taskwise with SideStore
 
-13. Download `taskwise-<version>-ios-unsigned.ipa` in **Safari on the phone** from **[Releases](https://github.com/Krkr8/taskwise/releases/latest)**. It goes to **Files → Downloads**.
+13. Download `taskwise-<version>-ios-unsigned.ipa` in **Safari on the phone** from **[Releases](https://github.com/Krkr8/taskwise/releases/tag/v1.5.0)**. It goes to **Files → Downloads**.
 14. Connect **LocalDevVPN**, then in **SideStore → My Apps** tap **+** and pick the file.
 15. Open **Taskwise** from the home screen.
 
@@ -125,10 +127,7 @@ SideStore refreshes apps in the background. To do it yourself, connect **LocalDe
 
 ## Updating Taskwise (SideStore)
 
-Add Taskwise's source once, and SideStore shows and installs updates on the phone. In SideStore, open **Sources → +** and enter:
-```
-https://github.com/Krkr8/taskwise/releases/latest/download/sidestore-source.json
-```
+There are no new versions to update to (see the top of this page).
 
 ## Only one VPN at a time
 

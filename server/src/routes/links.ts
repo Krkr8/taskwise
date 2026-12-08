@@ -25,6 +25,9 @@ const linkInvalid = () =>
     "This link doesn't work: it was used already, or it is too old.",
   );
 
+const usernameTaken = () =>
+  new ApiError(409, 'username_taken', 'That username is taken.');
+
 /**
  * What people without a device token do: open an invite or a reset link
  * (POST /auth/link, /auth/invite and /auth/reset), and the owner who forgot
@@ -64,8 +67,12 @@ export function linkRoutes(deps: AppDeps) {
       const body = await readJson(c);
       const username = stringField(body, 'username', { max: 100 });
       const password = stringField(body, 'password', passwordField);
-      const store = links(c.get('db'));
+      const db = c.get('db');
+      const store = links(db);
       const { token } = await require(store, body, 'invite');
+      if (await new AccountStore(db, deps.now).findByUsername(username)) {
+        throw usernameTaken();
+      }
       const result = await store.acceptInvite(
         token,
         username,
@@ -76,7 +83,7 @@ export function linkRoutes(deps: AppDeps) {
         case 'link_invalid':
           throw linkInvalid();
         case 'username_taken':
-          throw new ApiError(409, 'username_taken', 'That username is taken.');
+          throw usernameTaken();
         case 'account_limit':
           throw accountLimit();
       }

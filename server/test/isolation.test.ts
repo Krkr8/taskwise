@@ -275,3 +275,24 @@ describe('paused and removed accounts', () => {
     expect((await t.request('GET', '/sync', { token: t.owner })).status).toBe(200);
   });
 });
+
+it('an owner whose name has other letters than A-Z still signs in after migration 5', async () => {
+  const t = await testApp();
+  await t.setup();
+  // As written before 1.6.0: decomposed, upper case; the key as SQL made it.
+  const name = 'E\u0301MILE';
+  await t.db.execute({
+    sql: 'UPDATE accounts SET username = ?, username_key = lower(trim(?)) WHERE id = 1',
+    args: [name, name],
+  });
+  for (const typed of [name, name.normalize('NFC'), '\u00e9mile']) {
+    expect(await t.login('pc', 'linux', {}, typed)).toBeTruthy();
+  }
+  // Nor can anyone else take it.
+  const token = await t.login('pc', 'linux', {}, name);
+  const invite = await t.request('POST', '/people/invites', { token, body: {} });
+  const taken = await t.request('POST', '/auth/invite', {
+    body: { token: invite.body.token, username: '\u00c9mile', password },
+  });
+  expect(taken.status).toBe(409);
+});

@@ -80,7 +80,12 @@ export class AccountStore {
       args: [usernameKey(username)],
     });
     const row = result.rows[0];
-    return row ? fromRow(row) : undefined;
+    if (row) return fromRow(row);
+    // Migration 5 made the owner's key with SQL, which knows only A-Z.
+    const owner = await this.get(ownerId);
+    return owner && usernameKey(owner.username) === usernameKey(username)
+      ? owner
+      : undefined;
   }
 
   /** How many accounts there are, without the removed ones. */

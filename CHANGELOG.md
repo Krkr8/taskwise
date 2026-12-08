@@ -6,6 +6,26 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-09
+
+### Added
+
+- **Invite friends to your server.** Everyone gets their own account with their own tasks. In **Settings → Sync → People** (only for the person who set the server up), choose **Invite someone** and send the link. Your friend opens it, picks a username and a password, and is in. Each link works once, for 7 days. A page for the people you invite: [docs/friends.md](https://github.com/Krkr8/taskwise/blob/main/docs/friends.md).
+- **Manage accounts** on the same page: a password reset link for someone who forgot theirs, pause an account, or remove it (you can undo that for 30 days). It never shows anyone's tasks.
+- **Passwords:** **Settings → Sync → Change password**, and **Forgot your password?** on the sign-in page.
+- **Two people on one device:** when someone signs in where another person's tasks still are, Taskwise asks whether to remove them or add them to the new account. Before, they were uploaded without asking.
+- **Server:** one command saves a copy of the whole database on your computer ([docs/self-hosting.md](https://github.com/Krkr8/taskwise/blob/main/docs/self-hosting.md#backups)).
+
+### Changed
+
+- **Update the server first** if you run your own: the first request after the update changes its database for accounts. Your tasks stay, and your devices stay signed in. Make a copy before. Older apps keep working with the new server.
+- **Fewer requests to the server:** a sync is now one request instead of two, and while Taskwise is hidden it syncs every 5 minutes instead of every minute. Your own changes are still sent right away.
+- The server's **setup secret** can now also set a new password for the owner, so keep it private.
+
+### Removed
+
+- **The iPhone app** isn't part of the releases any more. It had to be installed again every 7 days. On an iPhone, open [Taskwise in Safari](https://taskwise-web.vercel.app/app/) and add it to the Home Screen.
+
 ## [1.5.0] - 2026-12-04
 
 ### Added

@@ -481,6 +481,17 @@ class SyncController extends Notifier<SyncState> {
   Future<void> _syncOnce() async {
     final engine = _engine;
     if (engine == null || _disposed) return;
+    // Another tab of this browser may have signed out, or in as someone else.
+    // This one has the same database, so it must not go on with the old token.
+    if (appTarget.isWeb &&
+        await ref.read(tokenStoreProvider).read() != engine.api.token) {
+      if (_disposed || _engine != engine) return;
+      _stop();
+      state = state.copyWith(serverDevices: () => null, account: () => null);
+      await _load();
+      return;
+    }
+    if (_disposed || _engine != engine) return;
     state = state.copyWith(phase: SyncPhase.syncing);
     try {
       final report = await engine.sync();

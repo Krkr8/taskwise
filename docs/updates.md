@@ -1,6 +1,6 @@
 # Updates inside the app
 
-From version 1.1.0 on, Taskwise updates itself on Windows, Linux and Android. The iPhone gets a notice only.
+From version 1.1.0 on, Taskwise updates itself on Windows, Linux and Android. The web app is always the newest version.
 
 ## What you see
 
@@ -14,7 +14,7 @@ From version 1.1.0 on, Taskwise updates itself on Windows, Linux and Android. Th
 | Linux AppImage | **Update and restart**: downloads the new AppImage next to the old one, checks it, replaces the file (same name and place) and starts it. |
 | Linux tar.gz (installed with `install.sh`) | **Update and restart**: downloads the tar.gz, checks it, swaps `~/.local/share/taskwise` for the new version and starts it. |
 | Android | **Update now**: downloads the APK, checks it and hands it to Android. The first time, Android asks to **Allow from this source** for Taskwise; then it shows **Do you want to update this app?**. Taskwise closes after updating; open it again. |
-| iPhone | iPhone apps can't install apps, so only a notice and **Open download page**. Install the new `.ipa` with iloader, or let SideStore update it (see [install-ios-sidestore.md](install-ios-sidestore.md#updating-taskwise)). |
+| iPhone app (up to 1.5.0) | It isn't released any more. It still shows the notice; [use the web app instead](web-app.md#on-an-iphone-add-it-to-the-home-screen). |
 | Run from the source (`flutter run`), or an unknown install | A notice and **Open download page**. |
 
 Tasks, settings and the sync sign-in are stored apart from the program (in the app's data folder), so an update keeps them.
@@ -41,7 +41,7 @@ So a changed file, or a release someone else made, is never installed, even if t
   gh secret set UPDATE_SIGNING_KEY --repo Krkr8/taskwise < ~/.config/taskwise/update-signing-key.pem
   ```
 - **Public key:** `app/lib/update/update_key.dart`.
-- **Signing:** the release workflow runs `tool/sign_release.sh dist`. It writes `SHA256SUMS` and `SHA256SUMS.sig`, then checks the signature against the public key in the app, so a release signed with the wrong key fails the workflow instead of failing on people's devices. It also attaches `sidestore-source.json` (`tool/make_sidestore_source.sh`).
+- **Signing:** the release workflow runs `tool/sign_release.sh dist`. It writes `SHA256SUMS` and `SHA256SUMS.sig`, then checks the signature against the public key in the app, so a release signed with the wrong key fails the workflow instead of failing on people's devices.
 - **Back the key up** (in a password manager, for example). If it is lost, apps already installed can't take updates signed with a new key: put the new public key in `update_key.dart`, release, and install that version by hand once on every device.
 - **If it leaks:** make a new key (`openssl genpkey -algorithm ed25519 -out ~/.config/taskwise/update-signing-key.pem`), replace the secret and the public key (`openssl pkey -in <key> -pubout -outform DER | tail -c 32 | base64`), release, and install that version by hand everywhere.
 

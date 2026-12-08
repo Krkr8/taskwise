@@ -7,6 +7,7 @@ import 'package:taskwise/data/repositories/category_repository.dart';
 import 'package:taskwise/data/repositories/reminder_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
+import 'package:taskwise/platform/app_target.dart';
 import 'package:taskwise/platform/web_push.dart';
 import 'package:taskwise/state/providers.dart';
 import 'package:taskwise/sync/sync_controller.dart';
@@ -274,4 +275,25 @@ void main() {
     expect(state().phase, SyncPhase.signedOut);
     expect(state().username, 'sam');
   });
+
+  test(
+    'another browser tab signed in as someone else: this one stops',
+    () async {
+      debugAppTargetOverride = AppTarget.web;
+      addTearDown(() => debugAppTargetOverride = AppTarget.linux);
+      await signIn(sam);
+      // The other tab, with the same database and token store.
+      await settings().setSyncAccount(
+        serverUrl: 'https://sync.test',
+        username: 'alex',
+      );
+      tokens.token = null;
+      await tasks().createTask(title: "Alex's task");
+      sam.requests.clear();
+      await controller().syncNow();
+      expect(sam.requests, isEmpty);
+      expect(state().phase, SyncPhase.signedOut);
+      expect(state().username, 'alex');
+    },
+  );
 }

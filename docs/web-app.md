@@ -1,6 +1,6 @@
 # Taskwise in the browser
 
-Taskwise also runs in a web browser: the same app, on any computer or phone, with nothing to install. It is the same code as the Windows, Linux, iPhone and Android apps.
+Taskwise also runs in a web browser: the same app, on any computer or phone, with nothing to install. It is the same code as the Windows, Linux and Android apps.
 
 The public site is **[taskwise-web.vercel.app](https://taskwise-web.vercel.app)** <!-- WEB_APP_URL --> (also in the repository's website field on GitHub). The home page there has the download links for every platform. The app itself is at `/app/` on the same address.
 
@@ -8,6 +8,7 @@ The public site is **[taskwise-web.vercel.app](https://taskwise-web.vercel.app)*
 
 1. Open the site and choose **Open Taskwise in the browser**.
 2. Taskwise works on its own, in the browser's storage. To share your tasks with your other devices, sign in to your own sync server: **Settings → Sync → Connect to your server**.
+   Did someone invite you to theirs? Open the invite link, or choose **I have a link** there and paste it ([more](friends.md)).
 3. Enter **your server's address** (for example `https://<your-server>.vercel.app`), your username and your password. The web app doesn't know your server in advance. A link of the form `.../app/#server=https://<your-server>` fills the address in for you, so you can bookmark it. (The part after `#` stays in your browser; it isn't sent to the site. `?server=` works too.)
 4. The device shows up in **Settings → Devices** as, for example, "Safari on iPhone" or "Chrome on Linux".
 
@@ -51,7 +52,7 @@ Limits:
 
 - **Two designs:** Brutal and Lapis, each light, dark or by the system. Classic and Slate & Indigo are in the apps only.
 - **Reminders by Web Push only:** time reminders arrive as notifications once you turn them on (see above); location reminders don't fire in the browser.
-- **No background sync.** The web app syncs while it is open (at start, after changes, every minute and when you come back to it), not while the tab is closed.
+- **No background sync.** The web app syncs while it is open (at start, after changes, every minute while you can see it, every 5 minutes while it's hidden, and when you come back to it), not while the tab is closed.
 - **No Siri or shortcuts, and no in-app updates.** The web app is always the newest version when you reload.
 - **Shared computers:** sign out (Settings → Sync) when you are done, with **Also remove my tasks from this browser** ticked (it is unless you untick it). The browser then forgets your tasks, settings and the app's log, and the page starts again empty. Your tasks stay on your server and your other devices. If you untick it, your tasks stay in that browser until you clear the site's data.
 

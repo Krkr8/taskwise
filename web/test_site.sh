@@ -23,10 +23,10 @@ for page in index.html ar/index.html; do
   [ -f "$out/$page" ] || continue
   links=$(grep -o 'https://github.com/Krkr8/taskwise/releases/download/[^"]*' "$out/$page" || true)
   n=$(printf '%s\n' "$links" | grep -c . || true)
-  [ "$n" -eq 5 ] || bad "$page: expected 5 download links, found $n"
+  [ "$n" -eq 4 ] || bad "$page: expected 4 download links, found $n"
   while IFS= read -r l; do
     [ -n "$l" ] || continue
-    if [[ "$l" =~ ^https://github\.com/Krkr8/taskwise/releases/download/v([0-9]+\.[0-9]+\.[0-9]+)/taskwise-([0-9]+\.[0-9]+\.[0-9]+)-(windows-x64\.zip|linux-x86_64\.AppImage|linux-x64\.tar\.gz|android\.apk|ios-unsigned\.ipa)$ ]]; then
+    if [[ "$l" =~ ^https://github\.com/Krkr8/taskwise/releases/download/v([0-9]+\.[0-9]+\.[0-9]+)/taskwise-([0-9]+\.[0-9]+\.[0-9]+)-(windows-x64\.zip|linux-x86_64\.AppImage|linux-x64\.tar\.gz|android\.apk)$ ]]; then
       [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] || bad "$page: version mismatch in $l"
       [ -z "$version" ] && version="${BASH_REMATCH[1]}"
       [ "$version" = "${BASH_REMATCH[1]}" ] || bad "$page: different version in $l"
@@ -35,7 +35,6 @@ for page in index.html ar/index.html; do
     fi
   done <<< "$links"
   grep -q 'docs/self-hosting.md' "$out/$page" || bad "$page: no self-hosting link"
-  grep -q 'docs/install-ios-sidestore.md' "$out/$page" || bad "$page: no iOS install link"
   grep -q 'href="/app/"' "$out/$page" || bad "$page: no link to /app/"
   # Nothing from third parties: only github.com links allowed as absolute URLs.
   ext=$(grep -oE '(src|href)="https?://[^"]*"' "$out/$page" | grep -v 'https://github.com/Krkr8/taskwise' || true)

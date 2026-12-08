@@ -2,7 +2,9 @@
 
 Taskwise can take tasks from outside the app: Siri on the iPhone, and on Android the long-press shortcut and the share sheet.
 
-## Siri (iPhone)
+## Siri (iPhone app, up to 1.5.0)
+
+The iPhone app isn't released any more, and the web app can't offer Siri commands.
 
 Say one of these. Every phrase has to contain "Taskwise"; Apple requires the app's name.
 

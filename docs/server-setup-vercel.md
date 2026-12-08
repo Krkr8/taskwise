@@ -24,7 +24,7 @@ echo "CRON_SECRET=$(openssl rand -hex 32)"
 
 Save both lines in your password manager.
 
-- The **setup secret** is needed once, to create your account. Without it, anyone who found the server address could claim the account first.
+- The **setup secret** creates your account. Without it, anyone who found the server address could claim the account first. Keep it: with it you can set a new password if you forget yours.
 - The **cron secret** lets only Vercel run the daily clean-up and backup.
 
 The third secret, the database token, comes in the next step.
@@ -96,7 +96,7 @@ curl -X POST https://taskwise-abc.vercel.app/api/v1/auth/setup \
   -d '{"setupSecret": "PASTE-SETUP-SECRET", "username": "me", "password": "PASTE-A-LONG-PASSWORD"}'
 ```
 
-The reply `{"username":"me"}` means it worked. Running it again gives `"The account already exists."`. The setup secret is not needed after this.
+The reply `{"username":"me"}` means it worked. Running it again gives `"The account already exists."`. Keep the setup secret safe: **whoever has it can set your password**, and you need it if you forget yours (**Forgot your password? → It's my server** on the sign-in page).
 
 ## Changing secrets later
 

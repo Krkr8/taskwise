@@ -1,6 +1,6 @@
 # Host your own Taskwise sync server
 
-Taskwise works without a server. A sync server keeps your devices in step: a task you add on the laptop shows up on the phone. The server is yours: you create the one account, and your data stays in your own database.
+Taskwise works without a server. A sync server keeps your devices in step: a task you add on the laptop shows up on the phone. The server is yours: your data stays in your own database. You can [invite other people](#invite-people); everyone has their own account and tasks.
 
 There are two ways to run it. Pick one.
 
@@ -17,14 +17,15 @@ Everything below uses placeholders like `PASTE-SETUP-SECRET`. **Never share your
 
 ## What the server needs
 
-The server reads four settings from environment variables:
+The server reads these settings from environment variables:
 
 | Name | Required | What it is |
 |---|---|---|
 | `DATABASE_URL` | Yes | Where the data is kept. `libsql://<db>-<org>.turso.io` for Turso, or `file:/path/to/taskwise.db` for a file on your machine. |
 | `DATABASE_AUTH_TOKEN` | Only for Turso | The Turso token. Leave it out for a local file. |
-| `SETUP_SECRET` | Yes, to create the account | A long random secret you type once when you create your account. Without it, anyone who finds the address could claim the account first. Setup is refused once an account exists. |
+| `SETUP_SECRET` | Yes | A long random secret you type when you create your account. Without it, anyone who finds the address could claim the account first. It also sets a new password for your account if you forget it, so keep it, and keep it private. |
 | `CRON_SECRET` | Yes, for the daily job | A long random secret that lets only you (or Vercel) run the daily clean-up and backup. |
+| `MAX_ACCOUNTS` | No | How many accounts the server may have, yours included. Default `20`. |
 | `PORT` | No | The port of the plain Node server. Default `8787`. Not used on Vercel. |
 
 The server creates its tables by itself on the first request.
@@ -40,7 +41,7 @@ echo "CRON_SECRET=$(openssl rand -hex 32)"
 
 ## A. Vercel + Turso (free, nothing to maintain)
 
-Vercel runs the server code and Turso keeps the data. Both have a free plan that is plenty for one person (checked on 2026-10-31: about 45,000 requests a month with three devices, against a limit of 1,000,000).
+Vercel runs the server code and Turso keeps the data. Both have a free plan that is plenty for one person (checked on 2026-10-31: about 45,000 requests a month with three devices, against a limit of 1,000,000; each more person with two devices adds about 30,000).
 
 In short:
 
@@ -155,11 +156,11 @@ curl -X POST https://taskwise.example.com/api/v1/auth/setup \
   -d '{"setupSecret": "PASTE-SETUP-SECRET", "username": "me", "password": "PASTE-A-LONG-PASSWORD"}'
 ```
 
-The reply `{"username":"me"}` means it worked. A second try says the account already exists. After this, `SETUP_SECRET` is not needed any more.
+The reply `{"username":"me"}` means it worked. A second try says the account already exists. Keep `SETUP_SECRET` safe: **whoever has it can set your password**, and you need it if you forget yours (**Forgot your password? → It's my server** on the sign-in page).
 
 ### 5. The daily job
 
-Once a day the server deletes old deleted records (older than 90 days), deletes old login attempts and saves a copy of all data (it keeps the last 7). On Vercel this runs by itself. On your own machine you have to call it. Add a line to your crontab (`crontab -e`), with your real cron secret:
+Once a day the server deletes old deleted records (older than 90 days), deletes old login attempts and links, deletes accounts you removed 30 days ago, and saves a copy of everyone's data (it keeps the last 7). On Vercel this runs by itself. On your own machine you have to call it. Add a line to your crontab (`crontab -e`), with your real cron secret:
 
 ```
 0 3 * * * curl -fsS -H "Authorization: Bearer PASTE-CRON-SECRET" http://localhost:8787/api/v1/cron/daily
@@ -208,6 +209,22 @@ The data stays in the `taskwise-data` volume. For plain Node, run `git pull`, `n
 ## Connect the app
 
 On each device: **Settings → Sync → Connect to your server**. Enter the address (for example `https://taskwise.example.com` or `https://<your-app>.vercel.app`), your username and password, and a name for the device. The first device to connect becomes the **main device**, which can rename and remove the others. Tasks that are already on the device are uploaded and merged.
+
+## Invite people
+
+Friends and family can have their own accounts on your server. Everyone's tasks are separate. In the app, as the person who set the server up:
+
+1. Open **Settings → Sync → People** and choose **Invite someone**.
+2. **Copy link**, and send it to that one person. It works once, within 7 days. They open it and choose a username and a password; [this page is for them](friends.md).
+
+On the same page:
+- **Password reset link**, for someone who forgot their password. Send it to them only: whoever opens it can choose the password.
+- **Pause** stops an account without deleting anything.
+- **Remove** signs the person out. Their tasks are deleted from the server 30 days later, and until then **Undo** brings the account back.
+
+People need a Taskwise that knows invites: the web app, or the apps from 1.6.0 on. All accounts share your server's free plan ([what it allows](server-setup-vercel.md)), and you decide how many there can be with `MAX_ACCOUNTS`.
+
+As the owner of the database you could read what's in it, so people who use your server have to trust you.
 
 ## The web app
 

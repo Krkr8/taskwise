@@ -1,6 +1,6 @@
 # Taskwise
 
-Taskwise is a personal to-do and reminders app for Windows, Linux, iPhone and Android, and it also runs in a web browser. It works offline, and it can keep your devices in step through a small sync server that you run yourself, for free. It speaks English and Arabic, and it can remind you by time or, on phones, by place.
+Taskwise is a personal to-do and reminders app for Windows, Linux and Android, and it also runs in a web browser (that's how iPhones use it). It works offline, and it can keep your devices in step through a small sync server that you run yourself, for free. It speaks English and Arabic, and it can remind you by time or, on phones, by place.
 
 <p align="center">
   <img src="design/brutal/desktop-light/01-tasks.png" alt="Taskwise on a desktop: the task list in the Brutal design" width="720">
@@ -30,15 +30,15 @@ More screenshots (every screen, light, dark, phone and Arabic) are in [design/](
 - **Subtasks:** a checklist inside each task.
 - **Repeats:** daily, weekly on chosen days, monthly (a day or "2nd Tuesday"), yearly, every N days/weeks/months, ending never, on a date or after N times.
 - **Time reminders:** at a set time or before the due time, as many as you like, with **Done** and **Snooze** buttons on the notification.
-- **Location reminders (iPhone and Android):** pick a place on a map and get a reminder when you arrive or leave. The default radius is 30 m. You can make them on any device; phones remind you.
+- **Location reminders (Android):** pick a place on a map and get a reminder when you arrive or leave. The default radius is 30 m. You can make them on any device; the phone reminds you.
 - **Calendar:** a week view and a month view.
-- **Siri (iPhone):** "Add a task in Taskwise", "Add a task with a date in Taskwise" and "What's on my list in Taskwise", in English and Arabic, without opening the app. **Android:** a "New task" shortcut on the app icon, and "Share to Taskwise" from any app. [Details](docs/assistants.md).
+- **Android:** a "New task" shortcut on the app icon, and "Share to Taskwise" from any app. [Details](docs/assistants.md).
 - **Search, filters and sorting** by category, priority and tag, plus quick add.
 - **English and Arabic**, with full right-to-left layout.
 - **Light and dark** themes, and **four designs** to choose from.
 - **Sync across devices** through your own free server. Each device keeps its own full copy, so the app works offline.
 - **JSON backup:** export all your data to a file and import it again (Settings → Backup).
-- **Updates inside the app** (Windows, Linux, Android): Taskwise tells you about a new version and installs it with one tap, after checking it's a genuine, signed release. The iPhone gets the notice, and updates through iloader or SideStore. [How it works](docs/updates.md).
+- **Updates inside the app** (Windows, Linux, Android): Taskwise tells you about a new version and installs it with one tap, after checking it's a genuine, signed release. [How it works](docs/updates.md).
 - **Keyboard shortcuts** on desktop (in Lapis and Brutal): `Ctrl+N` new task, `Ctrl+F` search, `Esc` closes the open task. Lapis also has `Ctrl+1`, `Ctrl+2` and `Ctrl+3` for the main tabs.
 
 ## Install
@@ -50,21 +50,21 @@ Download the newest build from **[Releases](https://github.com/Krkr8/taskwise/re
 | Linux (x64): any distribution (Debian, Ubuntu, Arch, Fedora…) | `taskwise-<version>-linux-x86_64.AppImage` | [Install on Linux](docs/install-linux.md#appimage-any-distribution) |
 | Linux (x64), installed for your user | `taskwise-<version>-linux-x64.tar.gz` | [Install on Linux](docs/install-linux.md#install-or-update-targz) |
 | Windows 11 (x64) | `taskwise-<version>-windows-x64.zip` | [Install on Windows](docs/install-windows.md) |
-| iPhone (iOS 15+) | `taskwise-<version>-ios-unsigned.ipa` | [Install on iPhone](docs/install-ios-sidestore.md) |
+| iPhone and iPad (iOS 16.4+) | nothing to install: open **[taskwise-web.vercel.app](https://taskwise-web.vercel.app)** in Safari and add it to the Home Screen | [On an iPhone](docs/web-app.md#on-an-iphone-add-it-to-the-home-screen) |
 | Android (8.0+) | `taskwise-<version>-android.apk` | [Install on Android](docs/install-android.md) |
 | Web browser (any) | nothing to install: open **[taskwise-web.vercel.app](https://taskwise-web.vercel.app)** <!-- WEB_APP_URL --> | [Taskwise in the browser](docs/web-app.md) |
 
 - **Linux:** the AppImage is one file that runs on Debian 12+, Ubuntu 22.04+, Arch, Fedora and most other distributions: make it executable and open it. Or extract the tar.gz and run `./install.sh`, which installs for your user only, with no `sudo`.
 - **Windows:** a portable folder. Extract the zip and run `taskwise.exe`; no installer and no admin rights. Windows warns about it once because the app isn't code-signed.
-- **Web:** the same app in a browser, with Brutal and Lapis. On an iPhone, add it to the Home Screen first. No reminders on the web yet. [Details](docs/web-app.md).
+- **Web:** the same app in a browser, with Brutal and Lapis. On an iPhone, add it to the Home Screen first. [Details](docs/web-app.md).
 - **Android:** Taskwise isn't on Google Play. Download the APK on the phone and install it (Android asks you to allow installing from your browser once). Updates install over the old version.
-- **iPhone:** Taskwise isn't on the App Store. You install the `.ipa` yourself with a free Apple ID, using [iloader](https://iloader.app) or [SideStore](https://sidestore.io) from a Linux, Windows or Mac computer. A free Apple ID has to refresh the app every 7 days. [What works with a free Apple ID](docs/ios-free-apple-id.md).
+- **iPhone:** use the web app. Up to 1.5.0 there was also an app to sideload; it had to be installed again every 7 days, so it's no longer released. Its code is still here.
 
 There is no account to make and no server needed: Taskwise works on its own. Add a sync server later if you want your devices to share their tasks.
 
 ## Run your own sync server
 
-The sync server is a small TypeScript program ([Hono](https://hono.dev)). You can host it free on Vercel with a Turso database, or run it with Docker or Node.js on your own machine. Nobody else can see your data, and there is nothing to pay for.
+The sync server is a small TypeScript program ([Hono](https://hono.dev)). You can host it free on Vercel with a Turso database, or run it with Docker or Node.js on your own machine. Nobody else can see your data, and there is nothing to pay for. You can also invite friends: each gets their own account, with their own tasks ([for them](docs/friends.md)).
 
 See the **[self-hosting guide](docs/self-hosting.md)**.
 

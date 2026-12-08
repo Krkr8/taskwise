@@ -4,7 +4,7 @@ Taskwise is three projects in one repository:
 
 | Folder | What it is |
 |---|---|
-| `app/` | The Flutter app for Linux, Windows, iPhone, Android and the web. The web shell (page, service worker, database files) is in `app/web/` (see `app/web_README.md`). |
+| `app/` | The Flutter app for Linux, Windows, Android and the web. (The iPhone app's code is kept, but isn't released since 1.6.0.) The web shell (page, service worker, database files) is in `app/web/` (see `app/web_README.md`). |
 | `app/packages/taskwise_android/` | Taskwise's own Android code as a local plugin: location reminders (`GeofenceEngine.kt`, a port of the Swift engine, and `LocationReminderManager.kt`), the "Save to" dialog, and the "New task" shortcut and share (`AssistantIntents.kt`). A plugin, so it is also registered in the background-sync engine. |
 | `shared/` | Pure Dart models and logic used by the app (and mirrored by the server's tests): tasks, reminders, places, repeat rules, the reminder schedule, task grouping, the location plan. No Flutter in here. |
 | `server/` | The TypeScript + Hono sync server (Vercel + Turso). API: `docs/sync-api.md`. |
@@ -36,6 +36,14 @@ Taskwise is three projects in one repository:
 None of the folders outside `ui/` know which design is in use.
 
 On the web only Brutal and Lapis are offered (any other stored design shows Brutal), and a few things are off: location reminders, background sync, in-app updates (each checks `AppTarget`). See `docs/web-app.md`.
+
+## Accounts (1.6.0)
+
+A server holds several people's accounts (`server/src/accounts.ts`); account 1 is the owner's. Every table with people's data has an `account_id`, and the account of a request comes only from its device token (`auth/middleware.ts`). **A new table or query must be limited to the account** (and the table added to `accountTables`); `server/test/isolation.test.ts` has two people with the same ids everywhere.
+
+- Invite and reset links: `server/src/links.ts`, `routes/links.ts`; their form is `AccountLink` in `shared/`. The app's side is `ui/shared/settings/account_link_page.dart`.
+- The owner's People page: `server/src/routes/people.ts` and `ui/shared/settings/people_page.dart`.
+- A device that held someone else's tasks asks before mixing them: `SyncController.signIn`.
 
 ## Web reminders (push)
 

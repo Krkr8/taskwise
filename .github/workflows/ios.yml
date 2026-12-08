@@ -1,19 +1,9 @@
 name: iOS
 
-# The iPhone's native Swift code (location reminders) can't be built on the
-# Linux, so this job compiles the app and runs the Swift unit tests
-# (app/ios/RunnerTests) on a simulator whenever iOS code or plugins change.
+# The iPhone app isn't released any more (since 1.6.0), but its code is kept.
+# Run this by hand to check that it still compiles and its Swift unit tests
+# (app/ios/RunnerTests) pass.
 on:
-  push:
-    paths:
-      - 'app/ios/**'
-      - 'app/pubspec.yaml'
-      - '.github/workflows/ios.yml'
-  pull_request:
-    paths:
-      - 'app/ios/**'
-      - 'app/pubspec.yaml'
-      - '.github/workflows/ios.yml'
   workflow_dispatch:
 
 jobs:

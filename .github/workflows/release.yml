@@ -1,12 +1,11 @@
 name: Release builds
 
-# Builds the app for Linux (tar.gz and AppImage), Windows, Android (signed
-# APK) and iOS (unsigned, for SideStore), and signs the list of files for
-# the in-app updates.
+# Builds the app for Linux (tar.gz and AppImage), Windows and Android (signed
+# APK), and signs the list of files for the in-app updates. (The iPhone app
+# was dropped after 1.5.0: iPhones use the web app.)
 # - Manual run (Actions tab → "Release builds" → Run workflow): artifacts only.
 # - Pushing a tag like v0.1.0: also creates a draft GitHub Release, with the
 #   matching CHANGELOG.md section as its text.
-# Not run on every push: macOS minutes are the most expensive.
 on:
   push:
     tags: ['v*']
@@ -150,37 +149,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  ios:
-    needs: version
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: subosito/flutter-action@v2.23.0
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - run: flutter pub get
-      - name: Build (unsigned; SideStore signs it on the phone)
-        working-directory: app
-        run: flutter build ios --release --no-codesign
-      - name: Package .ipa
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          mkdir -p dist/ipa/Payload
-          cp -R app/build/ios/iphoneos/Runner.app dist/ipa/Payload/
-          (cd dist/ipa && zip -qry "../taskwise-$VERSION-ios-unsigned.ipa" Payload)
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: ios
-          path: dist/taskwise-${{ needs.version.outputs.version }}-ios-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 7
-
   release:
     if: github.ref_type == 'tag'
-    needs: [version, linux, windows, android, ios]
+    needs: [version, linux, windows, android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -189,15 +160,12 @@ jobs:
           path: dist
           merge-multiple: true
       # In-app updates (M12): SHA256SUMS of every file, signed with the
-      # release key (secret UPDATE_SIGNING_KEY; the app has the public half),
-      # plus the SideStore source for the iPhone. See docs/updates.md.
+      # release key (secret UPDATE_SIGNING_KEY; the app has the public half).
+      # See docs/updates.md.
       - name: Sign for in-app updates
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          tool/make_sidestore_source.sh "$VERSION" dist > dist/sidestore-source.json
-          tool/sign_release.sh dist
+        run: tool/sign_release.sh dist
       # Draft only: drafts stay private until a maintainer publishes them by hand.
       # The release text is this version's section of CHANGELOG.md. Without
       # one, GitHub writes notes from the commits instead.
