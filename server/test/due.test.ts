@@ -82,7 +82,7 @@ describe('sendDuePushes (the Node timer)', () => {
   });
 
   it('the Node scheduler queues nothing (the timer finds items itself)', async () => {
-    await expect(new NoopScheduler().enqueue({ deviceId: 'w', key: 'k', fireAt: 1 }, 60)).resolves.toBeUndefined();
+    await expect(new NoopScheduler().enqueue({ accountId: 1, deviceId: 'w', key: 'k', fireAt: 1 }, 60)).resolves.toBeUndefined();
   });
 });
 

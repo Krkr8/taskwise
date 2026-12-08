@@ -19,7 +19,7 @@ describe('npm run backup', () => {
     await migrate(from);
     await from.batch(
       Array.from({ length: 450 }, (_, i) => ({
-        sql: 'INSERT INTO backups (created_at, data) VALUES (?, ?)',
+        sql: 'INSERT INTO backups (account_id, created_at, data) VALUES (1, ?, ?)',
         args: [i, `{"n": "${i}", "text": "تذكير"}`],
       })),
       'write',
@@ -45,7 +45,7 @@ describe('npm run backup', () => {
 
     // The copy works as a server's database, and goes on counting ids.
     await migrate(to);
-    const next = await to.execute("INSERT INTO backups (created_at, data) VALUES (1, 'x')");
+    const next = await to.execute("INSERT INTO backups (account_id, created_at, data) VALUES (1, 1, 'x')");
     expect(Number(next.lastInsertRowid)).toBe(451);
   });
 

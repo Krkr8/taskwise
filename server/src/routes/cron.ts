@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 
+import { AccountStore } from '../accounts.js';
 import { bearerToken, secretsEqual } from '../auth/tokens.js';
 import type { AppDeps, AppEnv } from '../context.js';
 import { ApiError } from '../errors.js';
@@ -29,6 +30,7 @@ export function cronRoutes(deps: AppDeps) {
     }
     const db = c.get('db');
     const now = deps.now();
+    const deletedAccounts = await new AccountStore(db, deps.now).deleteExpired();
     const purged = await purge(db, now);
     const saved = await backup(db, now);
     const purgedPushItems = await purgePushItems(db, now);
@@ -41,6 +43,7 @@ export function cronRoutes(deps: AppDeps) {
       backupRecords: saved.records,
       purgedPushItems,
       queuedPushes,
+      deletedAccounts,
     };
     log('info', 'cron_daily', result);
     return c.json(result);

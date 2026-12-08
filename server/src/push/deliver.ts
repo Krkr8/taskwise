@@ -56,7 +56,10 @@ export async function deliverPushItem(
     return 'stale';
   }
 
-  const subs = await subscriptionsOf(db, msg.deviceId);
+  const subs = await subscriptionsOf(db, {
+    accountId: msg.accountId,
+    id: msg.deviceId,
+  });
   if (subs.length === 0) {
     log('info', 'push_no_subscription', { device: msg.deviceId });
     return 'skipped';

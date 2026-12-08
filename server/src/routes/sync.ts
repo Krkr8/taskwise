@@ -25,19 +25,20 @@ export function syncRoutes() {
         maxPullLimit,
       );
       const db = c.get('db');
-      if (since > 0 && since < (await purgedSeq(db))) {
+      const { accountId } = c.get('device');
+      if (since > 0 && since < (await purgedSeq(db, accountId))) {
         throw new ApiError(
           410,
           'resync_required',
           'Deleted records this device has not seen were purged. Sync again from since=0.',
         );
       }
-      return c.json(await pull(db, since, limit));
+      return c.json(await pull(db, accountId, since, limit));
     })
     .post('/sync', async (c) => {
       const changes = parsePush(await readJson(c));
       const device = c.get('device');
-      const result = await push(c.get('db'), device.id, changes);
+      const result = await push(c.get('db'), device.accountId, device.id, changes);
       const applied = result.results.filter((r) => r.status === 'applied');
       log('info', 'push', {
         device: device.id,

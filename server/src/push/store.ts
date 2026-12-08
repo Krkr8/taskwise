@@ -5,9 +5,16 @@ import type { Client, Row } from '@libsql/client';
  * push plan. It lives in its own tables, outside the synced `records`.
  */
 
+/** A device of an account ([DeviceRow] is one). */
+export interface DeviceRef {
+  readonly accountId: number;
+  readonly id: string;
+}
+
 /** A browser's Web Push subscription, owned by one device. */
 export interface PushSubscriptionRow {
   readonly endpoint: string;
+  readonly accountId: number;
   readonly deviceId: string;
   readonly p256dh: string;
   readonly auth: string;
@@ -25,6 +32,7 @@ export interface PushPlanItem {
 
 /** Identifies one occurrence of an item: a message is for exactly this. */
 export interface PushItemRef {
+  readonly accountId: number;
   readonly deviceId: string;
   readonly key: string;
   readonly fireAt: number;
@@ -43,6 +51,7 @@ export const pushItemMaxAgeMs = 2 * 24 * 60 * 60 * 1000;
 function subscriptionFromRow(row: Row): PushSubscriptionRow {
   return {
     endpoint: String(row['endpoint']),
+    accountId: Number(row['account_id']),
     deviceId: String(row['device_id']),
     p256dh: String(row['p256dh']),
     auth: String(row['auth']),
@@ -51,34 +60,36 @@ function subscriptionFromRow(row: Row): PushSubscriptionRow {
 }
 
 /**
- * Saves a subscription for [deviceId]. The same endpoint again (a renewed
+ * Saves a subscription for [device]. The same endpoint again (a renewed
  * subscription, or the browser now signed in as another device) replaces it.
  */
 export async function putSubscription(
   db: Client,
-  deviceId: string,
+  device: DeviceRef,
   sub: { endpoint: string; p256dh: string; auth: string },
   now: number,
 ): Promise<void> {
   await db.execute({
-    sql: `INSERT INTO push_subscriptions (endpoint, device_id, p256dh, auth, created_at)
-          VALUES (?, ?, ?, ?, ?)
+    sql: `INSERT INTO push_subscriptions
+            (endpoint, account_id, device_id, p256dh, auth, created_at)
+          VALUES (?, ?, ?, ?, ?, ?)
           ON CONFLICT (endpoint) DO UPDATE SET
-            device_id = excluded.device_id, p256dh = excluded.p256dh,
+            account_id = excluded.account_id, device_id = excluded.device_id, p256dh = excluded.p256dh,
             auth = excluded.auth`,
-    args: [sub.endpoint, deviceId, sub.p256dh, sub.auth, now],
+    args: [sub.endpoint, device.accountId, device.id, sub.p256dh, sub.auth, now],
   });
 }
 
-/** Removes [endpoint] if [deviceId] owns it. */
+/** Removes [endpoint] if [device] owns it. */
 export async function deleteSubscription(
   db: Client,
-  deviceId: string,
+  device: DeviceRef,
   endpoint: string,
 ): Promise<void> {
   await db.execute({
-    sql: 'DELETE FROM push_subscriptions WHERE endpoint = ? AND device_id = ?',
-    args: [endpoint, deviceId],
+    sql: `DELETE FROM push_subscriptions
+          WHERE endpoint = ? AND account_id = ? AND device_id = ?`,
+    args: [endpoint, device.accountId, device.id],
   });
 }
 
@@ -93,20 +104,25 @@ export async function deleteGoneSubscription(
   });
 }
 
+/** Where to push to [device]: nowhere while its account is paused or removed. */
 export async function subscriptionsOf(
   db: Client,
-  deviceId: string,
+  device: DeviceRef,
 ): Promise<PushSubscriptionRow[]> {
   const result = await db.execute({
-    sql: `SELECT endpoint, device_id, p256dh, auth, created_at
-          FROM push_subscriptions WHERE device_id = ? ORDER BY created_at, endpoint`,
-    args: [deviceId],
+    sql: `SELECT endpoint, account_id, device_id, p256dh, auth, created_at
+          FROM push_subscriptions
+          WHERE account_id = ? AND device_id = ?
+            AND EXISTS (SELECT 1 FROM accounts a WHERE a.id = account_id
+                        AND a.paused_at IS NULL AND a.removed_at IS NULL)
+          ORDER BY created_at, endpoint`,
+    args: [device.accountId, device.id],
   });
   return result.rows.map(subscriptionFromRow);
 }
 
 /**
- * Replaces [deviceId]'s plan with [items] in one write transaction, so two
+ * Replaces [device]'s plan with [items] in one write transaction, so two
  * uploads at once leave one of the two lists, never a mix.
  *
  * - Unsent items not in the list are deleted, so their queued messages
@@ -117,39 +133,40 @@ export async function subscriptionsOf(
  * - Sent items stay until the cron removes them, so uploading them again
  *   doesn't send them twice.
  *
- * Does nothing unless [deviceId] is an active web device.
+ * Does nothing unless [device] is an active web device.
  */
 export async function replacePlan(
   db: Client,
-  deviceId: string,
+  device: DeviceRef,
   items: readonly PushPlanItem[],
 ): Promise<void> {
   const json = JSON.stringify(items);
   const isActiveWeb = `EXISTS (SELECT 1 FROM devices
-      WHERE id = ? AND type = 'web' AND revoked_at IS NULL)`;
+      WHERE account_id = ? AND id = ? AND type = 'web' AND revoked_at IS NULL)`;
   await db.batch(
     [
       {
         sql: `DELETE FROM push_items
-              WHERE device_id = ? AND sent_at IS NULL
+              WHERE account_id = ? AND device_id = ? AND sent_at IS NULL
                 AND key NOT IN (SELECT json_extract(value, '$.key') FROM json_each(?))`,
-        args: [deviceId, json],
+        args: [device.accountId, device.id, json],
       },
       {
         // `WHERE` before `ON CONFLICT` is required by SQLite's parser here.
-        sql: `INSERT INTO push_items (device_id, key, fire_at, task_id, title, body)
-              SELECT ?, json_extract(value, '$.key'), json_extract(value, '$.fireAt'),
+        sql: `INSERT INTO push_items
+                (account_id, device_id, key, fire_at, task_id, title, body)
+              SELECT ?, ?, json_extract(value, '$.key'), json_extract(value, '$.fireAt'),
                      json_extract(value, '$.taskId'), json_extract(value, '$.title'),
                      json_extract(value, '$.body')
               FROM json_each(?) WHERE ${isActiveWeb}
-              ON CONFLICT (device_id, key) DO UPDATE SET
+              ON CONFLICT (account_id, device_id, key) DO UPDATE SET
                 queued_at = CASE WHEN push_items.fire_at = excluded.fire_at
                                  THEN push_items.queued_at END,
                 sent_at = CASE WHEN push_items.fire_at = excluded.fire_at
                                THEN push_items.sent_at END,
                 fire_at = excluded.fire_at, task_id = excluded.task_id,
                 title = excluded.title, body = excluded.body`,
-        args: [deviceId, json, deviceId],
+        args: [device.accountId, device.id, json, device.accountId, device.id],
       },
     ],
     'write',
@@ -169,14 +186,15 @@ export async function claimItem(
   // No RETURNING: local libSQL reports rowsAffected 0 for it.
   const claim = await db.execute({
     sql: `UPDATE push_items SET sent_at = ?
-          WHERE device_id = ? AND key = ? AND fire_at = ? AND sent_at IS NULL`,
-    args: [now, ref.deviceId, ref.key, ref.fireAt],
+          WHERE account_id = ? AND device_id = ? AND key = ? AND fire_at = ?
+            AND sent_at IS NULL`,
+    args: [now, ref.accountId, ref.deviceId, ref.key, ref.fireAt],
   });
   if (claim.rowsAffected !== 1) return undefined;
   const result = await db.execute({
     sql: `SELECT task_id, title, body FROM push_items
-          WHERE device_id = ? AND key = ? AND fire_at = ?`,
-    args: [ref.deviceId, ref.key, ref.fireAt],
+          WHERE account_id = ? AND device_id = ? AND key = ? AND fire_at = ?`,
+    args: [ref.accountId, ref.deviceId, ref.key, ref.fireAt],
   });
   const row = result.rows[0];
   if (!row) return undefined;
@@ -195,8 +213,9 @@ export async function releaseItem(
 ): Promise<void> {
   await db.execute({
     sql: `UPDATE push_items SET sent_at = NULL
-          WHERE device_id = ? AND key = ? AND fire_at = ? AND sent_at = ?`,
-    args: [ref.deviceId, ref.key, ref.fireAt, claimedAt],
+          WHERE account_id = ? AND device_id = ? AND key = ? AND fire_at = ?
+            AND sent_at = ?`,
+    args: [ref.accountId, ref.deviceId, ref.key, ref.fireAt, claimedAt],
   });
 }
 

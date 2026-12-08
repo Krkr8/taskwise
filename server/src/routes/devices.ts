@@ -1,7 +1,7 @@
-import type { Client } from '@libsql/client';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 
-import { verifyDummy, verifyPassword } from '../auth/password.js';
+import { AccountStore, usernameKey } from '../accounts.js';
+import { verifyPassword } from '../auth/password.js';
 import { LoginRateLimit } from '../auth/rateLimit.js';
 import {
   clientIp,
@@ -35,17 +35,19 @@ const mainOnly = (what: string) =>
  * entering the account password again (for when the main one is lost).
  */
 export function deviceRoutes(deps: AppDeps) {
-  const store = (db: Client) => new DeviceStore(db, deps.now);
+  // The signed-in account's devices, never another's.
+  const store = (c: Context<AppEnv>) =>
+    new DeviceStore(c.get('db'), deps.now, c.get('device').accountId);
   return new Hono<AppEnv>()
     .get('/devices', async (c) => {
-      const devices = await store(c.get('db')).list();
+      const devices = await store(c).list();
       return c.json({ devices: devices.map(deviceToJson) });
     })
     .patch('/devices/:id', async (c) => {
       const body = (await readJson(c)) as Record<string, unknown> | null;
       const id = c.req.param('id');
       const me = c.get('device');
-      const devices = store(c.get('db'));
+      const devices = store(c);
       if (!(await devices.find(id))) throw notFound();
 
       const makeMain = body?.['main'];
@@ -104,7 +106,7 @@ export function deviceRoutes(deps: AppDeps) {
       const id = c.req.param('id');
       const me = c.get('device');
       if (id !== me.id && !me.isMain) throw mainOnly('remove other devices');
-      const devices = store(c.get('db'));
+      const devices = store(c);
       if (!(await devices.revoke(id))) throw notFound();
       log('info', 'device_revoked', { device: id, by: me.id });
       return c.json(deviceToJson((await devices.find(id))!));
@@ -115,13 +117,12 @@ export function deviceRoutes(deps: AppDeps) {
         trim: false,
       });
       const db = c.get('db');
-      const account = (
-        await db.execute('SELECT username, password_hash FROM account')
-      ).rows[0];
+      const me = c.get('device');
+      const account = (await new AccountStore(db, deps.now).get(me.accountId))!;
       const limit = new LoginRateLimit(db, deps.now);
       const keys = [
         `ip:${clientIp(c)}`,
-        `user:${String(account?.['username'] ?? '').toLowerCase()}`,
+        `user:${usernameKey(account.username)}`,
       ];
       const waitMs = await limit.retryAfterMs(keys);
       if (waitMs > 0) {
@@ -133,16 +134,12 @@ export function deviceRoutes(deps: AppDeps) {
           { 'Retry-After': String(seconds) },
         );
       }
-      const ok = account
-        ? await verifyPassword(String(account['password_hash']), password)
-        : (await verifyDummy(password), false);
-      if (!ok) {
+      if (!(await verifyPassword(account.passwordHash, password))) {
         await limit.recordFailure(keys);
         throw new ApiError(403, 'wrong_password', 'Wrong password.');
       }
       await limit.reset(keys);
-      const me = c.get('device');
-      const device = await store(db).makeMain(me.id);
+      const device = await store(c).makeMain(me.id);
       log('info', 'main_device_claimed', { device: me.id });
       return c.json(deviceToJson(device!));
     });

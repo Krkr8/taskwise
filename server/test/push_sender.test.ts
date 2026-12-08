@@ -66,7 +66,7 @@ afterAll(async () => {
 });
 
 function subscriptionAt(path: string, deviceId = 'web'): PushSubscriptionRow {
-  return { endpoint: `${base}${path}`, deviceId, ...browserKeys(), createdAt: 1 };
+  return { endpoint: `${base}${path}`, accountId: 1, deviceId, ...browserKeys(), createdAt: 1 };
 }
 
 describe('WebPushSender', () => {
@@ -123,7 +123,7 @@ describe('delivery with the real sender (Review Focus 3)', () => {
     // Straight into the database (the route is tested in push.test.ts).
     const subscribe = async (path: string) => {
       const keys = browserKeys();
-      await putSubscription(t.db, 'web', { endpoint: `${base}${path}`, ...keys }, t.clock.now);
+      await putSubscription(t.db, { accountId: 1, id: 'web' }, { endpoint: `${base}${path}`, ...keys }, t.clock.now);
       return { status: 204 };
     };
     const upload = (key: string, fireAt: number) =>
@@ -165,7 +165,7 @@ describe('delivery with the real sender (Review Focus 3)', () => {
 });
 
 describe('Vercel Queues scheduler', () => {
-  const msg: PushMessage = { deviceId: 'web', key: 'k1', fireAt: 1_800_000_000_000 };
+  const msg: PushMessage = { accountId: 1, deviceId: 'web', key: 'k1', fireAt: 1_800_000_000_000 };
 
   it('sends to taskwise-push with the delay, a retention past it and an idempotency key', async () => {
     const calls: unknown[][] = [];
@@ -179,7 +179,7 @@ describe('Vercel Queues scheduler', () => {
       [
         'taskwise-push',
         msg,
-        { delaySeconds: 3600, retentionSeconds: 7200, idempotencyKey: 'web:k1:1800000000000' },
+        { delaySeconds: 3600, retentionSeconds: 7200, idempotencyKey: '1:web:k1:1800000000000' },
       ],
     ]);
   });
@@ -193,7 +193,7 @@ describe('Vercel Queues scheduler', () => {
   });
 
   it('keeps the idempotency key within 256 characters', () => {
-    const long = { deviceId: 'd'.repeat(128), key: 'k'.repeat(200), fireAt: msg.fireAt };
+    const long = { accountId: 1, deviceId: 'd'.repeat(128), key: 'k'.repeat(200), fireAt: msg.fireAt };
     const key = queueSendOptions(long, 60).idempotencyKey;
     expect(key.length).toBeLessThanOrEqual(256);
     expect(queueSendOptions(long, 60).idempotencyKey).toBe(key);
@@ -210,17 +210,20 @@ describe('Vercel Queues scheduler', () => {
 
 describe('queue consumer', () => {
   it('reads only well-formed messages', () => {
-    expect(parsePushMessage({ deviceId: 'web', key: 'k', fireAt: 5 })).toEqual({
+    expect(parsePushMessage({ accountId: 7, deviceId: 'web', key: 'k', fireAt: 5 })).toEqual({
+      accountId: 7,
       deviceId: 'web',
       key: 'k',
       fireAt: 5,
     });
+    // Queued before there were several accounts: the owner's.
     expect(parsePushMessage('{"deviceId":"web","key":"k","fireAt":5}')).toEqual({
+      accountId: 1,
       deviceId: 'web',
       key: 'k',
       fireAt: 5,
     });
-    for (const bad of [null, 'x', {}, { deviceId: 'web', key: 'k', fireAt: '5' }, { deviceId: 1, key: 'k', fireAt: 5 }]) {
+    for (const bad of [null, 'x', {}, { deviceId: 'web', key: 'k', fireAt: '5' }, { deviceId: 1, key: 'k', fireAt: 5 }, { accountId: '2', deviceId: 'web', key: 'k', fireAt: 5 }]) {
       expect(parsePushMessage(bad)).toBeUndefined();
     }
   });
@@ -230,13 +233,13 @@ describe('queue consumer', () => {
     await t.setup();
     await t.login('web', 'web');
     await t.db.execute({
-      sql: `INSERT INTO push_items (device_id, key, fire_at, task_id, title, body, queued_at)
-            VALUES ('web', 'k', ?, 't', 'Secret title', 'Secret body', 1)`,
+      sql: `INSERT INTO push_items (account_id, device_id, key, fire_at, task_id, title, body, queued_at)
+            VALUES (1, 'web', 'k', ?, 't', 'Secret title', 'Secret body', 1)`,
       args: [t.clock.now],
     });
     await t.db.execute({
-      sql: `INSERT INTO push_subscriptions (endpoint, device_id, p256dh, auth, created_at)
-            VALUES ('https://push.example.com/secret-endpoint', 'web', 'p', 'a', 1)`,
+      sql: `INSERT INTO push_subscriptions (endpoint, account_id, device_id, p256dh, auth, created_at)
+            VALUES ('https://push.example.com/secret-endpoint', 1, 'web', 'p', 'a', 1)`,
       args: [],
     });
     const sent: string[] = [];
@@ -281,13 +284,13 @@ describe('queue consumer', () => {
     await t.setup();
     await t.login('web', 'web');
     await t.db.execute({
-      sql: `INSERT INTO push_items (device_id, key, fire_at, task_id, title, body, queued_at)
-            VALUES ('web', 'k', ?, 't', 'T', 'B', 1)`,
+      sql: `INSERT INTO push_items (account_id, device_id, key, fire_at, task_id, title, body, queued_at)
+            VALUES (1, 'web', 'k', ?, 't', 'T', 'B', 1)`,
       args: [t.clock.now],
     });
     await t.db.execute(
-      `INSERT INTO push_subscriptions (endpoint, device_id, p256dh, auth, created_at)
-       VALUES ('https://push.example.com/x', 'web', 'p', 'a', 1)`,
+      `INSERT INTO push_subscriptions (endpoint, account_id, device_id, p256dh, auth, created_at)
+       VALUES ('https://push.example.com/x', 1, 'web', 'p', 'a', 1)`,
     );
     const handler = pushDeliveryHandler({
       db: async () => t.db,

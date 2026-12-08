@@ -86,8 +86,8 @@ describe('push plans', () => {
     ]);
     expect(response.status).toBe(204);
     expect(scheduler.queued).toEqual([
-      { msg: { deviceId: 'web', key: 'a', fireAt: now + hour }, delaySeconds: 3600 },
-      { msg: { deviceId: 'web', key: 'b', fireAt: now + 3 * day }, delaySeconds: 259200 },
+      { msg: { accountId: 1, deviceId: 'web', key: 'a', fireAt: now + hour }, delaySeconds: 3600 },
+      { msg: { accountId: 1, deviceId: 'web', key: 'b', fireAt: now + 3 * day }, delaySeconds: 259200 },
     ]);
   });
 
@@ -106,9 +106,9 @@ describe('push plans', () => {
     await upload([item('a', now + hour), item('b', now + 2 * hour)]);
     await upload([item('a', now + hour), item('b', now + 3 * hour)]);
     expect(scheduler.queued.map((q) => q.msg)).toEqual([
-      { deviceId: 'web', key: 'a', fireAt: now + hour },
-      { deviceId: 'web', key: 'b', fireAt: now + 2 * hour },
-      { deviceId: 'web', key: 'b', fireAt: now + 3 * hour },
+      { accountId: 1, deviceId: 'web', key: 'a', fireAt: now + hour },
+      { accountId: 1, deviceId: 'web', key: 'b', fireAt: now + 2 * hour },
+      { accountId: 1, deviceId: 'web', key: 'b', fireAt: now + 3 * hour },
     ]);
     const [, old, current] = scheduler.queued;
     expect(await deliver(old!.msg, now + 2 * hour)).toBe('skipped');
@@ -255,7 +255,7 @@ describe('push plans', () => {
     await request('PUT', '/push/subscription', { token: web, body: subscription() });
     await upload([item('a', clock.now - 2 * 60 * 1000)]);
     expect(scheduler.queued).toEqual([
-      { msg: { deviceId: 'web', key: 'a', fireAt: clock.now - 2 * 60 * 1000 }, delaySeconds: 0 },
+      { msg: { accountId: 1, deviceId: 'web', key: 'a', fireAt: clock.now - 2 * 60 * 1000 }, delaySeconds: 0 },
     ]);
     expect(await deliver(scheduler.queued[0]!.msg)).toBe('sent');
     expect(sender.sent).toHaveLength(1);
@@ -535,7 +535,7 @@ describe('queueing', () => {
     expect(cron.status).toBe(200);
     expect(cron.body.queuedPushes).toBe(1);
     expect(scheduler.queued).toEqual([
-      { msg: { deviceId: 'web', key: 'far', fireAt }, delaySeconds: 6 * 24 * 3600 },
+      { msg: { accountId: 1, deviceId: 'web', key: 'far', fireAt }, delaySeconds: 6 * 24 * 3600 },
     ]);
     // Running again queues nothing new.
     expect((await request('GET', '/cron/daily', { token: cronSecret })).body.queuedPushes).toBe(0);
@@ -579,7 +579,7 @@ describe('queueing', () => {
     await db.execute('UPDATE push_items SET queued_at = NULL');
     await upload([item('other', clock.now + hour)], 'web-2');
     await db.execute('UPDATE push_items SET queued_at = NULL');
-    expect(await queueDueItems(db, scheduler, clock.now, 'web')).toBe(2);
+    expect(await queueDueItems(db, scheduler, clock.now, { accountId: 1, id: 'web' })).toBe(2);
     expect(scheduler.queued.map((q) => [q.msg.key, q.delaySeconds])).toEqual([
       ['recent', 0],
       ['soon', 3600],

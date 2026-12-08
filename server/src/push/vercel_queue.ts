@@ -16,7 +16,7 @@ export type QueueSend = (
 
 /** The options for one message: kept past its delay, deduplicated per item and time. */
 export function queueSendOptions(msg: PushMessage, delaySeconds: number) {
-  let idempotencyKey = `${msg.deviceId}:${msg.key}:${msg.fireAt}`;
+  let idempotencyKey = `${msg.accountId}:${msg.deviceId}:${msg.key}:${msg.fireAt}`;
   if (idempotencyKey.length > maxIdempotencyKeyLength) {
     // Too long for the queue: keep the tail (the time) and shorten the rest.
     const tail = `:${msg.fireAt}`;

@@ -1,10 +1,11 @@
 import type { Client } from '@libsql/client';
 
 import { staleAfterMs } from './deliver.js';
-import type { PushItemRef } from './store.js';
+import type { DeviceRef, PushItemRef } from './store.js';
 
 /** A queued delivery of one item at one fire time. */
 export interface PushMessage {
+  accountId: number;
   deviceId: string;
   key: string;
   fireAt: number;
@@ -30,7 +31,7 @@ const enqueueBatch = 25;
 /**
  * Queues every unsent, not yet queued item with a fire time in
  * (now - staleAfterMs, now + queueHorizonMs] (from an hour ago to 7 days
- * minus an hour ahead), of [deviceId] or of all devices, and returns how
+ * minus an hour ahead), of [device] or of all devices, and returns how
  * many were queued. A recently due item (apps keep the last hour in their
  * plans) is queued with no delay. Items are marked queued first, in one statement, so two calls
  * at once queue each item only once. Items whose enqueue fails are unmarked
@@ -40,23 +41,24 @@ export async function queueDueItems(
   db: Client,
   scheduler: PushScheduler,
   now: number,
-  deviceId?: string,
+  device?: DeviceRef,
 ): Promise<number> {
   const result = await db.execute({
     sql: `UPDATE push_items SET queued_at = ?
           WHERE queued_at IS NULL AND sent_at IS NULL
             AND fire_at > ? AND fire_at <= ?
-            ${deviceId === undefined ? '' : 'AND device_id = ?'}
-          RETURNING device_id, key, fire_at`,
+            ${device === undefined ? '' : 'AND account_id = ? AND device_id = ?'}
+          RETURNING account_id, device_id, key, fire_at`,
     args: [
       now,
       now - staleAfterMs,
       now + queueHorizonMs,
-      ...(deviceId === undefined ? [] : [deviceId]),
+      ...(device === undefined ? [] : [device.accountId, device.id]),
     ],
   });
   const claimed: PushMessage[] = result.rows
     .map((row) => ({
+      accountId: Number(row['account_id']),
       deviceId: String(row['device_id']),
       key: String(row['key']),
       fireAt: Number(row['fire_at']),
@@ -79,8 +81,9 @@ export async function queueDueItems(
     await db.batch(
       failed.map((ref) => ({
         sql: `UPDATE push_items SET queued_at = NULL
-              WHERE device_id = ? AND key = ? AND fire_at = ? AND queued_at = ?`,
-        args: [ref.deviceId, ref.key, ref.fireAt, now],
+              WHERE account_id = ? AND device_id = ? AND key = ? AND fire_at = ?
+                AND queued_at = ?`,
+        args: [ref.accountId, ref.deviceId, ref.key, ref.fireAt, now],
       })),
       'write',
     );

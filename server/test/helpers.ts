@@ -1,6 +1,8 @@
 import { createClient, type Client } from '@libsql/client';
 
+import { usernameKey } from '../src/accounts.js';
 import { createApp } from '../src/api.js';
+import { hashPassword } from '../src/auth/password.js';
 import type { PushDeps } from '../src/context.js';
 import { migrate } from '../src/db/migrations.js';
 
@@ -61,10 +63,11 @@ export async function testApp(
     deviceId = 'device-1',
     type = 'linux',
     extra: Record<string, unknown> = {},
+    username = 'owner',
   ) => {
     const response = await request('POST', '/auth/login', {
       body: {
-        username: 'owner',
+        username,
         password,
         device: { id: deviceId, name: `Device ${deviceId}`, type, ...extra },
       },
@@ -72,7 +75,17 @@ export async function testApp(
     return response.body.token as string;
   };
 
-  return { app, db, clock, request, setup, login };
+  /** Another person's account, with the same [password]; returns its id. */
+  const addAccount = async (username: string) => {
+    const result = await db.execute({
+      sql: `INSERT INTO accounts (username, username_key, password_hash, created_at)
+            VALUES (?, ?, ?, ?)`,
+      args: [username, usernameKey(username), await hashPassword(password), clock.now],
+    });
+    return Number(result.lastInsertRowid);
+  };
+
+  return { app, db, clock, request, setup, login, addAccount };
 }
 
 /** A minimal valid record. */

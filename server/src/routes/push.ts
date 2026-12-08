@@ -51,7 +51,7 @@ export function pushRoutes(deps: AppDeps) {
       const p256dh = stringField(keys, 'p256dh', { max: 256 });
       const auth = stringField(keys, 'auth', { max: 256 });
       const me = c.get('device');
-      await putSubscription(c.get('db'), me.id, { endpoint, p256dh, auth }, deps.now());
+      await putSubscription(c.get('db'), me, { endpoint, p256dh, auth }, deps.now());
       log('info', 'push_subscribed', { device: me.id });
       return c.body(null, 204);
     })
@@ -59,7 +59,7 @@ export function pushRoutes(deps: AppDeps) {
       push();
       const endpoint = endpointField(await readJson(c));
       const me = c.get('device');
-      await deleteSubscription(c.get('db'), me.id, endpoint);
+      await deleteSubscription(c.get('db'), me, endpoint);
       log('info', 'push_unsubscribed', { device: me.id });
       return c.body(null, 204);
     })
@@ -68,12 +68,13 @@ export function pushRoutes(deps: AppDeps) {
       const items = parsePlan(await readJson(c));
       const deviceId = c.req.param('deviceId');
       const db = c.get('db');
-      const target = await new DeviceStore(db, deps.now).find(deviceId);
+      const { accountId } = c.get('device');
+      const target = await new DeviceStore(db, deps.now, accountId).find(deviceId);
       if (!target || target.type !== 'web' || target.revokedAt !== null) {
         throw new ApiError(404, 'not_found', 'No such web device.');
       }
-      await replacePlan(db, deviceId, items);
-      const queued = await queueDueItems(db, scheduler, deps.now(), deviceId);
+      await replacePlan(db, target, items);
+      const queued = await queueDueItems(db, scheduler, deps.now(), target);
       log('info', 'push_plan', {
         device: deviceId,
         by: c.get('device').id,

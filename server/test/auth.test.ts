@@ -41,7 +41,7 @@ describe('setup', () => {
   it('stores an argon2id hash, not the password', async () => {
     const { setup, db } = await testApp();
     await setup();
-    const row = (await db.execute('SELECT password_hash FROM account')).rows[0];
+    const row = (await db.execute('SELECT password_hash FROM accounts')).rows[0];
     expect(String(row?.['password_hash'])).toMatch(/^\$argon2id\$/);
   });
 });

@@ -13,30 +13,30 @@ export interface PurgeResult {
 /**
  * Deletes tombstones older than 90 days, the records of purged tasks
  * (subtasks, reminders, tag links, device targets; tombstoned tasks keep
- * them for undo), and expired login counters. Records `purged_seq` so
- * clients that missed the tombstones know to sync from scratch.
+ * them for undo), and expired login counters, in every account. Records each
+ * account's `purged_seq` so clients that missed the tombstones know to sync
+ * from scratch. A record only goes with a task of its own account.
  */
 export async function purge(db: Client, now: number): Promise<PurgeResult> {
   const cutoff = now - tombstoneMaxAgeMs;
   const childTypes = taskChildTypes.map((type) => `'${type}'`).join(', ');
-  const purgedTasks = `SELECT id FROM records
-                       WHERE type = 'task' AND deleted = 1 AND updated_at < ?`;
+  const ofPurgedTask = `r.type IN (${childTypes}) AND EXISTS (
+      SELECT 1 FROM records t
+      WHERE t.account_id = r.account_id AND t.type = 'task'
+        AND t.id = json_extract(r.data, '$.taskId')
+        AND t.deleted = 1 AND t.updated_at < ?)`;
   const results = await db.batch(
     [
       {
-        sql: `UPDATE meta SET value = MAX(value, COALESCE((
-                SELECT MAX(seq) FROM records
-                WHERE (deleted = 1 AND updated_at < ?)
-                   OR (type IN (${childTypes})
-                       AND json_extract(data, '$.taskId') IN (${purgedTasks}))
-              ), 0))
-              WHERE key = 'purged_seq'`,
+        sql: `UPDATE accounts SET purged_seq = MAX(purged_seq, COALESCE((
+                SELECT MAX(r.seq) FROM records r
+                WHERE r.account_id = accounts.id
+                  AND ((r.deleted = 1 AND r.updated_at < ?) OR (${ofPurgedTask}))
+              ), 0))`,
         args: [cutoff, cutoff],
       },
       {
-        sql: `DELETE FROM records
-              WHERE type IN (${childTypes})
-                AND json_extract(data, '$.taskId') IN (${purgedTasks})`,
+        sql: `DELETE FROM records AS r WHERE ${ofPurgedTask}`,
         args: [cutoff],
       },
       {

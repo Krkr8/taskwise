@@ -89,6 +89,122 @@ export const migrations: readonly (readonly string[])[] = [
   // 4: a web device's all-day reminder time (2026-11-28), so other devices
   // plan its all-day reminders at the time it shows them.
   ['ALTER TABLE devices ADD COLUMN all_day_minutes INTEGER'],
+  // 5: several accounts (2026-12-09). Every row now belongs to an account;
+  // what was here before belongs to account 1, the owner. The tables are
+  // rebuilt because their keys change (two people's settings have the same
+  // record ids, and a browser can be a device of two people). `account_id`
+  // has no default on purpose: a statement that forgets it fails.
+  [
+    `CREATE TABLE accounts (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       username TEXT NOT NULL,
+       username_key TEXT NOT NULL UNIQUE,
+       password_hash TEXT NOT NULL,
+       created_at INTEGER NOT NULL,
+       paused_at INTEGER,
+       removed_at INTEGER,
+       purged_seq INTEGER NOT NULL DEFAULT 0
+     )`,
+    `INSERT INTO accounts
+       (id, username, username_key, password_hash, created_at, purged_seq)
+     SELECT id, username, lower(trim(username)), password_hash, created_at,
+       COALESCE((SELECT value FROM meta WHERE key = 'purged_seq'), 0)
+     FROM account`,
+    'DROP TABLE account',
+    `DELETE FROM meta WHERE key = 'purged_seq'`,
+
+    `CREATE TABLE devices_new (
+       account_id INTEGER NOT NULL,
+       id TEXT NOT NULL,
+       name TEXT NOT NULL,
+       type TEXT NOT NULL,
+       token_hash TEXT NOT NULL UNIQUE,
+       created_at INTEGER NOT NULL,
+       updated_at INTEGER NOT NULL,
+       last_seen_at INTEGER,
+       revoked_at INTEGER,
+       is_main INTEGER NOT NULL DEFAULT 0,
+       time_zone TEXT,
+       all_day_minutes INTEGER,
+       PRIMARY KEY (account_id, id)
+     )`,
+    `INSERT INTO devices_new
+       (account_id, id, name, type, token_hash, created_at, updated_at,
+        last_seen_at, revoked_at, is_main, time_zone, all_day_minutes)
+     SELECT 1, id, name, type, token_hash, created_at, updated_at,
+       last_seen_at, revoked_at, is_main, time_zone, all_day_minutes
+     FROM devices`,
+    'DROP TABLE devices',
+    'ALTER TABLE devices_new RENAME TO devices',
+
+    `CREATE TABLE records_new (
+       account_id INTEGER NOT NULL,
+       type TEXT NOT NULL,
+       id TEXT NOT NULL,
+       seq INTEGER NOT NULL,
+       updated_at INTEGER NOT NULL,
+       deleted INTEGER NOT NULL,
+       updated_by_device TEXT,
+       data TEXT NOT NULL,
+       PRIMARY KEY (account_id, type, id)
+     )`,
+    `INSERT INTO records_new
+       (account_id, type, id, seq, updated_at, deleted, updated_by_device, data)
+     SELECT 1, type, id, seq, updated_at, deleted, updated_by_device, data
+     FROM records`,
+    'DROP TABLE records',
+    'ALTER TABLE records_new RENAME TO records',
+    'CREATE INDEX records_account_seq ON records (account_id, seq)',
+    'CREATE INDEX records_tombstones ON records (deleted, updated_at)',
+
+    `CREATE TABLE push_subscriptions_new (
+       endpoint TEXT PRIMARY KEY,
+       account_id INTEGER NOT NULL,
+       device_id TEXT NOT NULL,
+       p256dh TEXT NOT NULL,
+       auth TEXT NOT NULL,
+       created_at INTEGER NOT NULL
+     )`,
+    `INSERT INTO push_subscriptions_new
+       (endpoint, account_id, device_id, p256dh, auth, created_at)
+     SELECT endpoint, 1, device_id, p256dh, auth, created_at
+     FROM push_subscriptions`,
+    'DROP TABLE push_subscriptions',
+    'ALTER TABLE push_subscriptions_new RENAME TO push_subscriptions',
+    'CREATE INDEX push_subscriptions_device ON push_subscriptions (account_id, device_id)',
+
+    `CREATE TABLE push_items_new (
+       account_id INTEGER NOT NULL,
+       device_id TEXT NOT NULL,
+       key TEXT NOT NULL,
+       fire_at INTEGER NOT NULL,
+       task_id TEXT NOT NULL,
+       title TEXT NOT NULL,
+       body TEXT NOT NULL,
+       queued_at INTEGER,
+       sent_at INTEGER,
+       PRIMARY KEY (account_id, device_id, key)
+     )`,
+    `INSERT INTO push_items_new
+       (account_id, device_id, key, fire_at, task_id, title, body, queued_at, sent_at)
+     SELECT 1, device_id, key, fire_at, task_id, title, body, queued_at, sent_at
+     FROM push_items`,
+    'DROP TABLE push_items',
+    'ALTER TABLE push_items_new RENAME TO push_items',
+    'CREATE INDEX push_items_due ON push_items (sent_at, fire_at)',
+
+    `CREATE TABLE backups_new (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       account_id INTEGER NOT NULL,
+       created_at INTEGER NOT NULL,
+       data TEXT NOT NULL
+     )`,
+    `INSERT INTO backups_new (id, account_id, created_at, data)
+     SELECT id, 1, created_at, data FROM backups`,
+    'DROP TABLE backups',
+    'ALTER TABLE backups_new RENAME TO backups',
+    'CREATE INDEX backups_account ON backups (account_id, id)',
+  ],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */

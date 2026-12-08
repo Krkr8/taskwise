@@ -20,18 +20,19 @@ export const defaultPullLimit = 500;
 export const maxPullLimit = 1000;
 
 /**
- * Stores pushed changes, last write wins per record (SPEC.md §4).
+ * Stores an account's pushed changes, last write wins per record (SPEC.md §4).
  *
  * A change replaces the stored record only if its `updatedAt` is newer, or
  * equal with a greater device id (a stable tie-break). Every applied change
  * takes the next sequence number. The whole push is one write transaction,
  * and the winner is decided inside SQL, so concurrent pushes can't lose
- * updates. Since writes are serialized, sequence numbers commit in order and
+ * updates. All accounts share one sequence. Since writes are serialized, sequence numbers commit in order and
  * a pull never skips a change. Stale changes still use up a number; gaps are
  * harmless.
  */
 export async function push(
   db: Client,
+  accountId: number,
   deviceId: string,
   changes: readonly Change[],
 ): Promise<PushResult> {
@@ -41,9 +42,9 @@ export async function push(
       'UPDATE meta SET value = value + 1 WHERE key = \'seq\'',
       {
         sql: `INSERT INTO records
-                (type, id, seq, updated_at, deleted, updated_by_device, data)
-              VALUES (?, ?, (SELECT value FROM meta WHERE key = 'seq'), ?, ?, ?, ?)
-              ON CONFLICT (type, id) DO UPDATE SET
+                (account_id, type, id, seq, updated_at, deleted, updated_by_device, data)
+              VALUES (?, ?, ?, (SELECT value FROM meta WHERE key = 'seq'), ?, ?, ?, ?)
+              ON CONFLICT (account_id, type, id) DO UPDATE SET
                 seq = excluded.seq,
                 updated_at = excluded.updated_at,
                 deleted = excluded.deleted,
@@ -53,6 +54,7 @@ export async function push(
                  OR (excluded.updated_at = records.updated_at
                      AND excluded.updated_by_device > COALESCE(records.updated_by_device, ''))`,
         args: [
+          accountId,
           change.type,
           record.id,
           change.updatedAtMs,
@@ -77,15 +79,17 @@ export async function push(
   };
 }
 
-/** Changes with a sequence number above [since], oldest first. */
+/** The account's changes with a sequence number above [since], oldest first. */
 export async function pull(
   db: Client,
+  accountId: number,
   since: number,
   limit: number,
 ): Promise<PullResult> {
   const result = await db.execute({
-    sql: 'SELECT type, seq, data FROM records WHERE seq > ? ORDER BY seq LIMIT ?',
-    args: [since, limit + 1],
+    sql: `SELECT type, seq, data FROM records
+          WHERE account_id = ? AND seq > ? ORDER BY seq LIMIT ?`,
+    args: [accountId, since, limit + 1],
   });
   const rows = result.rows.slice(0, limit);
   const changes = rows.map((row) => ({
@@ -101,12 +105,13 @@ export async function pull(
 }
 
 /**
- * The highest sequence number among purged tombstones. A client whose
+ * The highest sequence number among the account's purged tombstones. A client whose
  * `since` is below it may have missed deletions and must sync from 0.
  */
-export async function purgedSeq(db: Client): Promise<number> {
-  const result = await db.execute(
-    "SELECT value FROM meta WHERE key = 'purged_seq'",
-  );
-  return Number(result.rows[0]?.['value'] ?? 0);
+export async function purgedSeq(db: Client, accountId: number): Promise<number> {
+  const result = await db.execute({
+    sql: 'SELECT purged_seq FROM accounts WHERE id = ?',
+    args: [accountId],
+  });
+  return Number(result.rows[0]?.['purged_seq'] ?? 0);
 }

@@ -3,8 +3,12 @@ import type { Client } from '@libsql/client';
 import { log } from '../log.js';
 import { deliverPushItem, type PushSender } from './deliver.js';
 import type { PushMessage } from './schedule.js';
+import { ownerId } from '../accounts.js';
 
-/** Reads a queue message; undefined if it isn't a [PushMessage]. */
+/**
+ * Reads a queue message; undefined if it isn't a [PushMessage]. Messages
+ * queued by a server before 1.6.0 have no account: they are the owner's.
+ */
 export function parsePushMessage(value: unknown): PushMessage | undefined {
   let data = value;
   if (typeof value === 'string') {
@@ -15,8 +19,10 @@ export function parsePushMessage(value: unknown): PushMessage | undefined {
     }
   }
   if (typeof data !== 'object' || data === null) return undefined;
-  const { deviceId, key, fireAt } = data as Record<string, unknown>;
+  const { accountId = ownerId, deviceId, key, fireAt } = data as Record<string, unknown>;
   if (
+    typeof accountId !== 'number' ||
+    !Number.isSafeInteger(accountId) ||
     typeof deviceId !== 'string' ||
     typeof key !== 'string' ||
     typeof fireAt !== 'number' ||
@@ -24,7 +30,7 @@ export function parsePushMessage(value: unknown): PushMessage | undefined {
   ) {
     return undefined;
   }
-  return { deviceId, key, fireAt };
+  return { accountId, deviceId, key, fireAt };
 }
 
 export interface PushDeliveryDeps {

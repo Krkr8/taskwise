@@ -29,7 +29,7 @@ export async function sendDuePushes(
   now: number,
 ): Promise<DueResult> {
   const due = await db.execute({
-    sql: `SELECT device_id, key, fire_at FROM push_items
+    sql: `SELECT account_id, device_id, key, fire_at FROM push_items
           WHERE sent_at IS NULL AND fire_at <= ?
           ORDER BY fire_at LIMIT ?`,
     args: [now, batchSize],
@@ -37,6 +37,7 @@ export async function sendDuePushes(
   const result: DueResult = { sent: 0, stale: 0, skipped: 0, failed: 0 };
   for (const row of due.rows) {
     const msg = {
+      accountId: Number(row['account_id']),
       deviceId: String(row['device_id']),
       key: String(row['key']),
       fireAt: Number(row['fire_at']),

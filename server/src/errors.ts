@@ -6,6 +6,11 @@ export type ErrorCode =
   | 'unauthorized'
   | 'forbidden'
   | 'wrong_password'
+  | 'account_paused'
+  | 'account_limit'
+  | 'username_taken'
+  | 'link_invalid'
+  | 'owner_only'
   | 'not_found'
   | 'conflict'
   | 'payload_too_large'
@@ -27,6 +32,14 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** Not 401: the app would take that as "signed out" and forget its token. */
+export const accountPaused = (): ApiError =>
+  new ApiError(
+    403,
+    'account_paused',
+    "This account is paused. Ask the person who runs the server.",
+  );
 
 export const badRequest = (message: string): ApiError =>
   new ApiError(400, 'bad_request', message);

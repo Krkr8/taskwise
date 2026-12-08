@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 
+import { AccountStore, usernameKey } from '../accounts.js';
 import {
   hashPassword,
   minPasswordLength,
@@ -23,7 +24,7 @@ import {
   timeZoneField,
   type DeviceType,
 } from '../devices.js';
-import { ApiError, badRequest } from '../errors.js';
+import { accountPaused, ApiError, badRequest } from '../errors.js';
 import { log } from '../log.js';
 import { maxIdLength } from '../sync/records.js';
 
@@ -48,15 +49,8 @@ export function authRoutes(deps: AppDeps) {
         log('warn', 'setup_wrong_secret', { ip: clientIp(c) });
         throw new ApiError(403, 'forbidden', 'Wrong setup secret.');
       }
-      const db = c.get('db');
-      // `id = 1` is the only allowed account id, so a second setup fails
-      // even if two requests race.
-      const result = await db.execute({
-        sql: `INSERT INTO account (id, username, password_hash, created_at)
-              VALUES (1, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
-        args: [username, await hashPassword(password), deps.now()],
-      });
-      if (result.rowsAffected === 0) {
+      const accounts = new AccountStore(c.get('db'), deps.now);
+      if (!(await accounts.createOwner(username, await hashPassword(password)))) {
         throw new ApiError(409, 'conflict', 'The account already exists.');
       }
       log('info', 'account_created');
@@ -73,7 +67,7 @@ export function authRoutes(deps: AppDeps) {
 
       const db = c.get('db');
       const limit = new LoginRateLimit(db, deps.now);
-      const keys = [`ip:${clientIp(c)}`, `user:${username.toLowerCase()}`];
+      const keys = [`ip:${clientIp(c)}`, `user:${usernameKey(username)}`];
       const waitMs = await limit.retryAfterMs(keys);
       if (waitMs > 0) {
         const seconds = Math.ceil(waitMs / 1000);
@@ -85,30 +79,27 @@ export function authRoutes(deps: AppDeps) {
         );
       }
 
-      const account = (
-        await db.execute('SELECT username, password_hash FROM account')
-      ).rows[0];
+      const account = await new AccountStore(db, deps.now).findByUsername(username);
       let ok = false;
-      if (account) {
-        ok =
-          (await verifyPassword(String(account['password_hash']), password)) &&
-          String(account['username']) === username;
+      if (account && account.removedAt === null) {
+        ok = await verifyPassword(account.passwordHash, password);
       } else {
         await verifyDummy(password);
       }
-      if (!ok) {
+      if (!account || !ok) {
         await limit.recordFailure(keys);
         log('warn', 'login_failed', { ip: clientIp(c) });
         throw new ApiError(401, 'unauthorized', 'Wrong username or password.');
       }
       await limit.reset(keys);
+      if (account.pausedAt !== null) throw accountPaused();
 
       const token = newToken();
-      const row = await new DeviceStore(db, deps.now).register(
+      const row = await new DeviceStore(db, deps.now, account.id).register(
         device,
         hashToken(token),
       );
-      log('info', 'login', { device: row.id, type: row.type });
+      log('info', 'login', { account: account.id, device: row.id, type: row.type });
       return c.json({ token, device: deviceToJson(row) });
     });
 }

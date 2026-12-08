@@ -1,19 +1,20 @@
 import { createMiddleware } from 'hono/factory';
 
 import type { AppDeps, AppEnv } from '../context.js';
-import { DeviceStore } from '../devices.js';
-import { ApiError } from '../errors.js';
+import { DeviceStore, findDeviceByToken } from '../devices.js';
+import { accountPaused, ApiError } from '../errors.js';
 import { bearerToken, hashToken } from './tokens.js';
 
-/** Requires a valid, unrevoked device token; sets `device` on the context. */
+/**
+ * Requires a valid, unrevoked device token; sets `device` on the context. The
+ * device's `accountId` is the account the request acts for.
+ */
 export function requireDevice(deps: AppDeps) {
   return createMiddleware<AppEnv>(async (c, next) => {
     const token = bearerToken(c.req.header('authorization'));
-    const devices = new DeviceStore(c.get('db'), deps.now);
-    const device = token
-      ? await devices.findByTokenHash(hashToken(token))
-      : undefined;
-    if (!device) {
+    const db = c.get('db');
+    const found = token ? await findDeviceByToken(db, hashToken(token)) : undefined;
+    if (!found) {
       throw new ApiError(
         401,
         'unauthorized',
@@ -21,7 +22,9 @@ export function requireDevice(deps: AppDeps) {
         { 'WWW-Authenticate': 'Bearer' },
       );
     }
-    await devices.touch(device);
+    if (found.paused) throw accountPaused();
+    const { device } = found;
+    await new DeviceStore(db, deps.now, device.accountId).touch(device);
     c.set('device', device);
     await next();
   });

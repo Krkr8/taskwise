@@ -8,6 +8,8 @@ export type DeviceType = (typeof deviceTypes)[number];
 
 /** A registered app install, as stored on the server. */
 export interface DeviceRow {
+  /** The account it is signed in to. Ids are unique within an account. */
+  readonly accountId: number;
   readonly id: string;
   readonly name: string;
   readonly type: DeviceType;
@@ -91,9 +93,10 @@ export function allDayMinutesField(body: unknown): number | null | undefined {
   return value;
 }
 
-const columns = `id, name, type, created_at, updated_at, last_seen_at,
+const columns = `account_id, id, name, type, created_at, updated_at, last_seen_at,
   revoked_at, is_main, time_zone, all_day_minutes,
-  EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.device_id = devices.id)
+  EXISTS (SELECT 1 FROM push_subscriptions s
+          WHERE s.account_id = devices.account_id AND s.device_id = devices.id)
     AS push_enabled`;
 
 function fromRow(row: Row): DeviceRow {
@@ -101,6 +104,7 @@ function fromRow(row: Row): DeviceRow {
     value === null || value === undefined ? null : Number(value);
   const type = String(row['type']);
   return {
+    accountId: Number(row['account_id']),
     id: String(row['id']),
     name: String(row['name']),
     type: (deviceTypes as readonly string[]).includes(type)
@@ -143,34 +147,48 @@ export function deviceToJson(device: DeviceRow): DeviceJson {
 /** Only refresh `last_seen_at` once a minute, to save database writes. */
 const lastSeenResolutionMs = 60 * 1000;
 
+/**
+ * The active (not revoked) device that owns this token hash, of any account:
+ * this is where a request's account comes from. Undefined for a device of a
+ * removed account.
+ */
+export async function findDeviceByToken(
+  db: Client,
+  tokenHash: string,
+): Promise<{ device: DeviceRow; paused: boolean } | undefined> {
+  const result = await db.execute({
+    sql: `SELECT ${columns}, (SELECT a.paused_at FROM accounts a
+                              WHERE a.id = devices.account_id) AS paused_at
+          FROM devices
+          WHERE token_hash = ? AND revoked_at IS NULL
+            AND EXISTS (SELECT 1 FROM accounts a
+                        WHERE a.id = devices.account_id AND a.removed_at IS NULL)`,
+    args: [tokenHash],
+  });
+  const row = result.rows[0];
+  return row ? { device: fromRow(row), paused: row['paused_at'] !== null } : undefined;
+}
+
+/** The devices of one account. */
 export class DeviceStore {
   constructor(
     private readonly db: Client,
     private readonly now: () => number,
+    private readonly accountId: number,
   ) {}
 
   async list(): Promise<DeviceRow[]> {
-    const result = await this.db.execute(
-      `SELECT ${columns} FROM devices ORDER BY created_at`,
-    );
+    const result = await this.db.execute({
+      sql: `SELECT ${columns} FROM devices WHERE account_id = ? ORDER BY created_at`,
+      args: [this.accountId],
+    });
     return result.rows.map(fromRow);
   }
 
   async find(id: string): Promise<DeviceRow | undefined> {
     const result = await this.db.execute({
-      sql: `SELECT ${columns} FROM devices WHERE id = ?`,
-      args: [id],
-    });
-    const row = result.rows[0];
-    return row ? fromRow(row) : undefined;
-  }
-
-  /** The active (not revoked) device that owns this token hash. */
-  async findByTokenHash(tokenHash: string): Promise<DeviceRow | undefined> {
-    const result = await this.db.execute({
-      sql: `SELECT ${columns} FROM devices
-            WHERE token_hash = ? AND revoked_at IS NULL`,
-      args: [tokenHash],
+      sql: `SELECT ${columns} FROM devices WHERE account_id = ? AND id = ?`,
+      args: [this.accountId, id],
     });
     const row = result.rows[0];
     return row ? fromRow(row) : undefined;
@@ -195,10 +213,10 @@ export class DeviceStore {
     const now = this.now();
     await this.db.execute({
       sql: `INSERT INTO devices
-              (id, name, type, token_hash, created_at, updated_at, last_seen_at,
-               time_zone, all_day_minutes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (id) DO UPDATE SET
+              (account_id, id, name, type, token_hash, created_at, updated_at,
+               last_seen_at, time_zone, all_day_minutes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (account_id, id) DO UPDATE SET
               name = excluded.name, type = excluded.type,
               token_hash = excluded.token_hash, updated_at = excluded.updated_at,
               last_seen_at = excluded.last_seen_at, revoked_at = NULL,
@@ -206,6 +224,7 @@ export class DeviceStore {
               all_day_minutes =
                 COALESCE(excluded.all_day_minutes, devices.all_day_minutes)`,
       args: [
+        this.accountId,
         device.id,
         device.name,
         device.type,
@@ -220,17 +239,19 @@ export class DeviceStore {
     // The first device (or the first after the main one was removed)
     // becomes the main device.
     await this.db.execute({
-      sql: `UPDATE devices SET is_main = 1 WHERE id = ? AND NOT EXISTS (
-              SELECT 1 FROM devices WHERE is_main = 1 AND revoked_at IS NULL)`,
-      args: [device.id],
+      sql: `UPDATE devices SET is_main = 1
+            WHERE account_id = ? AND id = ? AND NOT EXISTS (
+              SELECT 1 FROM devices
+              WHERE account_id = ? AND is_main = 1 AND revoked_at IS NULL)`,
+      args: [this.accountId, device.id, this.accountId],
     });
     return (await this.find(device.id))!;
   }
 
   async rename(id: string, name: string): Promise<DeviceRow | undefined> {
     await this.db.execute({
-      sql: 'UPDATE devices SET name = ?, updated_at = ? WHERE id = ?',
-      args: [name, this.now(), id],
+      sql: 'UPDATE devices SET name = ?, updated_at = ? WHERE account_id = ? AND id = ?',
+      args: [name, this.now(), this.accountId, id],
     });
     return this.find(id);
   }
@@ -241,8 +262,9 @@ export class DeviceStore {
     timeZone: string | null,
   ): Promise<DeviceRow | undefined> {
     await this.db.execute({
-      sql: 'UPDATE devices SET time_zone = ?, updated_at = ? WHERE id = ?',
-      args: [timeZone, this.now(), id],
+      sql: `UPDATE devices SET time_zone = ?, updated_at = ?
+            WHERE account_id = ? AND id = ?`,
+      args: [timeZone, this.now(), this.accountId, id],
     });
     return this.find(id);
   }
@@ -253,8 +275,9 @@ export class DeviceStore {
     minutes: number | null,
   ): Promise<DeviceRow | undefined> {
     await this.db.execute({
-      sql: 'UPDATE devices SET all_day_minutes = ?, updated_at = ? WHERE id = ?',
-      args: [minutes, this.now(), id],
+      sql: `UPDATE devices SET all_day_minutes = ?, updated_at = ?
+            WHERE account_id = ? AND id = ?`,
+      args: [minutes, this.now(), this.accountId, id],
     });
     return this.find(id);
   }
@@ -271,29 +294,41 @@ export class DeviceStore {
         {
           sql: `UPDATE devices SET revoked_at = COALESCE(revoked_at, ?),
                   updated_at = ?, is_main = 0
-                WHERE id = ?`,
-          args: [now, now, id],
+                WHERE account_id = ? AND id = ?`,
+          args: [now, now, this.accountId, id],
         },
         {
-          sql: `UPDATE devices SET is_main = 1, updated_at = ? WHERE id = (
-                  SELECT id FROM devices WHERE revoked_at IS NULL
+          sql: `UPDATE devices SET is_main = 1, updated_at = ?
+                WHERE account_id = ? AND id = (
+                  SELECT id FROM devices WHERE account_id = ? AND revoked_at IS NULL
                   ORDER BY last_seen_at DESC, created_at LIMIT 1)
                 AND NOT EXISTS (
-                  SELECT 1 FROM devices WHERE is_main = 1 AND revoked_at IS NULL)`,
-          args: [now],
+                  SELECT 1 FROM devices
+                  WHERE account_id = ? AND is_main = 1 AND revoked_at IS NULL)`,
+          args: [now, this.accountId, this.accountId, this.accountId],
         },
         {
-          sql: 'DELETE FROM push_subscriptions WHERE device_id = ?',
-          args: [id],
+          sql: 'DELETE FROM push_subscriptions WHERE account_id = ? AND device_id = ?',
+          args: [this.accountId, id],
         },
         {
-          sql: 'DELETE FROM push_items WHERE device_id = ? AND sent_at IS NULL',
-          args: [id],
+          sql: `DELETE FROM push_items
+                WHERE account_id = ? AND device_id = ? AND sent_at IS NULL`,
+          args: [this.accountId, id],
         },
       ],
       'write',
     );
     return results[0]!.rowsAffected > 0;
+  }
+
+  /** Signs out every device of the account, except [keepId]. */
+  async revokeAll(keepId?: string): Promise<void> {
+    for (const device of await this.list()) {
+      if (device.id !== keepId && device.revokedAt === null) {
+        await this.revoke(device.id);
+      }
+    }
   }
 
   /** Makes [id] (an active device) the main device. */
@@ -304,12 +339,14 @@ export class DeviceStore {
     await this.db.batch(
       [
         {
-          sql: 'UPDATE devices SET is_main = 0, updated_at = ? WHERE is_main = 1 AND id <> ?',
-          args: [now, id],
+          sql: `UPDATE devices SET is_main = 0, updated_at = ?
+                WHERE account_id = ? AND is_main = 1 AND id <> ?`,
+          args: [now, this.accountId, id],
         },
         {
-          sql: 'UPDATE devices SET is_main = 1, updated_at = ? WHERE id = ?',
-          args: [now, id],
+          sql: `UPDATE devices SET is_main = 1, updated_at = ?
+                WHERE account_id = ? AND id = ?`,
+          args: [now, this.accountId, id],
         },
       ],
       'write',
@@ -326,8 +363,8 @@ export class DeviceStore {
       return;
     }
     await this.db.execute({
-      sql: 'UPDATE devices SET last_seen_at = ? WHERE id = ?',
-      args: [now, device.id],
+      sql: 'UPDATE devices SET last_seen_at = ? WHERE account_id = ? AND id = ?',
+      args: [now, this.accountId, device.id],
     });
   }
 }
