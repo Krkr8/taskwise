@@ -182,6 +182,13 @@ You have several safety nets. Use more than one.
   On Fedora (and other systems with SELinux), write `-v "$PWD":/backup:Z` instead, or the copy is refused with "Permission denied".
 
   For plain Node, stop the service and copy `taskwise.db` (and any `taskwise.db-wal` and `taskwise.db-shm` next to it). Store the copy somewhere else, such as another machine.
+- **A copy on your computer.** For a Vercel server (or any other), this saves the whole database as one file in `~/.local/share/taskwise-backups`, and keeps the newest 14. You need Node.js 24 and your `DATABASE_URL` and `DATABASE_AUTH_TOKEN`, here in a file called `taskwise-server.env`:
+  ```bash
+  cd server
+  npm ci
+  (set -a; . ~/taskwise-server.env; set +a; npm run backup)
+  ```
+  The file holds everyone's tasks, so keep it private. To use it, run a server on it with `DATABASE_URL=file:/path/to/the-file.db`, and sign in there.
 - **JSON export.** Settings → Backup in the app exports all your data to a JSON file, and imports it again.
 
 ### Update the server
