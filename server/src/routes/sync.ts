@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 
-import { readJson, type AppEnv } from '../context.js';
+import { AccountStore, accountToJson } from '../accounts.js';
+import { readJson, type AppDeps, type AppEnv } from '../context.js';
+import { DeviceStore, deviceToJson } from '../devices.js';
 import { ApiError, badRequest } from '../errors.js';
 import { log } from '../log.js';
 import { parsePush } from '../sync/records.js';
@@ -13,7 +15,7 @@ import {
 } from '../sync/store.js';
 
 /** GET /sync (pull) and POST /sync (push). */
-export function syncRoutes() {
+export function syncRoutes(deps: AppDeps) {
   return new Hono<AppEnv>()
     .get('/sync', async (c) => {
       const since = intParam(c.req.query('since'), 'since', 0, 0);
@@ -33,7 +35,17 @@ export function syncRoutes() {
           'Deleted records this device has not seen were purged. Sync again from since=0.',
         );
       }
-      return c.json(await pull(db, accountId, since, limit));
+      const page = await pull(db, accountId, since, limit);
+      // The last page of a sync also says what the app shows besides the
+      // records, so a sync is one request.
+      if (c.req.query('include') !== 'account' || page.hasMore) return c.json(page);
+      const devices = await new DeviceStore(db, deps.now, accountId).list();
+      const account = (await new AccountStore(db, deps.now).get(accountId))!;
+      return c.json({
+        ...page,
+        devices: devices.map(deviceToJson),
+        account: accountToJson(account),
+      });
     })
     .post('/sync', async (c) => {
       const changes = parsePush(await readJson(c));

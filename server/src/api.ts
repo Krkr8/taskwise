@@ -56,7 +56,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     .route('/', passwordRoutes(deps))
     .route('/', peopleRoutes(deps))
     .route('/', pushRoutes(deps))
-    .route('/', syncRoutes());
+    .route('/', syncRoutes(deps));
 
   // The web app runs on another origin. Auth is a bearer token in the
   // Authorization header (no cookies), so any origin is fine.

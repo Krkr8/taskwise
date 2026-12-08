@@ -845,6 +845,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم تسجيل الخروج. سجّل الدخول مجددًا لمتابعة المزامنة.';
 
   @override
+  String get syncStatusPaused =>
+      'حسابك متوقف مؤقتًا. اسأل الشخص الذي يدير الخادم.';
+
+  @override
   String syncStatusError(String message) {
     return 'مشكلة في المزامنة: $message';
   }

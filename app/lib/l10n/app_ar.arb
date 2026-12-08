@@ -216,6 +216,7 @@
   "syncStatusSyncing": "جارٍ المزامنة…",
   "syncStatusOffline": "غير متصل. ستُزامَن التغييرات عند الوصول إلى الخادم.",
   "syncStatusSignedOut": "تم تسجيل الخروج. سجّل الدخول مجددًا لمتابعة المزامنة.",
+  "syncStatusPaused": "حسابك متوقف مؤقتًا. اسأل الشخص الذي يدير الخادم.",
   "syncStatusError": "مشكلة في المزامنة: {message}",
   "syncNow": "زامن الآن",
   "syncSignOut": "تسجيل الخروج",

@@ -40,6 +40,12 @@ class SyncEngine {
   /// Called with each new listing (see [serverDevices]).
   void Function(List<Device> devices)? onDevices;
 
+  /// Called when the server says who is signed in (servers since 1.6.0).
+  void Function(SyncAccount account)? onAccount;
+
+  /// What the last page of the running pull said besides the records.
+  ({List<Device>? devices, SyncAccount? account})? _lastPage;
+
   /// Changes per push request, and per pull page.
   final int pushBatch;
   final int pullLimit;
@@ -50,7 +56,10 @@ class SyncEngine {
   Future<SyncReport> sync() async {
     final pushed = await push();
     final pulled = await pull();
-    await refreshDevices();
+    final page = _lastPage;
+    if (page?.account case final account?) onAccount?.call(account);
+    // A server older than 1.6.0 doesn't send the devices with the pull.
+    await _saveDevices(page?.devices ?? await api.devices());
     return (pushed: pushed, pulled: pulled);
   }
 
@@ -132,7 +141,10 @@ class SyncEngine {
         await _settings.setSyncSeq(page.nextSince);
       });
       cursor = page.nextSince;
-      if (!page.hasMore) return applied;
+      if (!page.hasMore) {
+        _lastPage = (devices: page.devices, account: page.account);
+        return applied;
+      }
     }
   }
 
@@ -181,8 +193,9 @@ class SyncEngine {
 
   /// Replaces the local device list with the server's (the server owns
   /// devices; revoked ones come back as `deleted`).
-  Future<void> refreshDevices() async {
-    final devices = await api.devices();
+  Future<void> refreshDevices() async => _saveDevices(await api.devices());
+
+  Future<void> _saveDevices(List<Device> devices) async {
     serverDevices = devices;
     onDevices?.call(devices);
     await db.transaction(() async {

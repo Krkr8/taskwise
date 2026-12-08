@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/app_settings.dart';
@@ -15,6 +18,7 @@ import 'package:taskwise/platform/web_push.dart';
 import 'package:taskwise/state/providers.dart';
 import 'package:taskwise/sync/sync_api.dart';
 import 'package:taskwise/sync/sync_controller.dart';
+import 'package:taskwise/sync/sync_engine.dart';
 import 'package:taskwise/sync/token_store.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
@@ -169,6 +173,122 @@ void main() {
       deviceId: deviceId,
     ).getSyncSettings();
     expect(saved.serverUrl, isNull);
+  });
+
+  test('a sync with nothing to send is one request', () async {
+    await signIn();
+    await _settle(container);
+    server.requests.clear();
+    await controller().syncNow();
+    expect(server.requests, ['GET /sync']);
+    expect(state().serverDevices!.single.id, deviceId);
+    expect(state().account, (username: 'owner', owner: true));
+  });
+
+  test('many pages still end with the devices and the account', () async {
+    await signIn();
+    await _settle(container);
+    final engine = SyncEngine(
+      db: db,
+      api: SyncApi(
+        baseUrl: 'https://sync.test',
+        token: tokens.token,
+        client: server.client,
+      ),
+      deviceId: deviceId,
+      pullLimit: 1,
+    );
+    for (var i = 0; i < 3; i++) {
+      await TaskRepository(db, deviceId: deviceId).createTask(title: 'Task $i');
+    }
+    SyncAccount? account;
+    engine.onAccount = (a) => account = a;
+    await engine.sync();
+    expect(account, (username: 'owner', owner: true));
+    expect(engine.serverDevices, hasLength(1));
+  });
+
+  test('a server from before accounts is asked for its devices', () async {
+    server.beforeAccounts = true;
+    await signIn();
+    await _settle(container);
+    server.requests.clear();
+    await controller().syncNow();
+    expect(server.requests, ['GET /sync', 'GET /devices']);
+    expect(state().serverDevices!.single.id, deviceId);
+    expect(state().account, isNull);
+    expect(state().phase, SyncPhase.idle);
+  });
+
+  test('a paused account stays signed in and syncs again later', () async {
+    await signIn();
+    await _settle(container);
+    server.paused = true;
+    await controller().syncNow();
+    expect(state().phase, SyncPhase.paused);
+    expect(tokens.token, isNotNull);
+    server.paused = false;
+    await controller().syncNow();
+    expect(state().phase, SyncPhase.idle);
+  });
+
+  test('syncs every minute in view, every 5 minutes out of it', () {
+    const minute = Duration(minutes: 1);
+    expect(syncIntervalFor(null), minute);
+    expect(syncIntervalFor(AppLifecycleState.resumed), minute);
+    // Another window has the focus; Taskwise may still be in view.
+    expect(syncIntervalFor(AppLifecycleState.inactive), minute);
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.detached,
+    ]) {
+      expect(syncIntervalFor(state), minute * 5);
+    }
+  });
+
+  testWidgets('hidden for 10 minutes: 2 syncs, and one on coming back', (
+    tester,
+  ) async {
+    // Lets the time pass, and the database and the fake server work.
+    Future<void> pass([Duration time = Duration.zero]) async {
+      await tester.pump(time);
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+    }
+
+    unawaited(signIn());
+    await pass();
+    await pass(const Duration(seconds: 3));
+    int syncs() => server.requests.where((r) => r == 'GET /sync').length;
+
+    void become(AppLifecycleState state) =>
+        tester.binding.handleAppLifecycleStateChanged(state);
+    become(AppLifecycleState.inactive);
+    become(AppLifecycleState.hidden);
+    var before = syncs();
+    for (var i = 0; i < 10; i++) {
+      await pass(const Duration(minutes: 1));
+    }
+    expect(syncs() - before, 2);
+
+    before = syncs();
+    become(AppLifecycleState.inactive);
+    become(AppLifecycleState.resumed);
+    await pass();
+    expect(syncs() - before, 1);
+
+    before = syncs();
+    for (var i = 0; i < 3; i++) {
+      await pass(const Duration(minutes: 1));
+    }
+    expect(syncs() - before, 3);
+    container.dispose();
+    await tester.pump(const Duration(seconds: 3));
   });
 
   group('signing out with "remove my tasks"', () {

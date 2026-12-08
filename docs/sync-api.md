@@ -127,8 +127,11 @@ Each app install is a **device**. Logging in registers the device and returns it
 The reply:
 ```json
 { "token": "tw_…", "device": { "id": "0199a3c0-…", "name": "Fedora Laptop", "type": "linux",
-  "lastSeenAt": "…", "updatedAt": "…", "deleted": false, "updatedByDevice": null, "main": true } }
+  "lastSeenAt": "…", "updatedAt": "…", "deleted": false, "updatedByDevice": null, "main": true },
+  "account": { "username": "owner", "owner": true } }
 ```
+
+`account` (since v1.6.0) is the name as it was first written, and whether this is the server's owner.
 
 - Store the token securely (`flutter_secure_storage`). The server keeps only its SHA-256 hash, so it can't be shown again.
 - Logging in again with the same device id replaces the token, and the old one stops working. It also re-activates a revoked device.
@@ -203,7 +206,7 @@ The reply has one result per change, in order, and the server's latest sequence 
 - `stale` means the server already has a newer (or the same) version. The client gets the winning version in its next pull.
 - Re-sending a push (for example after a timeout) is safe: the repeated changes come back `stale`.
 
-### Pull: `GET /sync?since=<seq>&limit=<n>`
+### Pull: `GET /sync?since=<seq>&limit=<n>&include=account`
 
 Every stored change gets the next number in a server-wide **change sequence**. A pull returns the records changed after `since`, oldest first, with each record in its latest version:
 
@@ -215,6 +218,7 @@ Every stored change gets the next number in a server-wide **change sequence**. A
 - `since` defaults to 0 (everything).
 - `limit` defaults to 500, maximum 1000.
 - Keep pulling with `since = nextSince` while `hasMore` is true. After a full pull, save `nextSince` for next time.
+- With `include=account` (since v1.6.0) the last page, the one with `"hasMore": false`, also has `"devices": [...]` (as `GET /devices`) and `"account": {"username": "…", "owner": true}`, so a sync with nothing to send is one request. Older servers ignore it; the app then asks `GET /devices`.
 - The numbers can have gaps (stale pushes use up a number).
 - A pull also returns the device's own changes. Applying them again is harmless.
 

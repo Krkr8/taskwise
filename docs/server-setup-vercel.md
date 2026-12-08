@@ -8,7 +8,7 @@ You will end up with an address like `https://taskwise-abc.vercel.app`. You type
 
 | Service | Free allowance | What Taskwise uses |
 |---|---|---|
-| Vercel Hobby | 1,000,000 requests a month, cron once a day | About 45,000 a month with 3 devices syncing every minute for 8 hours a day |
+| Vercel Hobby | 1,000,000 requests a month, cron once a day | About 45,000 a month for 3 devices with Taskwise in view 8 hours a day; hidden, they ask a fifth as often |
 | Turso Free | 5 GB storage, 500 M rows read and 10 M rows written a month | A few MB and a tiny fraction of the rows |
 
 Vercel's Hobby plan is for **personal, non-commercial use**, which is what this is. If a limit is ever exceeded, Vercel pauses that feature for up to 30 days. That is very unlikely here. Check the usage pages in both dashboards if you're curious.

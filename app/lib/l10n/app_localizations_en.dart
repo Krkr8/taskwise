@@ -817,6 +817,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Signed out. Sign in again to keep syncing.';
 
   @override
+  String get syncStatusPaused =>
+      'Your account is paused. Ask the person who runs your server.';
+
+  @override
   String syncStatusError(String message) {
     return 'Sync problem: $message';
   }

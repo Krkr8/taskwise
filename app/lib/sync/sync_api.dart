@@ -49,14 +49,23 @@ final class SyncHttpException extends SyncApiException {
   final Duration? retryAfter;
 }
 
+/// Who is signed in, as the server says (since 1.6.0): the name as it was
+/// first written, and whether this person runs the server.
+typedef SyncAccount = ({String username, bool owner});
+
 /// The reply to a login: the device token and the device as registered.
-typedef LoginResult = ({String token, Device device});
+/// [account] is null from a server older than 1.6.0.
+typedef LoginResult = ({String token, Device device, SyncAccount? account});
 
 /// One page of a pull.
 typedef PullPage = ({
   List<({String type, int seq, Map<String, Object?> record})> changes,
   int nextSince,
   bool hasMore,
+
+  /// On the last page, from servers since 1.6.0.
+  List<Device>? devices,
+  SyncAccount? account,
 });
 
 /// HTTP client for the sync API (docs/sync-api.md).
@@ -146,6 +155,7 @@ class SyncApi {
     return (
       token: body['token']! as String,
       device: Device.fromJson((body['device']! as Map).cast()),
+      account: _account(body),
     );
   }
 
@@ -168,7 +178,10 @@ class SyncApi {
   }
 
   Future<PullPage> pull({required int since, int limit = 500}) async {
-    final body = await _send('GET', '/sync?since=$since&limit=$limit');
+    final body = await _send(
+      'GET',
+      '/sync?since=$since&limit=$limit&include=account',
+    );
     return (
       changes: [
         for (final c in (body['changes']! as List).cast<Map<String, Object?>>())
@@ -180,16 +193,27 @@ class SyncApi {
       ],
       nextSince: body['nextSince']! as int,
       hasMore: body['hasMore']! as bool,
+      devices: body['devices'] == null ? null : _devices(body),
+      account: _account(body),
     );
   }
 
-  Future<List<Device>> devices() async {
-    final body = await _send('GET', '/devices');
-    return [
-      for (final d in (body['devices']! as List).cast<Map<String, Object?>>())
-        Device.fromJson(d),
-    ];
-  }
+  Future<List<Device>> devices() async =>
+      _devices(await _send('GET', '/devices'));
+
+  static List<Device> _devices(Map<String, Object?> body) => [
+    for (final d in (body['devices']! as List).cast<Map<String, Object?>>())
+      Device.fromJson(d),
+  ];
+
+  static SyncAccount? _account(Map<String, Object?> body) =>
+      switch (body['account']) {
+        {'username': final String username, 'owner': final bool owner} => (
+          username: username,
+          owner: owner,
+        ),
+        _ => null,
+      };
 
   Future<Device> renameDevice(String id, String name) async => Device.fromJson(
     await _send(

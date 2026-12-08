@@ -28,6 +28,11 @@ export function usernameKey(username: string): string {
   return username.trim().normalize('NFC').toLowerCase();
 }
 
+/** What a signed-in device learns about its account. */
+export function accountToJson(account: AccountRow) {
+  return { username: account.username, owner: account.id === ownerId };
+}
+
 /** Every table whose rows belong to an account. */
 const accountTables = [
   'devices',

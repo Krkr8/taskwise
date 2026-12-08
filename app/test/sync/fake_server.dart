@@ -21,6 +21,16 @@ class FakeSyncServer {
   final tokens = <String, String>{}; // token -> device id
   int _tokenCount = 0;
 
+  /// Whether the signed-in person runs the server.
+  bool owner = true;
+
+  /// True: a server from before accounts (1.5.0). It knows nothing of
+  /// `include=account`, invites or people.
+  bool beforeAccounts = false;
+
+  /// True: the owner paused this account.
+  bool paused = false;
+
   /// Set to make every request fail like a network error.
   bool offline = false;
 
@@ -66,7 +76,9 @@ class FakeSyncServer {
 
     if (path == '/health') return _json({'status': 'ok', 'apiVersion': 1});
     if (path == '/auth/login') {
-      if (body!['username'] != username || body['password'] != password) {
+      if ((body!['username']! as String).toLowerCase() !=
+              username.toLowerCase() ||
+          body['password'] != password) {
         return _error(401, 'unauthorized');
       }
       final device = (body['device']! as Map).cast<String, Object?>();
@@ -85,7 +97,11 @@ class FakeSyncServer {
         'deleted': false,
         'updatedByDevice': null,
       };
-      return _json({'token': token, 'device': devices[device['id']]});
+      return _json({
+        'token': token,
+        'device': devices[device['id']],
+        if (!beforeAccounts) 'account': _account,
+      });
     }
 
     final auth = request.headers['authorization']?.replaceFirst('Bearer ', '');
@@ -93,6 +109,7 @@ class FakeSyncServer {
     if (deviceId == null || devices[deviceId]?['deleted'] == true) {
       return _error(401, 'unauthorized');
     }
+    if (paused) return _error(403, 'account_paused');
 
     if (path == '/sync' && request.method == 'POST') {
       await onPush?.call();
@@ -134,6 +151,12 @@ class FakeSyncServer {
         'changes': page,
         'nextSince': page.isEmpty ? since : page.last['seq'],
         'hasMore': changes.length > limit,
+        if (!beforeAccounts &&
+            request.url.queryParameters['include'] == 'account' &&
+            changes.length <= limit) ...{
+          'devices': devices.values.toList(),
+          'account': _account,
+        },
       });
     }
     if (path.startsWith('/push/')) {
@@ -204,6 +227,8 @@ class FakeSyncServer {
     }
     return _error(404, 'not_found');
   }
+
+  Map<String, Object?> get _account => {'username': username, 'owner': owner};
 
   static int _compare(Map<String, Object?> a, Map<String, Object?> b) {
     final byTime = DateTime.parse(a['updatedAt']! as String)

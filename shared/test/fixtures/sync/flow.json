@@ -130,6 +130,10 @@
             "deleted": false,
             "updatedByDevice": null,
             "main": true
+          },
+          "account": {
+            "username": "owner",
+            "owner": true
           }
         }
       },
@@ -163,6 +167,10 @@
             "deleted": false,
             "updatedByDevice": null,
             "main": false
+          },
+          "account": {
+            "username": "owner",
+            "owner": true
           }
         }
       },
@@ -713,6 +721,48 @@
               "main": false
             }
           ]
+        }
+      }
+    },
+    {
+      "name": "pull with the devices and the account",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/sync?since=10&include=account",
+        "auth": "laptop"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "changes": [],
+          "nextSince": 10,
+          "hasMore": false,
+          "devices": [
+            {
+              "id": "0199a3c0-0000-7000-8000-00000000d001",
+              "name": "Fedora Laptop",
+              "type": "linux",
+              "lastSeenAt": "2026-10-31T12:00:00.000Z",
+              "updatedAt": "2026-10-31T12:00:00.000Z",
+              "deleted": false,
+              "updatedByDevice": null,
+              "main": true
+            },
+            {
+              "id": "0199a3c0-0000-7000-8000-00000000d002",
+              "name": "iPhone",
+              "type": "ios",
+              "lastSeenAt": "2026-10-31T12:00:00.000Z",
+              "updatedAt": "2026-10-31T12:00:00.000Z",
+              "deleted": false,
+              "updatedByDevice": null,
+              "main": false
+            }
+          ],
+          "account": {
+            "username": "owner",
+            "owner": true
+          }
         }
       }
     },

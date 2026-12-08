@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:taskwise_shared/taskwise_shared.dart';
@@ -43,6 +44,9 @@ enum SyncPhase {
   /// reset). Sync stops until the user signs in again.
   signedOut,
 
+  /// The server's owner paused this account; tried again like [offline].
+  paused,
+
   /// Something else went wrong; retried every minute.
   error,
 }
@@ -58,6 +62,7 @@ final class SyncState {
     this.message,
     this.bannerDismissed = false,
     this.serverDevices,
+    this.account,
   });
 
   /// False until the saved account has been read at start-up.
@@ -80,6 +85,10 @@ final class SyncState {
   /// the first listing since the app started, and when not signed in.
   final List<Device>? serverDevices;
 
+  /// Who is signed in, as the server says. Null until the first sync since
+  /// the app started, with a server older than 1.6.0, and when not signed in.
+  final SyncAccount? account;
+
   bool get connected => serverUrl != null;
 
   SyncState copyWith({
@@ -91,6 +100,7 @@ final class SyncState {
     String? Function()? message,
     bool? bannerDismissed,
     List<Device>? Function()? serverDevices,
+    SyncAccount? Function()? account,
   }) => SyncState(
     loaded: loaded ?? this.loaded,
     serverUrl: serverUrl != null ? serverUrl() : this.serverUrl,
@@ -100,23 +110,35 @@ final class SyncState {
     message: message != null ? message() : this.message,
     bannerDismissed: bannerDismissed ?? this.bannerDismissed,
     serverDevices: serverDevices != null ? serverDevices() : this.serverDevices,
+    account: account != null ? account() : this.account,
   );
 }
 
 /// Runs sync for the app: signs in and out, and syncs at start, when the
 /// app comes back to the foreground, a moment after each local change,
-/// every minute, and on "Sync now" (SPEC.md section 4). Watch it once (the
+/// every minute (see [syncIntervalFor]), and on "Sync now" (SPEC.md section 4). Watch it once (the
 /// app root does) to start it.
 final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
   SyncController.new,
 );
 
+/// How often to sync: less often while nobody can see Taskwise, to spare the
+/// server's free plan. Changes made here are sent at once either way.
+Duration syncIntervalFor(AppLifecycleState? state) => switch (state) {
+  null ||
+  AppLifecycleState.resumed ||
+  AppLifecycleState.inactive => const Duration(minutes: 1),
+  AppLifecycleState.hidden ||
+  AppLifecycleState.paused ||
+  AppLifecycleState.detached => const Duration(minutes: 5),
+};
+
 class SyncController extends Notifier<SyncState> {
-  static const _interval = Duration(minutes: 1);
   static const _debounce = Duration(seconds: 2);
 
   SyncEngine? _engine;
   Timer? _periodic;
+  Duration? _interval;
   Timer? _pending;
   StreamSubscription<int>? _outbox;
   AppLifecycleListener? _lifecycle;
@@ -220,6 +242,7 @@ class SyncController extends Notifier<SyncState> {
       message: () => null,
       lastSyncedAt: () => null,
       serverDevices: () => null,
+      account: () => login.account,
     );
     _start(url, login.token);
   }
@@ -264,6 +287,7 @@ class SyncController extends Notifier<SyncState> {
       message: () => null,
       lastSyncedAt: () => null,
       serverDevices: () => null,
+      account: () => null,
     );
     if (removeLocalData && appTarget.isWeb) {
       await ref.read(databaseProvider).deleteAllLocalData();
@@ -401,6 +425,8 @@ class SyncController extends Notifier<SyncState> {
         _stop();
         await ref.read(tokenStoreProvider).delete();
         _fail(engine, SyncPhase.signedOut, e.message, stopped: true);
+      } else if (e.code == 'account_paused') {
+        _fail(engine, SyncPhase.paused, e.message);
       } else if (e.status == 429 || e.status >= 500) {
         _fail(engine, SyncPhase.offline, e.message);
       } else {
@@ -448,8 +474,13 @@ class SyncController extends Notifier<SyncState> {
       if (_disposed || _engine != engine) return;
       state = state.copyWith(serverDevices: () => devices);
     };
-    _periodic = Timer.periodic(_interval, (_) => unawaited(syncNow()));
+    engine.onAccount = (account) {
+      if (_disposed || _engine != engine) return;
+      state = state.copyWith(account: () => account);
+    };
+    _setInterval(syncIntervalFor(WidgetsBinding.instance.lifecycleState));
     _lifecycle = AppLifecycleListener(
+      onStateChange: (state) => _setInterval(syncIntervalFor(state)),
       onResume: () {
         // The user may have travelled: read the time zone again.
         ref.invalidate(deviceTimeZoneProvider);
@@ -470,9 +501,17 @@ class SyncController extends Notifier<SyncState> {
     unawaited(syncNow());
   }
 
+  void _setInterval(Duration interval) {
+    if (interval == _interval) return;
+    _interval = interval;
+    _periodic?.cancel();
+    _periodic = Timer.periodic(interval, (_) => unawaited(syncNow()));
+  }
+
   void _stop() {
     _engine = null;
     _periodic?.cancel();
+    _interval = null;
     _pending?.cancel();
     unawaited(_outbox?.cancel());
     _outbox = null;

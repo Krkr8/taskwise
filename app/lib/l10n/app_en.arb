@@ -266,6 +266,7 @@
   "syncStatusSyncing": "Syncing…",
   "syncStatusOffline": "Offline. Changes will sync when the server can be reached.",
   "syncStatusSignedOut": "Signed out. Sign in again to keep syncing.",
+  "syncStatusPaused": "Your account is paused. Ask the person who runs your server.",
   "syncStatusError": "Sync problem: {message}",
   "@syncStatusError": {"placeholders": {"message": {"type": "String"}}},
   "syncNow": "Sync now",

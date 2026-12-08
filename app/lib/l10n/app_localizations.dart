@@ -1340,6 +1340,12 @@ abstract class AppLocalizations {
   /// **'Signed out. Sign in again to keep syncing.'**
   String get syncStatusSignedOut;
 
+  /// No description provided for @syncStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is paused. Ask the person who runs your server.'**
+  String get syncStatusPaused;
+
   /// No description provided for @syncStatusError.
   ///
   /// In en, this message translates to:

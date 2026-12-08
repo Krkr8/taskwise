@@ -78,7 +78,10 @@ class MissedRepeats {
       SyncPhase.syncing => false,
       SyncPhase.idle =>
         sync.lastSyncedAt != null && !sync.lastSyncedAt!.isBefore(_since),
-      SyncPhase.offline || SyncPhase.signedOut || SyncPhase.error => true,
+      SyncPhase.offline ||
+      SyncPhase.signedOut ||
+      SyncPhase.paused ||
+      SyncPhase.error => true,
     };
   }
 

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import { AccountStore } from '../accounts.js';
+import { AccountStore, accountToJson } from '../accounts.js';
 import { checkRateLimit, loginKeys } from '../auth/confirm.js';
 import {
   hashPassword,
@@ -90,7 +90,11 @@ export function authRoutes(deps: AppDeps) {
         hashToken(token),
       );
       log('info', 'login', { account: account.id, device: row.id, type: row.type });
-      return c.json({ token, device: deviceToJson(row) });
+      return c.json({
+        token,
+        device: deviceToJson(row),
+        account: accountToJson(account),
+      });
     });
 }
 

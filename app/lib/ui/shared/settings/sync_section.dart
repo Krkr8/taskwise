@@ -155,6 +155,7 @@ String syncStatusText(AppLocalizations l10n, SyncState sync, DateTime now) =>
       SyncPhase.syncing => l10n.syncStatusSyncing,
       SyncPhase.offline => l10n.syncStatusOffline,
       SyncPhase.signedOut => l10n.syncStatusSignedOut,
+      SyncPhase.paused => l10n.syncStatusPaused,
       SyncPhase.error => switch (sync.message) {
         final message? when message.isNotEmpty => l10n.syncStatusError(message),
         _ => l10n.actionFailed,
@@ -179,7 +180,7 @@ class SyncStatusIcon extends ConsumerWidget {
           Icons.cloud_off_outlined,
           color: scheme.onSurfaceVariant,
         ),
-        SyncPhase.signedOut || SyncPhase.error => Icon(
+        SyncPhase.signedOut || SyncPhase.paused || SyncPhase.error => Icon(
           Icons.sync_problem_outlined,
           color: scheme.error,
         ),
