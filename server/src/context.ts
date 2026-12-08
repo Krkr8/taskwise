@@ -20,6 +20,8 @@ export interface AppDeps {
   readonly db: () => Promise<Client>;
   readonly setupSecret: string | undefined;
   readonly cronSecret: string | undefined;
+  /** Accounts allowed, the owner's included (20 without it). */
+  readonly maxAccounts?: number;
   /** Current time in UTC milliseconds (tests use a fake clock). */
   readonly now: () => number;
   /** Without it, /push/* answers 404 `push_not_configured`. */
@@ -58,6 +60,17 @@ export function stringField(
     throw badRequest(`"${name}" must be a string of ${min}–${max} characters.`);
   }
   return text;
+}
+
+/** Reads an optional true/false field; false when absent. */
+export function booleanField(body: unknown, name: string): boolean {
+  const value =
+    typeof body === 'object' && body !== null
+      ? (body as Record<string, unknown>)[name]
+      : undefined;
+  if (value === undefined) return false;
+  if (typeof value !== 'boolean') throw badRequest(`"${name}" must be true or false.`);
+  return value;
 }
 
 /**

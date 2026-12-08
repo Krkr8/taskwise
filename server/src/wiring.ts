@@ -22,6 +22,7 @@ export function appFromConfig(
     db: () => database.client(),
     setupSecret: config.setupSecret,
     cronSecret: config.cronSecret,
+    ...(config.maxAccounts === undefined ? {} : { maxAccounts: config.maxAccounts }),
     now: Date.now,
     ...(config.vapid
       ? {

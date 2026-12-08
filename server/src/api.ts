@@ -11,6 +11,8 @@ import { authRoutes } from './routes/auth.js';
 import { cronRoutes } from './routes/cron.js';
 import { deviceRoutes } from './routes/devices.js';
 import { healthRoutes } from './routes/health.js';
+import { linkRoutes } from './routes/links.js';
+import { passwordRoutes, peopleRoutes } from './routes/people.js';
 import { pushRoutes } from './routes/push.js';
 import { syncRoutes } from './routes/sync.js';
 import { apiBasePath } from './version.js';
@@ -47,9 +49,12 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     .route('/', healthRoutes(deps))
     .use(withDb)
     .route('/', authRoutes(deps))
+    .route('/', linkRoutes(deps))
     .route('/', cronRoutes(deps))
     .use(requireDevice(deps))
     .route('/', deviceRoutes(deps))
+    .route('/', passwordRoutes(deps))
+    .route('/', peopleRoutes(deps))
     .route('/', pushRoutes(deps))
     .route('/', syncRoutes());
 

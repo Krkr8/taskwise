@@ -1,10 +1,8 @@
 import { Hono, type Context } from 'hono';
 
-import { AccountStore, usernameKey } from '../accounts.js';
-import { verifyPassword } from '../auth/password.js';
-import { LoginRateLimit } from '../auth/rateLimit.js';
+import { AccountStore } from '../accounts.js';
+import { confirmPassword } from '../auth/confirm.js';
 import {
-  clientIp,
   readJson,
   stringField,
   type AppDeps,
@@ -119,26 +117,7 @@ export function deviceRoutes(deps: AppDeps) {
       const db = c.get('db');
       const me = c.get('device');
       const account = (await new AccountStore(db, deps.now).get(me.accountId))!;
-      const limit = new LoginRateLimit(db, deps.now);
-      const keys = [
-        `ip:${clientIp(c)}`,
-        `user:${usernameKey(account.username)}`,
-      ];
-      const waitMs = await limit.retryAfterMs(keys);
-      if (waitMs > 0) {
-        const seconds = Math.ceil(waitMs / 1000);
-        throw new ApiError(
-          429,
-          'rate_limited',
-          `Too many failed tries. Try again in ${Math.ceil(seconds / 60)} min.`,
-          { 'Retry-After': String(seconds) },
-        );
-      }
-      if (!(await verifyPassword(account.passwordHash, password))) {
-        await limit.recordFailure(keys);
-        throw new ApiError(403, 'wrong_password', 'Wrong password.');
-      }
-      await limit.reset(keys);
+      await confirmPassword(c, deps, account, password);
       const device = await store(c).makeMain(me.id);
       log('info', 'main_device_claimed', { device: me.id });
       return c.json(deviceToJson(device!));

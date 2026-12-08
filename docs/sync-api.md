@@ -12,7 +12,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 - Base path: `/api/v1` (`AppInfo.apiBasePath` in shared). Example: `https://<app>.vercel.app/api/v1/health`.
 - JSON in, JSON out. Send `Content-Type: application/json` with bodies. Request bodies are limited to 1 MiB.
 - Times are UTC ISO 8601 strings ending in `Z`, e.g. `2026-10-31T12:00:00.000Z`.
-- **Auth:** every endpoint except `/health`, `/auth/setup`, `/auth/login` and `/cron/daily` needs a device token:
+- **Auth:** every endpoint except `/health`, `/cron/daily`, and `/auth/setup`, `/auth/login`, `/auth/link`, `/auth/invite`, `/auth/reset` and `/auth/owner-reset` needs a device token:
   `Authorization: Bearer tw_…`
 - **Errors** always look like this, with one of the codes below:
   ```json
@@ -25,17 +25,22 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 400 | `bad_request` | Invalid JSON, a missing or invalid field, a bad query parameter, more than 500 changes in a push |
 | 401 | `unauthorized` | Missing, wrong or revoked device token; wrong password; wrong cron secret |
 | 403 | `forbidden` | Wrong setup secret; a device that isn't the main one tries to manage other devices |
-| 403 | `wrong_password` | `POST /devices/claim-main` with a wrong password (not 401, so the app doesn't take it as "signed out") |
+| 403 | `wrong_password` | A signed-in person typed their password wrong again: `/devices/claim-main`, `/auth/password`, `/people/…` (not 401, so the app doesn't take it as "signed out") |
+| 403 | `account_paused` | The owner paused this account. The app keeps its token: syncing works again once resumed |
+| 403 | `account_limit` | The server has as many accounts as it allows |
+| 403 | `owner_only` | `/people/…` by someone who isn't the server's owner |
+| 404 | `link_invalid` | An invite or reset link that was used, cancelled, is too old or never existed |
 | 404 | `not_found` | Unknown endpoint or device; a push plan for a device that isn't an active web device |
 | 404 | `push_not_configured` | Any `/push/…` endpoint when the server has no VAPID keys (see [Web reminders](#web-reminders-push)) |
-| 409 | `conflict` | `/auth/setup` when the account already exists |
+| 409 | `conflict` | `/auth/setup` when the account already exists; a reset link for a removed account |
+| 409 | `username_taken` | `/auth/invite` with a name someone has |
 | 410 | `resync_required` | `GET /sync` with a `since` older than purged deletions (see [Tombstones](#tombstones-and-purging)) |
 | 413 | `payload_too_large` | Body over 1 MiB |
-| 429 | `rate_limited` | Too many failed logins; the `Retry-After` header holds the seconds to wait |
+| 429 | `rate_limited` | Too many wrong passwords or setup secrets; the `Retry-After` header holds the seconds to wait |
 | 500 | `not_configured` | `DATABASE_URL` is not set on the server |
 | 500 | `internal` | Anything else (details only in the server log) |
 | 503 | `not_configured` | `/cron/daily` when `CRON_SECRET` is not set |
-| 503 | `setup_disabled` | `/auth/setup` when `SETUP_SECRET` is not set |
+| 503 | `setup_disabled` | `/auth/setup` and `/auth/owner-reset` when `SETUP_SECRET` is not set |
 
 ## Health
 
@@ -49,9 +54,11 @@ If you change the API, change the fixtures first. Then both test suites tell you
 
 The server answers cross-origin requests from any origin (`Access-Control-Allow-Origin: *`), including errors such as `401` and `404`, so the web app can talk to it. There are no cookies: a browser sends the token in the `Authorization` header, and `Content-Type` is allowed too. Preflight (`OPTIONS`) answers are cached for one day.
 
-## Account
+## Accounts
 
-There is one account. It is created once, and only by someone who knows the server's `SETUP_SECRET` environment variable, because the server is public.
+Since v1.6.0 a server can have several accounts, each with its own devices, records, reminders and backups. **The device token decides the account**: no request names one, and nothing an account does reaches another. Two accounts may use the same device or record ids.
+
+The first account is the **owner's**. It is created once, by someone who knows the server's `SETUP_SECRET` environment variable, because the server is public:
 
 `POST /auth/setup`
 ```json
@@ -60,7 +67,44 @@ There is one account. It is created once, and only by someone who knows the serv
 - `201 {"username": "owner"}` on success.
 - `403` for a wrong secret, `409` if the account already exists, and `503` if `SETUP_SECRET` isn't set.
 
-The password is stored as an argon2id hash.
+The other accounts are made with invite links from the owner. `MAX_ACCOUNTS` (20 unless set) limits how many there are, the owner's included and removed ones not.
+
+Passwords are stored as argon2id hashes. Usernames ignore upper and lower case.
+
+### Invite and reset links
+
+The owner makes a link, sends it to someone, and it works **once**: an invite for 7 days, a password reset for 24 hours. The server returns the link's `token` when it's made and keeps only the hash. The app turns it into `<web app>#server=<server>&invite=<token>` (or `&reset=`); browsers don't send what follows `#`.
+
+Whoever has a link needs no device token:
+
+- `POST /auth/link` with `{"token": "…"}` says what the link is for: `{"kind": "invite", "expiresAt": "…"}` or `{"kind": "reset", "username": "sam", "expiresAt": "…"}`.
+- `POST /auth/invite` with `{"token", "username", "password"}` makes the account: `201 {"username": "sam"}`. Then log in as usual. `409 username_taken` and `403 account_limit` don't use the link up.
+- `POST /auth/reset` with `{"token", "password", "signOutDevices": false}` sets the password: `{"username": "sam"}`. With `signOutDevices` it also signs out all of the person's devices.
+
+Any of them answers `404 link_invalid` for a link that doesn't work (any more).
+
+### Passwords
+
+- `POST /auth/password` with `{"currentPassword", "newPassword", "signOutOthers": false}` changes the signed-in person's own password and answers `{}`.
+- `POST /auth/owner-reset` with `{"setupSecret", "password"}` sets the **owner's** password, for an owner who forgot it. It needs no device token and answers `{"username": "owner"}`.
+
+Wrong passwords and secrets count towards the [login rate limit](#login-and-devices).
+
+### People (the owner only)
+
+- `GET /people` lists the accounts (the owner's first) and the invites nobody has used yet. It shows nothing of what people wrote.
+  ```json
+  { "people": [ { "id": 2, "username": "sam", "owner": false, "createdAt": "…", "lastSeenAt": "…",
+                  "devices": 2, "pausedAt": null, "deleteAt": null } ],
+    "invites": [ { "id": 5, "label": "Alex", "expiresAt": "…" } ],
+    "limit": 20 }
+  ```
+- `POST /people/invites` with `{"label": "Alex"}` (optional, at most 100 characters) makes an invite: `201 {"id", "token", "expiresAt"}`. `DELETE /people/invites/{id}` cancels it.
+- `POST /people/{id}/reset-link` with the owner's `{"password"}` makes a reset link, `201` with the same fields. Older ones for that person stop working.
+- `PATCH /people/{id}` with `{"paused": true}` or `false`. A paused person gets `403 account_paused` everywhere, and no reminders; nothing is lost.
+- `POST /people/{id}/remove` with the owner's `{"password"}` signs out all of the person's devices. 30 days later (`deleteAt`) the daily job deletes the account and everything in it. Until then `POST /people/{id}/restore` brings it back.
+
+The last four answer `400` for the owner's own account, and (except the reset link) `{}` on success.
 
 ## Login and devices
 
@@ -134,7 +178,7 @@ Every record has the envelope fields from SPEC.md §4:
 
 | Field | |
 |---|---|
-| `id` | string, 1–128 characters (UUID v7 for records made by Taskwise); unique per type |
+| `id` | string, 1–128 characters (UUID v7 for records made by Taskwise); unique per account and type |
 | `updatedAt` | UTC ISO time of the last change, set by the device that made it |
 | `deleted` | `true` for a tombstone (a deleted record) |
 | `updatedByDevice` | set by the **server** to the pushing device's id; whatever the client sends is ignored |
@@ -216,6 +260,6 @@ The push's JSON payload, which the web app's service worker shows:
 
 ## Daily job: `GET /cron/daily`
 
-Vercel Cron calls it once a day (03:00 UTC ± 1 h; see `server/vercel.json`) with `Authorization: Bearer <CRON_SECRET>`. Calling it more than once is safe. It purges as described above, then saves a JSON copy of all records in the database's `backups` table, keeping the newest 7. It also removes push items whose time is more than 2 days past, and queues the pushes that are now due within that window.
+Vercel Cron calls it once a day (03:00 UTC ± 1 h; see `server/vercel.json`) with `Authorization: Bearer <CRON_SECRET>`. Calling it more than once is safe. It deletes accounts removed over 30 days ago, and links that stopped working over a week ago. Then it purges as described above, and saves a JSON copy of each account's records in the database's `backups` table, keeping the newest 7 of each. It also removes push items whose time is more than 2 days past, and queues the pushes that are now due within that window.
 
-The reply is `{"purgedRecords": 3, "purgedLoginAttempts": 1, "backupRecords": 120, "purgedPushItems": 4, "queuedPushes": 2}`.
+The reply is `{"purgedRecords": 3, "purgedLoginAttempts": 1, "backupRecords": 120, "purgedPushItems": 4, "queuedPushes": 2, "deletedAccounts": 0}`.

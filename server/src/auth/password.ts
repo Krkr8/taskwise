@@ -6,6 +6,9 @@ const options = { memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
 
 export const minPasswordLength = 10;
 
+/** [stringField] options for a new password. */
+export const passwordField = { min: minPasswordLength, max: 1024, trim: false };
+
 export function hashPassword(password: string): Promise<string> {
   return hash(password, options);
 }

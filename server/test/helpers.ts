@@ -13,7 +13,7 @@ export const password = 'a long password';
 /** A fresh app on an in-memory database with a controllable clock. */
 export async function testApp(
   start = Date.parse('2026-10-31T12:00:00.000Z'),
-  { push }: { push?: PushDeps } = {},
+  { push, maxAccounts }: { push?: PushDeps; maxAccounts?: number } = {},
 ) {
   const db: Client = createClient({ url: ':memory:' });
   await migrate(db);
@@ -24,6 +24,7 @@ export async function testApp(
     cronSecret,
     now: () => clock.now,
     ...(push ? { push } : {}),
+    ...(maxAccounts === undefined ? {} : { maxAccounts }),
   });
 
   const request = async (

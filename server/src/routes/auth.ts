@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
 
-import { AccountStore, usernameKey } from '../accounts.js';
+import { AccountStore } from '../accounts.js';
+import { checkRateLimit, loginKeys } from '../auth/confirm.js';
 import {
   hashPassword,
-  minPasswordLength,
+  passwordField,
   verifyDummy,
   verifyPassword,
 } from '../auth/password.js';
@@ -27,8 +28,6 @@ import {
 import { accountPaused, ApiError, badRequest } from '../errors.js';
 import { log } from '../log.js';
 import { maxIdLength } from '../sync/records.js';
-
-const passwordField = { min: minPasswordLength, max: 1024, trim: false };
 
 /** POST /auth/setup and POST /auth/login. */
 export function authRoutes(deps: AppDeps) {
@@ -67,17 +66,8 @@ export function authRoutes(deps: AppDeps) {
 
       const db = c.get('db');
       const limit = new LoginRateLimit(db, deps.now);
-      const keys = [`ip:${clientIp(c)}`, `user:${usernameKey(username)}`];
-      const waitMs = await limit.retryAfterMs(keys);
-      if (waitMs > 0) {
-        const seconds = Math.ceil(waitMs / 1000);
-        throw new ApiError(
-          429,
-          'rate_limited',
-          `Too many failed logins. Try again in ${Math.ceil(seconds / 60)} min.`,
-          { 'Retry-After': String(seconds) },
-        );
-      }
+      const keys = loginKeys(c, username);
+      await checkRateLimit(limit, keys);
 
       const account = await new AccountStore(db, deps.now).findByUsername(username);
       let ok = false;

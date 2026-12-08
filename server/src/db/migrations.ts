@@ -205,6 +205,20 @@ export const migrations: readonly (readonly string[])[] = [
     'ALTER TABLE backups_new RENAME TO backups',
     'CREATE INDEX backups_account ON backups (account_id, id)',
   ],
+  // 6: invite and password reset links (2026-12-09). `account_id` is a
+  // reset's account, or the account an invite made.
+  [
+    `CREATE TABLE account_links (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       token_hash TEXT NOT NULL UNIQUE,
+       kind TEXT NOT NULL,
+       account_id INTEGER,
+       label TEXT NOT NULL,
+       created_at INTEGER NOT NULL,
+       expires_at INTEGER NOT NULL,
+       used_at INTEGER
+     )`,
+  ],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */

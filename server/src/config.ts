@@ -7,6 +7,8 @@ export interface Config {
   readonly setupSecret: string | undefined;
   /** Vercel Cron sends it as `Authorization: Bearer <secret>`. */
   readonly cronSecret: string | undefined;
+  /** Most accounts allowed, the owner's included; unset: 20. */
+  readonly maxAccounts: number | undefined;
   /** Web Push (VAPID) keys; set only when all three variables are. */
   readonly vapid: VapidConfig | undefined;
 }
@@ -29,6 +31,7 @@ export function configFromEnv(
   const publicKey = value('VAPID_PUBLIC_KEY');
   const privateKey = value('VAPID_PRIVATE_KEY');
   const subject = value('VAPID_SUBJECT');
+  const maxAccounts = value('MAX_ACCOUNTS');
   return {
     vapid:
       publicKey && privateKey && subject
@@ -38,5 +41,7 @@ export function configFromEnv(
     databaseAuthToken: value('DATABASE_AUTH_TOKEN'),
     setupSecret: value('SETUP_SECRET'),
     cronSecret: value('CRON_SECRET'),
+    maxAccounts:
+      maxAccounts && /^[1-9]\d{0,5}$/.test(maxAccounts) ? Number(maxAccounts) : undefined,
   };
 }

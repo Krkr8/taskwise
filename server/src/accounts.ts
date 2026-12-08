@@ -35,6 +35,7 @@ const accountTables = [
   'push_subscriptions',
   'push_items',
   'backups',
+  'account_links',
 ] as const;
 
 function fromRow(row: Row): AccountRow {
@@ -75,6 +76,33 @@ export class AccountStore {
     });
     const row = result.rows[0];
     return row ? fromRow(row) : undefined;
+  }
+
+  /** How many accounts there are, without the removed ones. */
+  async countActive(): Promise<number> {
+    const result = await this.db.execute(
+      'SELECT COUNT(*) AS n FROM accounts WHERE removed_at IS NULL',
+    );
+    return Number(result.rows[0]!['n']);
+  }
+
+  /** Everyone, the owner first: what the owner's People page shows. */
+  async overview(): Promise<
+    (AccountRow & { devices: number; lastSeenAt: number | null })[]
+  > {
+    const result = await this.db.execute(
+      `SELECT ${columns},
+         (SELECT COUNT(*) FROM devices d
+          WHERE d.account_id = accounts.id AND d.revoked_at IS NULL) AS devices,
+         (SELECT MAX(d.last_seen_at) FROM devices d
+          WHERE d.account_id = accounts.id) AS last_seen_at
+       FROM accounts ORDER BY id`,
+    );
+    return result.rows.map((row) => ({
+      ...fromRow(row),
+      devices: Number(row['devices']),
+      lastSeenAt: row['last_seen_at'] === null ? null : Number(row['last_seen_at']),
+    }));
   }
 
   /** Creates the owner's account; false if it exists already. */
@@ -127,6 +155,10 @@ export class AccountStore {
         { sql: 'DELETE FROM push_subscriptions WHERE account_id = ?', args: [id] },
         {
           sql: 'DELETE FROM push_items WHERE account_id = ? AND sent_at IS NULL',
+          args: [id],
+        },
+        {
+          sql: "DELETE FROM account_links WHERE kind = 'reset' AND account_id = ?",
           args: [id],
         },
       ],
