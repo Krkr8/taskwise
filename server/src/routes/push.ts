@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 
 import {
   readJson,
@@ -7,7 +7,7 @@ import {
   type AppEnv,
   type PushDeps,
 } from '../context.js';
-import { DeviceStore } from '../devices.js';
+import { DeviceStore, type DeviceRow } from '../devices.js';
 import { ApiError, badRequest } from '../errors.js';
 import { log } from '../log.js';
 import { queueDueItems } from '../push/schedule.js';
@@ -22,7 +22,33 @@ import { maxIdLength } from '../sync/records.js';
 /** Items per web device (60 days of reminders, capped). */
 export const maxPushPlanItems = 500;
 const maxEndpointLength = 2048;
-const maxTextLength = 1000;
+export const maxTextLength = 1000;
+
+/** Web Push, or a 404 `push_not_configured`. */
+export function requirePush(deps: AppDeps): PushDeps {
+  if (!deps.push) {
+    throw new ApiError(
+      404,
+      'push_not_configured',
+      'This server is not set up for reminders (Web Push) yet.',
+    );
+  }
+  return deps.push;
+}
+
+/** An active web device of the caller's account, or a 404. */
+export async function findWebDevice(
+  c: Context<AppEnv>,
+  deps: AppDeps,
+  deviceId: string,
+): Promise<DeviceRow> {
+  const { accountId } = c.get('device');
+  const target = await new DeviceStore(c.get('db'), deps.now, accountId).find(deviceId);
+  if (!target || target.type !== 'web' || target.revokedAt !== null) {
+    throw new ApiError(404, 'not_found', 'No such web device.');
+  }
+  return target;
+}
 
 /**
  * GET /push/key, PUT and DELETE /push/subscription, PUT /push/plan/:deviceId.
@@ -30,16 +56,7 @@ const maxTextLength = 1000;
  * 404 `push_not_configured`.
  */
 export function pushRoutes(deps: AppDeps) {
-  const push = (): PushDeps => {
-    if (!deps.push) {
-      throw new ApiError(
-        404,
-        'push_not_configured',
-        'This server is not set up for reminders (Web Push) yet.',
-      );
-    }
-    return deps.push;
-  };
+  const push = () => requirePush(deps);
 
   return new Hono<AppEnv>()
     .get('/push/key', (c) => c.json({ publicKey: push().publicKey }))
@@ -68,11 +85,7 @@ export function pushRoutes(deps: AppDeps) {
       const items = parsePlan(await readJson(c));
       const deviceId = c.req.param('deviceId');
       const db = c.get('db');
-      const { accountId } = c.get('device');
-      const target = await new DeviceStore(db, deps.now, accountId).find(deviceId);
-      if (!target || target.type !== 'web' || target.revokedAt !== null) {
-        throw new ApiError(404, 'not_found', 'No such web device.');
-      }
+      const target = await findWebDevice(c, deps, deviceId);
       await replacePlan(db, target, items);
       const queued = await queueDueItems(db, scheduler, deps.now(), target);
       log('info', 'push_plan', {
@@ -111,13 +124,7 @@ function parsePlan(body: unknown): PushPlanItem[] {
   const keys = new Set<string>();
   return items.map((value: unknown, i) => {
     const where = (message: string) => badRequest(`items[${i}]: ${message}`);
-    const field = (name: string, max: number, min = 1) => {
-      try {
-        return stringField(value, name, { min, max, trim: false });
-      } catch (error) {
-        throw error instanceof ApiError ? where(error.message) : error;
-      }
-    };
+    const field = itemField(value, i);
     const key = field('key', 200);
     const taskId = field('taskId', maxIdLength);
     const title = field('title', maxTextLength, 0);
@@ -130,4 +137,15 @@ function parsePlan(body: unknown): PushPlanItem[] {
     keys.add(key);
     return { key, fireAt, taskId, title, body: text };
   });
+}
+
+/** Reads string fields of `items[i]`; a bad one is a 400 that names it. */
+export function itemField(value: unknown, i: number) {
+  return (name: string, max: number, min = 1): string => {
+    try {
+      return stringField(value, name, { min, max, trim: false });
+    } catch (error) {
+      throw error instanceof ApiError ? badRequest(`items[${i}]: ${error.message}`) : error;
+    }
+  };
 }

@@ -19,6 +19,7 @@ export type ErrorCode =
   | 'setup_disabled'
   | 'not_configured'
   | 'push_not_configured'
+  | 'push_failed'
   | 'internal';
 
 /** An error that becomes a JSON response `{error: {code, message}}`. */

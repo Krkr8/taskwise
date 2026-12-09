@@ -12,7 +12,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 - Base path: `/api/v1` (`AppInfo.apiBasePath` in shared). Example: `https://<app>.vercel.app/api/v1/health`.
 - JSON in, JSON out. Send `Content-Type: application/json` with bodies. Request bodies are limited to 1 MiB.
 - Times are UTC ISO 8601 strings ending in `Z`, e.g. `2026-10-31T12:00:00.000Z`.
-- **Auth:** every endpoint except `/health`, `/cron/daily`, and `/auth/setup`, `/auth/login`, `/auth/link`, `/auth/invite`, `/auth/reset` and `/auth/owner-reset` needs a device token:
+- **Auth:** every endpoint except `/health`, `/cron/daily`, and `/auth/setup`, `/auth/login`, `/auth/link`, `/auth/invite`, `/auth/reset`, `/auth/owner-reset` and `/place/…` needs a device token:
   `Authorization: Bearer tw_…`
 - **Errors** always look like this, with one of the codes below:
   ```json
@@ -41,6 +41,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 500 | `internal` | Anything else (details only in the server log) |
 | 503 | `not_configured` | `/cron/daily` when `CRON_SECRET` is not set |
 | 503 | `setup_disabled` | `/auth/setup` and `/auth/owner-reset` when `SETUP_SECRET` is not set |
+| 503 | `push_failed` | `/place/…` when no reminder could be sent |
 
 ## Health
 
@@ -261,6 +262,22 @@ The push's JSON payload, which the web app's service worker shows:
 ```json
 { "title": "Pay rent", "body": "Today at 09:00", "taskId": "0199…", "key": "1234" }
 ```
+
+## Location reminders on the iPhone (place links)
+
+Since v1.7.0. A web page can't watch the location. Instead, an Apple Shortcut on the iPhone calls a private link when the person arrives at a saved place or leaves it, and the server pushes that place's reminders to the web app. The server never learns where the place is. Without Web Push every endpoint answers `404 push_not_configured`, and a server older than v1.7.0 answers `404 not_found`.
+
+- `PUT /push/places/{deviceId}` replaces the reminders at places of a web device and answers `204`. The device must be an active device of type `web`, otherwise `404 not_found`. Any signed-in device of the account may upload it.
+  ```json
+  { "items": [ { "placeId": "0199…", "trigger": "arrive", "taskId": "0199…", "title": "Water the plants", "body": "You're at Home" } ] }
+  ```
+  `trigger` is `arrive` or `leave`. At most 200 items; `title` and `body` are at most 1000 characters. A task listed twice for the same place and trigger counts once.
+- `GET /push/place-links` lists the calling device's links: `{"links": [{"placeId": "0199…", "trigger": "arrive", "calledAt": "2026-12-09T12:00:00.000Z"}]}`. `calledAt` is the last call, or `null`.
+- `POST /push/place-links` with `{"placeId": "0199…", "trigger": "arrive"}` makes the calling web device's link and answers `201 {"token": "tw_…"}`. The token is shown once (the server keeps a hash) and replaces the link's old one. At most 100 links per device.
+- `DELETE /push/place-links` with the same body removes the link and answers `204`.
+- `GET` or `POST /place/{token}` is what the Shortcut calls. **No device token.** It answers `200` with the text `OK`, `404` when the link was replaced or removed, or `503 push_failed` when nothing could be sent. `HEAD` does nothing.
+
+A call sends the reminders uploaded for that place and trigger, at most 10, and at most once every 30 minutes per link (a Shortcut can fire several times at the edge of a place). A call with nothing to send doesn't start the 30 minutes. A paused account gets nothing. Signing a device out removes its links. Whoever has a link can make those reminders appear on that device, and nothing else.
 
 ## Daily job: `GET /cron/daily`
 

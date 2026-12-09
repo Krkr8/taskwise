@@ -13,6 +13,7 @@ import { deviceRoutes } from './routes/devices.js';
 import { healthRoutes } from './routes/health.js';
 import { linkRoutes } from './routes/links.js';
 import { passwordRoutes, peopleRoutes } from './routes/people.js';
+import { placeCallRoutes, placeRoutes } from './routes/places.js';
 import { pushRoutes } from './routes/push.js';
 import { syncRoutes } from './routes/sync.js';
 import { apiBasePath } from './version.js';
@@ -51,11 +52,13 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     .route('/', authRoutes(deps))
     .route('/', linkRoutes(deps))
     .route('/', cronRoutes(deps))
+    .route('/', placeCallRoutes(deps))
     .use(requireDevice(deps))
     .route('/', deviceRoutes(deps))
     .route('/', passwordRoutes(deps))
     .route('/', peopleRoutes(deps))
     .route('/', pushRoutes(deps))
+    .route('/', placeRoutes(deps))
     .route('/', syncRoutes(deps));
 
   // The web app runs on another origin. Auth is a bearer token in the
@@ -85,7 +88,8 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
       }
       log('error', 'unhandled', {
         method: c.req.method,
-        path: c.req.path,
+        // A place link's address is a secret.
+        path: c.req.path.replace(/\/place\/.*/, '/place/…'),
         message: error.message,
       });
       return c.json(

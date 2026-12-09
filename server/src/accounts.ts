@@ -41,6 +41,8 @@ const accountTables = [
   'push_items',
   'backups',
   'account_links',
+  'place_links',
+  'place_items',
 ] as const;
 
 function fromRow(row: Row): AccountRow {

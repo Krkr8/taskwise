@@ -285,7 +285,7 @@ export class DeviceStore {
   /**
    * Revokes the device's token. Returns false if the id is unknown. If it
    * was the main device, the most recently seen other device takes over.
-   * Its push subscriptions and unsent push items go with it.
+   * Its push subscriptions, unsent push items and place links go with it.
    */
   async revoke(id: string): Promise<boolean> {
     const now = this.now();
@@ -314,6 +314,14 @@ export class DeviceStore {
         {
           sql: `DELETE FROM push_items
                 WHERE account_id = ? AND device_id = ? AND sent_at IS NULL`,
+          args: [this.accountId, id],
+        },
+        {
+          sql: 'DELETE FROM place_links WHERE account_id = ? AND device_id = ?',
+          args: [this.accountId, id],
+        },
+        {
+          sql: 'DELETE FROM place_items WHERE account_id = ? AND device_id = ?',
           args: [this.accountId, id],
         },
       ],

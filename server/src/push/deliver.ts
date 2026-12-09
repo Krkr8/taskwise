@@ -7,6 +7,8 @@ import {
   deleteGoneSubscription,
   releaseItem,
   subscriptionsOf,
+  type ClaimedPushItem,
+  type DeviceRef,
   type PushSubscriptionRow,
 } from './store.js';
 
@@ -25,6 +27,40 @@ const maxPayloadBody = 400;
 function shorten(text: string, max: number): string {
   const chars = Array.from(text);
   return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}…`;
+}
+
+/**
+ * Pushes one notification to every subscription of [device], and forgets
+ * those the push service dropped.
+ */
+export async function sendToDevice(
+  db: Client,
+  sender: PushSender,
+  device: DeviceRef,
+  item: ClaimedPushItem & { readonly key: string },
+): Promise<{ ok: number; gone: number; failed: number }> {
+  const subs = await subscriptionsOf(db, device);
+  const payload = JSON.stringify({
+    title: shorten(item.title, maxPayloadTitle),
+    body: shorten(item.body, maxPayloadBody),
+    taskId: item.taskId,
+    key: item.key,
+  });
+  const results = await Promise.allSettled(
+    subs.map((sub) => sender.send(sub, payload)),
+  );
+  const count = { ok: 0, gone: 0, failed: 0 };
+  for (const [i, result] of results.entries()) {
+    if (result.status === 'rejected') {
+      count.failed++;
+    } else if (result.value === 'gone') {
+      count.gone++;
+      await deleteGoneSubscription(db, subs[i]!.endpoint);
+    } else {
+      count.ok++;
+    }
+  }
+  return count;
 }
 
 /**
@@ -56,35 +92,15 @@ export async function deliverPushItem(
     return 'stale';
   }
 
-  const subs = await subscriptionsOf(db, {
-    accountId: msg.accountId,
-    id: msg.deviceId,
-  });
-  if (subs.length === 0) {
+  const { ok, gone, failed } = await sendToDevice(
+    db,
+    sender,
+    { accountId: msg.accountId, id: msg.deviceId },
+    { ...item, key: msg.key },
+  );
+  if (ok + gone + failed === 0) {
     log('info', 'push_no_subscription', { device: msg.deviceId });
     return 'skipped';
-  }
-  const payload = JSON.stringify({
-    title: shorten(item.title, maxPayloadTitle),
-    body: shorten(item.body, maxPayloadBody),
-    taskId: item.taskId,
-    key: msg.key,
-  });
-  const results = await Promise.allSettled(
-    subs.map((sub) => sender.send(sub, payload)),
-  );
-  let ok = 0;
-  let gone = 0;
-  let failed = 0;
-  for (const [i, result] of results.entries()) {
-    if (result.status === 'rejected') {
-      failed++;
-    } else if (result.value === 'gone') {
-      gone++;
-      await deleteGoneSubscription(db, subs[i]!.endpoint);
-    } else {
-      ok++;
-    }
   }
   if (ok === 0 && failed > 0) {
     await releaseItem(db, msg, now);

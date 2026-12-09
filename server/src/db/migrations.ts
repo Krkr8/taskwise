@@ -219,6 +219,33 @@ export const migrations: readonly (readonly string[])[] = [
        used_at INTEGER
      )`,
   ],
+  // 7: location reminders on the iPhone's web app (2026-12-09): the links an
+  // Apple Shortcut calls when the person arrives or leaves, and the texts of
+  // the reminders to send then. `called_at` is the last call, `fired_at` the
+  // last one that sent something.
+  [
+    `CREATE TABLE place_links (
+       token_hash TEXT PRIMARY KEY,
+       account_id INTEGER NOT NULL,
+       device_id TEXT NOT NULL,
+       place_id TEXT NOT NULL,
+       "trigger" TEXT NOT NULL,
+       created_at INTEGER NOT NULL,
+       called_at INTEGER,
+       fired_at INTEGER,
+       UNIQUE (account_id, device_id, place_id, "trigger")
+     )`,
+    `CREATE TABLE place_items (
+       account_id INTEGER NOT NULL,
+       device_id TEXT NOT NULL,
+       place_id TEXT NOT NULL,
+       "trigger" TEXT NOT NULL,
+       task_id TEXT NOT NULL,
+       title TEXT NOT NULL,
+       body TEXT NOT NULL,
+       PRIMARY KEY (account_id, device_id, place_id, "trigger", task_id)
+     )`,
+  ],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */
