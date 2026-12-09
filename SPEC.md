@@ -231,6 +231,14 @@ Two types, a task can mix both:
 - A continuing series (day, time, daily/weekly/monthly) with its reminder on becomes an in-memory task + reminder with id `list:<itemId>` for the existing planners (this device and web push); it has no Done button, opens the item, and never shows in the task list. An item counts only while its list is live.
 - Screens are built once in `app/lib/ui/shared/lists/`; each design gives a `ListsSkin` (Brutal: ticket stubs, by Opus 5.5; Lapis: planner sheets with an index edge, by Codex; Slate: stacked folios, by Antigravity; Classic: by Antigravity).
 
+### 3.15 Lessons (M20)
+- Plan: `docs/superpowers/plans/2026-12-09-m20-lessons.md` (design in the Lists spec). Maintainer's choice on approval (2026-12-09): the defaults are editable ("Make the default changeable"): a synced Lesson defaults page sets the grading system new semesters start with, each system's pass mark and grades, and the absence limit and class reminder new subjects start with; what already exists keeps its own copy.
+- Lessons are a card on the Lists tab, not a list type (1.9.0 would show an unknown type as a plain list). Semesters (dates, colour, total credits, grading), subjects (credits, weekly class times with a room, absence limit, class reminder), class marks (attended, absent, cancelled), lectures (status Attended → Studied → Revised, links, notes) and grade items (kind, score, full mark; an exam when it has a date, with its own reminder).
+- Grading: Custom (marks only), Bologna (A 90 … E 50 pass, FX and F fail) or Semester (credit-weighted average; Excellent 90, Very good 80, Good 70, Fair 60, Pass 50, Fail). Pass mark and grades editable per semester. "What do I need?" over the ungraded items. Absences count every class of the semester minus the cancelled ones; the bar warns at 80% of the limit and at the limit.
+- Sync: five record types `semester`, `subject`, `classMark`, `lecture`, `gradeItem` (no server migration); sealed by encryption, in the backup file. Classes are computed; only marks are stored (derived ids).
+- Classes and exams use `list:class:…` and `list:exam:…` ids for reminders (this device and web push; a cancelled class doesn't ring), the calendar (with a filter: everything, tasks only, one semester) and the opt-in Today strip (Settings → Tasks → "Show lessons in Tasks", off by default). They never become tasks.
+- Also: delete a season of a series or an anime (rating, notes and rated episodes; progress stays).
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -379,6 +387,10 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - Asked for on 2026-12-09: lists for what friends watch (series, anime, films), what to watch later, and their own check lists, with ratings, progress and reminders for continuing series. Details in 3.14.
 - **Done when:** tests pass (shared, server, app in every design, the live test with lists), the design tour shows the Lists screens in every design, a continuing-series reminder fires on Linux, Android and the web, and 1.9.0 is built as a draft release.
 
+### M20 — Lessons
+- Asked for on 2026-12-09 with M19: semesters, subjects, attendance, lectures, grades and exams for the maintainer's friends who study. Details in 3.15.
+- **Done when:** tests pass (shared, server, app in every design, the live test with a semester), the design tour shows the Lessons screens in every design, class and exam reminders fire on Linux, Android and the web (and a cancelled class doesn't), and 1.10.0 is built as a draft release.
+
 ---
 
 ## 6. Maintainer's preferences (summary)
@@ -395,7 +407,13 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-09, M19)
+### Where we left off (2026-12-09, M20)
+- **Status for a new chat:** **M20 (Lessons, 1.10.0) is built and tagged as a draft release; the maintainer publishes it (after or together with 1.9.0).** Lessons on the Lists tab: semesters, subjects with weekly classes and attendance (Attended, Absent, Cancelled), lectures, grades (Custom, Bologna, Semester) with "What do I need?", exams, class and exam reminders, editable synced Lesson defaults; classes and exams in the calendar with a filter, and an opt-in Today strip (Settings → Tasks). Also: delete a season. Brutal's Lessons bar by Opus 5.5; Classic, Lapis and Slate's by Opus 5.5 too (Antigravity's quota ran out mid-task; Slate's unfinished bar was taken over). The production server takes the five new record types (no migration; backup taken first).
+- **Checked:** 267 server tests, 202 shared, 787 app tests (+4 skipped); the live test with a semester (two devices, delete and Undo); an independent whole-branch review by a fresh Opus 5.5 (one important finding fixed: a device updated from an older app now pulls everything again, so it gets the lessons and lists it skipped; a clock-skew Undo fix too). A class reminder fired as a real GNOME notification on time and opened the subject, and a cancelled class at the same time didn't ring. On the Android emulator, with the app closed, a background sync set an exam reminder; it rang on time ("Final: …", "Exam: Today, 9:22 PM") and opened the subject. Performance with 2,000 tasks and 16 subjects: no slow frames (`docs/performance.md`). Screenshots of the Lessons screens in all four designs in `design/`.
+- **Not checked by me:** web push for a class or exam in a browser (same path as series, which was checked for 1.9.0) — the maintainer checks it on the iPhone.
+- **Next:** M21 (Photos on Cloudflare R2), when the maintainer wants it.
+
+### Earlier (2026-12-09, M19)
 - **Status for a new chat:** **M19 (Lists, 1.9.0) is built and tagged as a draft release; the maintainer publishes it.** A Lists tab (on by default, hideable in Settings → Tasks) with series, anime, films, watch later and custom lists, seasons and episodes with half-star ratings, continuing-series reminders, stats, search, in all four designs (Brutal by Opus 5.5, Lapis by Codex and finished by Claude after Codex's usage limit, Slate and Classic by Antigravity). The production server takes the four new record types (no migration; backup taken first). Also fixed: the phones' background sync stopped before setting reminders from other devices (date names weren't loaded without the app on screen).
 - **Checked:** 264 server tests, 182 shared, 710 app tests (+4 skipped), the live test with lists, an independent review of the lists sync and reminders by an OpenAI model (two findings fixed). A continuing series' reminder fired on Linux (real GNOME notification, "Open" only, opens the show), on the Android emulator with the app closed after a background sync (tapping it opens the show), and as web push in Chrome; the web app showed the lists. The installed 1.5.0 Linux app still syncs with the new server. Performance with 300 items in a list: 0 slow frames (`docs/performance.md`).
 - **The three deferred small things are fixed too** (the draft was rebuilt): after a server is swapped for an older one, the same sync still sends the tasks (it fell back only on the next sync); a delete's time is placed after every earlier change to what it removes, so Undo never brings back something deleted in the same millisecond; a series reminder says "Comes out: Today, 8:00 PM" instead of "Due: …" (seen in a real GNOME notification). 714 app tests.
@@ -473,6 +491,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M17 Location reminders on the iPhone | ✅ Released in v1.8.0, iPhone test pending | 2026-12-09 | Place links that an Apple Shortcut calls, the reminders' texts uploaded by the apps, and a guide in the app (EN + AR). |
 | M18 Optional encryption | ✅ Released (v1.8.0, fixes in v1.8.1) | 2026-12-09 | End-to-end encryption a person turns on for their own account (Argon2id key + recovery code, AES-256-GCM records, sealed web reminders), migration 8, unlock/turn-on/change/turn-off/start-over screens in EN + AR; remembered sorting and collapsed sections, calendar drag, no gap under the phone banner. Tested in four browsers, Linux, Android emulator and the Windows VM. |
 | M19 Lists | ✅ Built (v1.9.0 draft) | 2026-12-09 | A Lists tab in every design: series, anime, films, watch later and custom lists, seasons and episodes with half-star ratings, continuing-series reminders (Linux, Android, web push), stats and search; four new sync record types, sealed by encryption, in backups. Fixed the phones' background sync stopping before setting reminders. |
+| M20 Lessons | ✅ Built (v1.10.0 draft) | 2026-12-09 | Lessons on the Lists tab: semesters, subjects, classes with attendance, lectures, grades (Custom, Bologna, Semester) with "What do I need?", exams; class and exam reminders (Linux, Android, web push; a cancelled class doesn't ring); editable synced defaults; classes and exams in the calendar with a filter; an opt-in Today strip; delete a season. Five new sync record types, sealed by encryption, in backups. An updated device now pulls what its older app skipped. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

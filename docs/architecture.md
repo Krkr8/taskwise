@@ -68,6 +68,19 @@ The Lists tab: series, anime, films, watch later and checklists. Design: `docs/s
 - **Screens** are shared (`ui/shared/lists/`); each design gives them its look with a `ListsSkin` (`ui/designs/<name>/lists/`), set in its shell. A design without one gets `DefaultListsSkin`.
 - **The tab** is `ShellTab.lists`; `visibleShellTabsProvider` leaves it out when Settings → Tasks → "Show the Lists tab" is off (device-only), and the open tab goes back to Tasks.
 
+## Lessons (1.10.0)
+
+Semesters, subjects, classes, lectures and grades, behind the Lessons card on the Lists tab. Design: `docs/superpowers/specs/2026-12-09-lists-design.md`; plan: `docs/superpowers/plans/2026-12-09-m20-lessons.md`.
+
+- **Records:** five sync types, `semester`, `subject` (with its weekly `classTimes` and absence limit), `classMark` (attended, absent or cancelled for one class), `lecture` and `gradeItem` (an exam when it has a date). Models in `shared/lib/src/models/lessons.dart`; the maths (classes, absences, grades, averages, "What do I need?") in `shared/lib/src/logic/lessons.dart`. Lessons are **not** a list type: 1.9.0 would show an unknown type as a custom list.
+- **Classes are computed, never stored:** `classOccurrences` walks a subject's class times between the semester's dates. Only a mark is stored, with a derived id (`LessonRepository.markId`), so two devices marking the same class write one record. A class time keeps its id when its day or time changes; marks that no longer match a class show under "Other marks" and don't count.
+- **Tables** (schema 7) store each record's JSON in a `data` column plus the parent id, like the lists (`JsonRecords` in `data/repositories/json_records.dart`). Deleting a semester or a subject deletes what's in it; Undo brings back only what that delete removed (`deleteTime`).
+- **Defaults** (`lesson_defaults`, a synced setting with JSON): the grading new semesters start with, each system's pass mark and grades, and the absence limit and class reminder of new subjects. Semesters and subjects copy them when made.
+- **`list:` ids.** Classes and exams reach the reminder planners, the calendar and the Today strip as in-memory tasks, like continuing series: `list:class:<subjectId>:<slotId>` (a weekly rule up to the semester's end) and `list:exam:<gradeItemId>`. `parseListTarget` (`shared/lib/src/logic/lists.dart`) tells the three kinds apart, and `openListItemRequest` opens the item or the subject. The planners take a `skip(taskId, date)` so a cancelled class doesn't ring. They are always projected: no Done button, no dragging; `CalendarItem.isLesson` keeps them from looking like repeats (`dimmed`).
+- **Calendar filter:** `calendarFilter` (device-only: `all`, `tasks` or `semester:<id>`), read by `calendarFilterProvider`; `calendarItemsProvider` merges `lessonCalendarItems` into the tasks. The button is `ui/shared/calendar/calendar_filter_button.dart`, styled by each design.
+- **Today strip:** with `showLessonsInTasks` on (device-only, off by default), `taskListRowsProvider` adds a `TaskListRow.extras` row under Today's header (and a Today section when no task is due today); each design draws it with `TodayExtras` (`ui/shared/tasks/today_extras.dart`) in its Lists look.
+- **Screens** are shared (`ui/shared/lists/lessons/`) and use the design's `ListsSkin`, which since 1.10.0 takes plain card and row data (`ListCardData`, `ItemRowData`) instead of a list or an item, plus a `meter` for the absence and lecture bars.
+
 ## Web reminders (push)
 
 How a reminder reaches a browser that is closed:

@@ -6,6 +6,31 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-09
+
+### Added
+
+- **Lessons**, on the Lists tab: your semesters, subjects and classes. Each semester has its dates, a colour and its total credits ("24 / 30 credits").
+- **Classes:** give a subject its weekly class times and every class of the semester is there. Mark each one **Attended**, **Absent** or **Cancelled** (a holiday); today's classes are at the top of Lessons, so it takes one tap. The subject shows "Absent 3 of 32 · 9%", and its bar warns you at 80% of your absence limit and again at the limit.
+- **Lectures** with a status (Attended → Studied → Revised), links to slides or recordings, and notes, with a progress bar per subject.
+- **Grades:** quizzes, midterms, finals and assignments, each with its own full mark. Each semester grades as **Custom**, **Bologna** (A to F) or **Semester** (a credit-weighted average, Excellent to Fail), and you can change the pass mark and the grades. **What do I need?** tells you how much of what's left you need to pass or to reach a grade. Averages per semester and across all semesters.
+- **Exams and class reminders:** give an exam a date and time and a reminder (at the time, an hour or a day before). Classes can remind you at the start or up to an hour before. A cancelled class doesn't ring, and nothing rings after the semester ends.
+- **Lesson defaults** (the button on the Lessons page): the grading new semesters start with, each system's pass mark and grades, and the absence limit and class reminder new subjects start with. They sync to all your devices; what you already made keeps its own.
+- **The calendar shows your classes and exams**, with a filter: everything, tasks only, or one semester. Tapping one opens its subject.
+- **Show lessons in Tasks** (Settings → Tasks, off by default): today's classes, new episodes and exams at the top of Today. They never become tasks.
+- **Delete a season** of a series or an anime (its rating, notes and rated episodes). Your progress stays.
+
+### Changed
+
+- Lessons sync between your devices, are covered by encryption, and are part of the backup file.
+- **Update all your devices to see Lessons on each of them.** Older versions keep syncing your tasks and lists and simply don't show Lessons.
+- **Update the server too** if you run your own. There's no database change.
+
+### Fixed
+
+- A device you update now also gets what your other devices made while it ran the older version: lessons, and lists for a device that skipped 1.9.0. Its first sync after the update takes a little longer.
+- Undo after deleting a list, an item or a semester now also comes back on your other devices when their clocks run a little ahead.
+
 ## [1.9.0] - 2026-12-09
 
 ### Added
