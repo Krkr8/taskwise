@@ -314,10 +314,10 @@ Future<SecretKeyData> _fromCode(String code, List<int> salt) async {
 
 // --------------------------------------------------------------- primitives
 
-/// How hard guessing an encryption key is made: 64 MiB, 3 passes (about a
-/// third of a second, a few seconds in a browser). Fixed here, never the
-/// server's word.
-const _keyStretch = (memory: 64 * 1024, iterations: 3);
+/// How hard guessing an encryption key is made: OWASP's first choice for
+/// Argon2id. More would freeze a phone's browser for too long (it takes a
+/// second or two in Chrome on a laptop). Fixed here, never the server's word.
+const _keyStretch = (memory: 46 * 1024, iterations: 1);
 
 /// Tests: a quick one instead.
 @visibleForTesting

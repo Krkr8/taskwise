@@ -39,7 +39,7 @@ And what it can't do:
 
 - **In a browser you trust the website.** Whoever runs the website could change it so that it steals keys. If you don't trust them that far, use the Windows, Linux or Android app.
 - **It doesn't lock your device.** Whoever can use your unlocked phone or computer can read your tasks.
-- **Old copies stay readable.** Turning it on deletes the server's own nightly copies of your tasks. Copies that the person who runs the server saved elsewhere before that still hold them.
+- **Old copies stay readable.** Turning it on deletes the server's own nightly copies of your tasks. Copies that the person who runs the server saved elsewhere before that, and the database's own history, still hold them.
 
 ---
 
@@ -68,7 +68,7 @@ For people who read code. The app's side is `app/lib/encryption/vault.dart` and 
 
 - **The data key:** 256 random bits, made on the device that turns encryption on, kept in each unlocked device's keychain (in a browser: its storage). Signing out deletes it.
 - **Sealing:** AES-256-GCM with a random 96-bit nonce. A sealed record shows only `id`, `updatedAt`, `deleted`, `updatedByDevice` and `taskId`. All of those but `updatedByDevice`, plus the record's type and the key id, are authenticated, so the server can't put one record's contents into another or change its date.
-- **The wrapped keys:** the server stores the data key twice, encrypted with the encryption key (Argon2id, 64 MiB, 3 passes, a 16-byte salt) and with the recovery code (24 random characters, 120 bits, HKDF-SHA256). The Argon2id settings are fixed in the app, so a server can't weaken them. Changing the key wraps the same data key again.
+- **The wrapped keys:** the server stores the data key twice, encrypted with the encryption key (Argon2id, 46 MiB, 1 pass, a 16-byte salt) and with the recovery code (24 random characters, 120 bits, HKDF-SHA256). The Argon2id settings are fixed in the app, so a server can't weaken them. Changing the key wraps the same data key again.
 - **The key id** names the data key and isn't secret. Every sync sends it, and the server refuses a different one. That stops old apps and locked devices alike, and they keep their unsent changes.
 - **No silent downgrade:** a device that has seen its account encrypted never sends readable tasks because the server says encryption is off. It stops and asks.
 - **Web reminders:** the apps seal the texts with a key derived from the data key (HKDF), and the browser's service worker opens them. It never holds the data key itself.

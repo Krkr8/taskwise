@@ -46,8 +46,8 @@ describe('the encryption format', () => {
 
   it('the encryption key unwraps the data key', async () => {
     const stretched = await hashRaw(fixture.key, {
-      memoryCost: 64 * 1024,
-      timeCost: 3,
+      memoryCost: 46 * 1024,
+      timeCost: 1,
       parallelism: 1,
       outputLen: 32,
       salt,
