@@ -23,6 +23,8 @@ abstract final class SettingKeys {
   static const startOnLogin = 'start_on_login';
   static const taskTapAction = 'task_tap';
   static const openNewTaskDetails = 'open_new_task_details';
+  static const taskSort = 'task_sort';
+  static const collapsedGroups = 'collapsed_groups';
 
   /// Active snoozes (JSON list of [Snooze]); device-only.
   static const snoozes = 'snoozes';
@@ -101,6 +103,15 @@ class SettingsRepository extends RepositoryBase {
 
   Future<void> setOpenNewTaskDetails(bool value) =>
       _put(SettingKeys.openNewTaskDetails, '$value', synced: false);
+
+  Future<void> setTaskSort(TaskSort value) =>
+      _put(SettingKeys.taskSort, value.name, synced: false);
+
+  Future<void> setCollapsedGroups(Set<TaskGroup> groups) => _put(
+    SettingKeys.collapsedGroups,
+    groups.map((group) => group.name).join(','),
+    synced: false,
+  );
 
   Future<void> setDefaultReminder(DefaultReminder value) =>
       _put(SettingKeys.defaultReminder, value.name, synced: true);
@@ -375,6 +386,14 @@ class SettingsRepository extends RepositoryBase {
           TaskTapAction.values.asNameMap()[values[SettingKeys.taskTapAction]] ??
           TaskTapAction.detailsAndSubtasks,
       openNewTaskDetails: values[SettingKeys.openNewTaskDetails] != 'false',
+      taskSort: TaskSort.fromName(values[SettingKeys.taskSort]),
+      collapsedGroups: switch (values[SettingKeys.collapsedGroups]) {
+        null => AppSettings.defaultCollapsedGroups,
+        final names => {
+          for (final name in names.split(','))
+            ?TaskGroup.values.asNameMap()[name],
+        },
+      },
     );
   }
 

@@ -45,6 +45,11 @@
   },
   "taskDeleted": "Task deleted",
   "undo": "Undo",
+  "taskMoved": "Moved. New date: {date}",
+  "@taskMoved": {
+    "description": "After dragging a task to another day in the calendar",
+    "placeholders": {"date": {"type": "String"}}
+  },
 
   "selectTaskHint": "Select a task to see its details.",
   "taskNotFound": "This task no longer exists.",

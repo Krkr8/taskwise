@@ -1,5 +1,6 @@
 import 'dart:ui' show Locale, PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../platform/app_target.dart';
@@ -59,8 +60,8 @@ enum DefaultReminder {
 /// User settings the app reads at runtime.
 ///
 /// Device-only: theme, design, language, time format, snooze options, all-day
-/// reminder time, the desktop background options and the task tap and
-/// new-task options. Synced (shared across
+/// reminder time, the desktop background options, the task tap and new-task
+/// options, and the list's sort order and collapsed sections. Synced (shared across
 /// the owner's devices once sync lands in M6): week start and the default
 /// reminder.
 final class AppSettings {
@@ -78,7 +79,11 @@ final class AppSettings {
     this.startOnLogin = false,
     this.taskTapAction = TaskTapAction.detailsAndSubtasks,
     this.openNewTaskDetails = true,
+    this.taskSort = TaskSort.dueDate,
+    this.collapsedGroups = defaultCollapsedGroups,
   });
+
+  static const defaultCollapsedGroups = {TaskGroup.completed};
 
   static const defaultSnoozeMinutes = [5, 15, 60];
 
@@ -119,6 +124,12 @@ final class AppSettings {
   /// right away (device-only, on by default).
   final bool openNewTaskDetails;
 
+  /// How the task list is sorted (device-only).
+  final TaskSort taskSort;
+
+  /// The task list's collapsed sections (device-only).
+  final Set<TaskGroup> collapsedGroups;
+
   AppSettings copyWith({
     ThemePreference? theme,
     AppDesign? design,
@@ -133,6 +144,8 @@ final class AppSettings {
     bool? startOnLogin,
     TaskTapAction? taskTapAction,
     bool? openNewTaskDetails,
+    TaskSort? taskSort,
+    Set<TaskGroup>? collapsedGroups,
   }) => AppSettings(
     theme: theme ?? this.theme,
     design: design ?? this.design,
@@ -148,6 +161,8 @@ final class AppSettings {
     startOnLogin: startOnLogin ?? this.startOnLogin,
     taskTapAction: taskTapAction ?? this.taskTapAction,
     openNewTaskDetails: openNewTaskDetails ?? this.openNewTaskDetails,
+    taskSort: taskSort ?? this.taskSort,
+    collapsedGroups: collapsedGroups ?? this.collapsedGroups,
   );
 
   @override
@@ -165,7 +180,9 @@ final class AppSettings {
       other.keepRunningInBackground == keepRunningInBackground &&
       other.startOnLogin == startOnLogin &&
       other.taskTapAction == taskTapAction &&
-      other.openNewTaskDetails == openNewTaskDetails;
+      other.openNewTaskDetails == openNewTaskDetails &&
+      other.taskSort == taskSort &&
+      setEquals(other.collapsedGroups, collapsedGroups);
 
   @override
   int get hashCode => Object.hash(
@@ -182,6 +199,8 @@ final class AppSettings {
     startOnLogin,
     taskTapAction,
     openNewTaskDetails,
+    taskSort,
+    Object.hashAllUnordered(collapsedGroups),
   );
 }
 

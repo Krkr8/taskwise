@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../../../../state/providers.dart';
+import '../../../shared/calendar/day_drop_target.dart';
 import '../../../shared/tasks/labels.dart';
 import '../../../shared/tasks/subtask_tree.dart';
 import '../../../shared/tasks/task_actions.dart';
@@ -51,21 +52,24 @@ class WeekView extends ConsumerWidget {
       children: [
         for (final (i, day) in days.indexed)
           Expanded(
-            child: _DayColumn(
+            child: DayDropTarget(
               day: day,
-              items: items[day] ?? const <CalendarItem>[],
-              isToday: day == today,
-              gridColor: grid,
-              // Every column draws its start edge; the last also its end.
-              border: BorderDirectional(
-                start: BorderSide(color: grid),
-                end: i == 6 ? BorderSide(color: grid) : BorderSide.none,
+              child: _DayColumn(
+                day: day,
+                items: items[day] ?? const <CalendarItem>[],
+                isToday: day == today,
+                gridColor: grid,
+                // Every column draws its start edge; the last also its end.
+                border: BorderDirectional(
+                  start: BorderSide(color: grid),
+                  end: i == 6 ? BorderSide(color: grid) : BorderSide.none,
+                ),
+                addLabel: l10n.addTaskOn(l10n.relativeDate(day, today)),
+                subtaskCounts: subtaskCounts,
+                expandedIds: expandedIds,
+                onOpenItem: onOpenItem,
+                onAdd: () => onAdd(day),
               ),
-              addLabel: l10n.addTaskOn(l10n.relativeDate(day, today)),
-              subtaskCounts: subtaskCounts,
-              expandedIds: expandedIds,
-              onOpenItem: onOpenItem,
-              onAdd: () => onAdd(day),
             ),
           ),
       ],
@@ -185,16 +189,16 @@ class _DayColumn extends ConsumerWidget {
   Widget _unfoldable(BuildContext context, WidgetRef ref, CalendarItem item) {
     final id = item.task.id;
     final hasSubtasks = !item.projected && (subtaskCounts[id] ?? 0) > 0;
-    final chip = CalendarChip(
+    void onTap() => handleTaskTap(
+      ref,
+      taskId: id,
+      hasSubtasks: hasSubtasks,
+      openDetails: () => onOpenItem(item),
+    );
+    final chip = DraggableTask(
       item: item,
-      stacked: true,
-      dense: true,
-      onTap: () => handleTaskTap(
-        ref,
-        taskId: id,
-        hasSubtasks: hasSubtasks,
-        openDetails: () => onOpenItem(item),
-      ),
+      onTap: onTap,
+      child: CalendarChip(item: item, stacked: true, dense: true, onTap: onTap),
     );
     if (!hasSubtasks || !expandedIds.contains(id)) return chip;
     return Column(

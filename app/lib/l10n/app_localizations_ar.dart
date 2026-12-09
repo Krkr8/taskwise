@@ -125,6 +125,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get undo => 'تراجع';
 
   @override
+  String taskMoved(String date) {
+    return 'تم النقل. التاريخ الجديد: $date';
+  }
+
+  @override
   String get selectTaskHint => 'اختر مهمة لعرض تفاصيلها.';
 
   @override

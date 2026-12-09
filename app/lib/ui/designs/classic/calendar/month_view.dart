@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../../../../state/providers.dart';
+import '../../../shared/calendar/day_drop_target.dart';
 import '../../../shared/tasks/labels.dart';
 import '../../../shared/theme/tokens.dart';
 import 'calendar_widgets.dart';
@@ -141,84 +142,93 @@ class _DayCell extends ConsumerWidget {
       ),
     );
 
-    return Semantics(
-      button: true,
-      label: '${l10n.relativeDate(day, today)}, ${items.length}',
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            color: selected
-                ? scheme.primaryContainer.withValues(alpha: 0.5)
-                : null,
-            border: BorderDirectional(
-              start: BorderSide(color: gridColor),
-              bottom: BorderSide(color: gridColor),
+    return DayDropTarget(
+      day: day,
+      child: Semantics(
+        button: true,
+        label: '${l10n.relativeDate(day, today)}, ${items.length}',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              color: selected
+                  ? scheme.primaryContainer.withValues(alpha: 0.5)
+                  : null,
+              border: BorderDirectional(
+                start: BorderSide(color: gridColor),
+                bottom: BorderSide(color: gridColor),
+              ),
             ),
-          ),
-          padding: const EdgeInsets.all(2),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Narrow cells (phones) show dots; wider ones show chips.
-              final useDots = constraints.maxWidth < 72;
-              const chipHeight = 18.0;
-              final room = constraints.maxHeight - 28;
-              final fit = math.max(0, (room / (chipHeight + 2)).floor());
-              final shown = items.length > fit
-                  ? math.max(0, fit - 1)
-                  : items.length;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(alignment: Alignment.topCenter, child: number),
-                  const SizedBox(height: 2),
-                  if (useDots)
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 2,
-                      runSpacing: 2,
-                      children: [
-                        for (final item in items.take(6))
-                          Opacity(
-                            opacity: item.projected || item.task.done ? 0.5 : 1,
-                            child: Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: itemColor(ref, item, scheme),
-                                shape: BoxShape.circle,
+            padding: const EdgeInsets.all(2),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Narrow cells (phones) show dots; wider ones show chips.
+                final useDots = constraints.maxWidth < 72;
+                const chipHeight = 18.0;
+                final room = constraints.maxHeight - 28;
+                final fit = math.max(0, (room / (chipHeight + 2)).floor());
+                final shown = items.length > fit
+                    ? math.max(0, fit - 1)
+                    : items.length;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(alignment: Alignment.topCenter, child: number),
+                    const SizedBox(height: 2),
+                    if (useDots)
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 2,
+                        runSpacing: 2,
+                        children: [
+                          for (final item in items.take(6))
+                            Opacity(
+                              opacity: item.projected || item.task.done
+                                  ? 0.5
+                                  : 1,
+                              child: Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: itemColor(ref, item, scheme),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                        ],
+                      )
+                    else ...[
+                      for (final item in items.take(shown))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: SizedBox(
+                            height: chipHeight,
+                            child: DraggableTask(
+                              item: item,
+                              onTap: onTap,
+                              child: CalendarChip(
+                                item: item,
+                                dense: true,
+                                showTime: true,
+                                onTap: onTap,
                               ),
                             ),
                           ),
-                      ],
-                    )
-                  else ...[
-                    for (final item in items.take(shown))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: SizedBox(
-                          height: chipHeight,
-                          child: CalendarChip(
-                            item: item,
-                            dense: true,
-                            showTime: true,
-                            onTap: onTap,
+                        ),
+                      if (shown < items.length)
+                        Text(
+                          l10n.moreTasks(items.length - shown),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                    if (shown < items.length)
-                      Text(
-                        l10n.moreTasks(items.length - shown),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
+                    ],
                   ],
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

@@ -122,6 +122,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get undo => 'Undo';
 
   @override
+  String taskMoved(String date) {
+    return 'Moved. New date: $date';
+  }
+
+  @override
   String get selectTaskHint => 'Select a task to see its details.';
 
   @override

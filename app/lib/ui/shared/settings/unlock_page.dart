@@ -6,6 +6,7 @@ import '../../../sync/sync_api.dart';
 import '../../../sync/sync_controller.dart';
 import '../common/messages.dart';
 import '../common/password_dialog.dart';
+import '../common/top_bar.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'account_form.dart';
@@ -208,19 +209,10 @@ class UnlockBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncControllerProvider);
-    final waiting = isWaitingForKey(sync);
-    return Column(
-      children: [
-        if (waiting) _Bar(sync) else const SizedBox.shrink(),
-        Expanded(
-          // The bar already keeps clear of the status bar.
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: waiting,
-            child: child,
-          ),
-        ),
-      ],
+    return TopBar(
+      color: Theme.of(context).colorScheme.primaryContainer,
+      bar: isWaitingForKey(sync) ? _Bar(sync) : null,
+      child: child,
     );
   }
 }
@@ -235,35 +227,27 @@ class _Bar extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final locked = sync.phase == SyncPhase.locked;
-    return Material(
-      color: scheme.primaryContainer,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.sm,
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.lg,
+        vertical: Spacing.sm,
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.lock_outline, color: scheme.onPrimaryContainer),
+          const SizedBox(width: Spacing.md),
+          Expanded(
+            child: Text(
+              locked ? l10n.syncStatusLocked : l10n.syncStatusEncryptionOff,
+              style: TextStyle(color: scheme.onPrimaryContainer),
+            ),
           ),
-          child: Row(
-            children: [
-              Icon(Icons.lock_outline, color: scheme.onPrimaryContainer),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Text(
-                  locked ? l10n.syncStatusLocked : l10n.syncStatusEncryptionOff,
-                  style: TextStyle(color: scheme.onPrimaryContainer),
-                ),
-              ),
-              const SizedBox(width: Spacing.md),
-              FilledButton(
-                onPressed: () => showUnlockPage(context),
-                child: Text(
-                  locked ? l10n.unlockButton : l10n.encryptionOffShow,
-                ),
-              ),
-            ],
+          const SizedBox(width: Spacing.md),
+          FilledButton(
+            onPressed: () => showUnlockPage(context),
+            child: Text(locked ? l10n.unlockButton : l10n.encryptionOffShow),
           ),
-        ),
+        ],
       ),
     );
   }

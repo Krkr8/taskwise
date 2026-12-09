@@ -77,6 +77,55 @@ Future<void> setTaskDone(
     );
 }
 
+/// Moves a task to another day (dragged there in the calendar), with Undo.
+/// Its time stays, and a repeat counts from the new day, as when the date is
+/// picked in the task's details.
+Future<void> moveTaskToDay(
+  BuildContext context,
+  WidgetRef ref,
+  String taskId,
+  LocalDate day,
+) async {
+  final repo = ref.read(taskRepositoryProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = context.l10n;
+  final today = ref.read(todayProvider);
+  final task = await repo.getTask(taskId);
+  if (task == null || task.deleted) return;
+  await repo.saveTask(
+    task.copyWith(
+      dueDate: () => day,
+      recurrenceRule: () =>
+          RecurrenceRule.tryParse(task.recurrenceRule)
+              ?.withStart(day)
+              .toString() ??
+          task.recurrenceRule,
+    ),
+  );
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        persist: false,
+        duration: undoSnackBarDuration,
+        content: Text(l10n.taskMoved(l10n.relativeDate(day, today))),
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () async {
+            final moved = await repo.getTask(taskId);
+            if (moved == null) return;
+            await repo.saveTask(
+              moved.copyWith(
+                dueDate: () => task.dueDate,
+                recurrenceRule: () => task.recurrenceRule,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+}
+
 /// Skips a task: it's finished as skipped (it leaves the list and shows in
 /// Completed as skipped). A repeating task gets its next copy, like
 /// completing. The snackbar offers Undo.

@@ -290,6 +290,12 @@ abstract class AppLocalizations {
   /// **'Undo'**
   String get undo;
 
+  /// After dragging a task to another day in the calendar
+  ///
+  /// In en, this message translates to:
+  /// **'Moved. New date: {date}'**
+  String taskMoved(String date);
+
   /// No description provided for @selectTaskHint.
   ///
   /// In en, this message translates to:

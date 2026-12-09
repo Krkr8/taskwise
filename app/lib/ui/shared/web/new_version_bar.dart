@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../platform/web_shell.dart';
+import '../common/top_bar.dart';
 import '../tasks/labels.dart';
 
 /// On the web: a banner at the top once the service worker has a new
@@ -21,7 +22,7 @@ class NewVersionBar extends ConsumerStatefulWidget {
 
 class _NewVersionBarState extends ConsumerState<NewVersionBar> {
   StreamSubscription<void>? _sub;
-  bool _showing = false;
+  bool _ready = false;
 
   @override
   void initState() {
@@ -36,28 +37,29 @@ class _NewVersionBarState extends ConsumerState<NewVersionBar> {
   }
 
   void _show() {
-    if (!mounted || _showing) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    _showing = true;
-    final l10n = context.l10n;
-    messenger.showMaterialBanner(
-      MaterialBanner(
-        leading: const Icon(Icons.refresh),
-        content: Text(l10n.newVersionReady),
-        actions: [
-          TextButton(
-            onPressed: () {
-              messenger.hideCurrentMaterialBanner();
-              ref.read(webShellProvider).reload();
-            },
-            child: Text(l10n.newVersionReload),
-          ),
-        ],
-      ),
-    );
+    if (mounted) setState(() => _ready = true);
+  }
+
+  void _reload() {
+    setState(() => _ready = false);
+    ref.read(webShellProvider).reload();
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => TopBar(
+    color: topBannerColor(context),
+    bar: _ready
+        ? MaterialBanner(
+            leading: const Icon(Icons.refresh),
+            content: Text(context.l10n.newVersionReady),
+            actions: [
+              TextButton(
+                onPressed: _reload,
+                child: Text(context.l10n.newVersionReload),
+              ),
+            ],
+          )
+        : null,
+    child: widget.child,
+  );
 }

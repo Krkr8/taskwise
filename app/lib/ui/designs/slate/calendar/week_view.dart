@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../../../../state/providers.dart';
+import '../../../shared/calendar/day_drop_target.dart';
 import '../../../shared/tasks/labels.dart';
 import '../../../shared/tasks/subtask_tree.dart';
 import '../../../shared/tasks/task_actions.dart';
@@ -49,18 +50,21 @@ class WeekView extends ConsumerWidget {
       children: [
         for (final (i, day) in days.indexed)
           Expanded(
-            child: _DayColumn(
+            child: DayDropTarget(
               day: day,
-              items: items[day] ?? const <CalendarItem>[],
-              isToday: day == today,
-              gridColor: grid,
-              border: BorderDirectional(
-                start: BorderSide(color: grid),
-                end: i == 6 ? BorderSide(color: grid) : BorderSide.none,
+              child: _DayColumn(
+                day: day,
+                items: items[day] ?? const <CalendarItem>[],
+                isToday: day == today,
+                gridColor: grid,
+                border: BorderDirectional(
+                  start: BorderSide(color: grid),
+                  end: i == 6 ? BorderSide(color: grid) : BorderSide.none,
+                ),
+                addLabel: l10n.addTaskOn(l10n.relativeDate(day, today)),
+                onOpenItem: onOpenItem,
+                onAdd: () => onAdd(day),
               ),
-              addLabel: l10n.addTaskOn(l10n.relativeDate(day, today)),
-              onOpenItem: onOpenItem,
-              onAdd: () => onAdd(day),
             ),
           ),
       ],
@@ -197,29 +201,23 @@ class _DayColumn extends ConsumerWidget {
   ) {
     final id = item.task.id;
     final hasSubtasks = !item.projected && subtaskCounts.containsKey(id);
-    if (!hasSubtasks) {
-      return CalendarChip(
-        item: item,
-        stacked: true,
-        dense: true,
-        onTap: () => onOpenItem(item),
-      );
-    }
+    void onTap() => handleTaskTap(
+      ref,
+      taskId: id,
+      hasSubtasks: hasSubtasks,
+      openDetails: () => onOpenItem(item),
+    );
+    final chip = DraggableTask(
+      item: item,
+      onTap: onTap,
+      child: CalendarChip(item: item, stacked: true, dense: true, onTap: onTap),
+    );
+    if (!hasSubtasks) return chip;
     final expanded = expandedIds.contains(id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CalendarChip(
-          item: item,
-          stacked: true,
-          dense: true,
-          onTap: () => handleTaskTap(
-            ref,
-            taskId: id,
-            hasSubtasks: true,
-            openDetails: () => onOpenItem(item),
-          ),
-        ),
+        chip,
         if (expanded) ...[
           if (showsDetailsArrow(ref, hasSubtasks: true))
             Padding(

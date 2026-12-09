@@ -183,25 +183,33 @@ final taskFilterProvider = NotifierProvider<TaskFilterNotifier, TaskFilter>(
   TaskFilterNotifier.new,
 );
 
+/// How the list is sorted; remembered on this device.
 class TaskSortNotifier extends Notifier<TaskSort> {
   @override
-  TaskSort build() => TaskSort.dueDate;
+  TaskSort build() => ref.read(appSettingsProvider).taskSort;
 
-  void set(TaskSort sort) => state = sort;
+  Future<void> set(TaskSort sort) {
+    state = sort;
+    return ref.read(settingsRepositoryProvider).setTaskSort(sort);
+  }
 }
 
 final taskSortProvider = NotifierProvider<TaskSortNotifier, TaskSort>(
   TaskSortNotifier.new,
 );
 
-/// Which list sections are collapsed. Completed starts collapsed.
+/// Which list sections are collapsed; remembered on this device. Completed
+/// starts collapsed.
 class CollapsedGroupsNotifier extends Notifier<Set<TaskGroup>> {
   @override
-  Set<TaskGroup> build() => {TaskGroup.completed};
+  Set<TaskGroup> build() => ref.read(appSettingsProvider).collapsedGroups;
 
-  void toggle(TaskGroup group) => state = state.contains(group)
-      ? ({...state}..remove(group))
-      : {...state, group};
+  Future<void> toggle(TaskGroup group) {
+    state = state.contains(group)
+        ? ({...state}..remove(group))
+        : {...state, group};
+    return ref.read(settingsRepositoryProvider).setCollapsedGroups(state);
+  }
 }
 
 final collapsedGroupsProvider =

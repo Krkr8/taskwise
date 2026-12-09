@@ -36,6 +36,7 @@
   "subtaskProgress": "{done}/{total}",
   "taskDeleted": "تم حذف المهمة",
   "undo": "تراجع",
+  "taskMoved": "تم النقل. التاريخ الجديد: {date}",
 
   "selectTaskHint": "اختر مهمة لعرض تفاصيلها.",
   "taskNotFound": "هذه المهمة لم تعد موجودة.",

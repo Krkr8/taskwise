@@ -54,6 +54,7 @@ void appTest(
   Size size = _desktop,
   AppSettings settings = const AppSettings(language: AppLanguage.en),
   ReminderNotifier? notifier,
+  AppDesign design = AppDesign.classic,
   List<Override> overrides = const [],
 }) {
   testWidgets(description, (tester) async {
@@ -97,7 +98,7 @@ void appTest(
           // No network in tests: a fake address search and no map tiles.
           geocoderProvider.overrideWithValue(_FakeGeocoder()),
           mapTilesEnabledProvider.overrideWithValue(false),
-          appDesignProvider.overrideWithValue(AppDesign.classic),
+          appDesignProvider.overrideWithValue(design),
           ...overrides,
         ],
         child: const TaskwiseApp(),
@@ -194,6 +195,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Taskwise 1.2.0 is available'), findsNothing);
     }, overrides: overrides());
+
+    appTest(
+      'on a phone the banner leaves no gap above the app',
+      (tester, repo) async {
+        tester.view.padding = const FakeViewPadding(top: 47);
+        tester.view.viewPadding = const FakeViewPadding(top: 47);
+        await tester.pumpAndSettle();
+        final field = find.byType(TextField).first;
+        final appTop = tester.getTopLeft(field).dy;
+        await check(tester);
+        final banner = tester.getRect(find.byType(MaterialBanner));
+        expect(banner.top, 47);
+        // The status bar is above the banner now: the app starts under it.
+        expect(tester.getTopLeft(field).dy, banner.bottom + appTop - 47);
+      },
+      size: _phone,
+      overrides: overrides(),
+    );
 
     appTest('on the iPhone the dialog explains iloader instead of installing', (
       tester,
