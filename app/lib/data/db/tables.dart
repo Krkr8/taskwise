@@ -174,3 +174,39 @@ class WatchLogs extends Table with SyncColumns {
   TextColumn get itemId => text()();
   TextColumn get data => text()();
 }
+
+// Lessons (1.10.0) keep their record as JSON too, with the parent's id in a
+// column for lookups.
+
+@DataClassName('SemesterRow')
+class Semesters extends Table with SyncColumns {
+  TextColumn get data => text()();
+}
+
+@DataClassName('SubjectRow')
+@TableIndex(name: 'subjects_semester', columns: {#semesterId})
+class Subjects extends Table with SyncColumns {
+  TextColumn get semesterId => text()();
+  TextColumn get data => text()();
+}
+
+@DataClassName('ClassMarkRow')
+@TableIndex(name: 'class_marks_subject', columns: {#subjectId})
+class ClassMarks extends Table with SyncColumns {
+  TextColumn get subjectId => text()();
+  TextColumn get data => text()();
+}
+
+@DataClassName('LectureRow')
+@TableIndex(name: 'lectures_subject', columns: {#subjectId})
+class Lectures extends Table with SyncColumns {
+  TextColumn get subjectId => text()();
+  TextColumn get data => text()();
+}
+
+@DataClassName('GradeItemRow')
+@TableIndex(name: 'grade_items_subject', columns: {#subjectId})
+class GradeItems extends Table with SyncColumns {
+  TextColumn get subjectId => text()();
+  TextColumn get data => text()();
+}

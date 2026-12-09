@@ -152,6 +152,37 @@ Map<String, Object?> _sample(String type) {
       'episodes': 2,
       ...sync,
     },
+    // Lessons too.
+    'semester' => {
+      'id': 'sem1',
+      'name': 'Spring',
+      'start': '2027-02-01',
+      'end': '2027-06-15',
+      'fromNewerApp': true,
+      ...sync,
+    },
+    'subject' => {'id': 'sub1', 'semesterId': 'sem1', 'name': 'Maths', ...sync},
+    'classMark' => {
+      'id': 'm1',
+      'subjectId': 'sub1',
+      'date': '2027-02-01',
+      'slotId': 'mo',
+      'state': 'absent',
+      ...sync,
+    },
+    'lecture' => {
+      'id': 'lec1',
+      'subjectId': 'sub1',
+      'title': 'Limits',
+      ...sync,
+    },
+    'gradeItem' => {
+      'id': 'g1',
+      'subjectId': 'sub1',
+      'name': 'Final',
+      'fullMark': 60.0,
+      ...sync,
+    },
     _ => throw ArgumentError(type),
   };
 }

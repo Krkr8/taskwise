@@ -4,6 +4,7 @@ import 'package:taskwise_shared/taskwise_shared.dart';
 import '../data/db/app_database.dart';
 import '../data/db/tables.dart';
 import '../data/repositories/category_repository.dart';
+import '../data/repositories/lesson_repository.dart';
 import '../data/repositories/list_repository.dart';
 import '../data/repositories/place_repository.dart';
 import '../data/repositories/reminder_repository.dart';
@@ -150,6 +151,32 @@ class RecordCodec {
       db.watchLogs,
       ListRepository.logJson,
       ListRepository.logCompanion,
+    ),
+    // Lessons (1.10.0) too.
+    'semester': _Adapter<$SemestersTable, SemesterRow>(
+      db.semesters,
+      LessonRepository.semesterJson,
+      LessonRepository.semesterCompanion,
+    ),
+    'subject': _Adapter<$SubjectsTable, SubjectRow>(
+      db.subjects,
+      LessonRepository.subjectJson,
+      LessonRepository.subjectCompanion,
+    ),
+    'classMark': _Adapter<$ClassMarksTable, ClassMarkRow>(
+      db.classMarks,
+      LessonRepository.markJson,
+      LessonRepository.markCompanion,
+    ),
+    'lecture': _Adapter<$LecturesTable, LectureRow>(
+      db.lectures,
+      LessonRepository.lectureJson,
+      LessonRepository.lectureCompanion,
+    ),
+    'gradeItem': _Adapter<$GradeItemsTable, GradeItemRow>(
+      db.gradeItems,
+      LessonRepository.gradeItemJson,
+      LessonRepository.gradeItemCompanion,
     ),
     // Settings have no shared model: `{id: key, value, updatedAt, ...}`.
     // Only synced keys are ever pushed, so pulled ones are synced too.

@@ -61,6 +61,11 @@ class Backup {
     'listItem',
     'listPart',
     'watchLog',
+    'semester',
+    'subject',
+    'classMark',
+    'lecture',
+    'gradeItem',
   ];
 
   final AppDatabase db;

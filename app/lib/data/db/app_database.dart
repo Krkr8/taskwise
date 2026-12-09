@@ -32,6 +32,11 @@ part 'app_database.g.dart';
     ListItems,
     ListParts,
     WatchLogs,
+    Semesters,
+    Subjects,
+    ClassMarks,
+    Lectures,
+    GradeItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -40,7 +45,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -75,6 +80,18 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(schema.watchLogsItem);
         await _createSyncTriggers();
       },
+      from6To7: (m, schema) async {
+        await m.createTable(schema.semesters);
+        await m.createTable(schema.subjects);
+        await m.createTable(schema.classMarks);
+        await m.createTable(schema.lectures);
+        await m.createTable(schema.gradeItems);
+        await m.createIndex(schema.subjectsSemester);
+        await m.createIndex(schema.classMarksSubject);
+        await m.createIndex(schema.lecturesSubject);
+        await m.createIndex(schema.gradeItemsSubject);
+        await _createSyncTriggers();
+      },
     ),
   );
 
@@ -92,6 +109,11 @@ class AppDatabase extends _$AppDatabase {
     ('list_items', 'listItem', null),
     ('list_parts', 'listPart', null),
     ('watch_logs', 'watchLog', null),
+    ('semesters', 'semester', null),
+    ('subjects', 'subject', null),
+    ('class_marks', 'classMark', null),
+    ('lectures', 'lecture', null),
+    ('grade_items', 'gradeItem', null),
     // Device-only settings (theme, language...) stay on this device.
     ('settings', 'setting', ' WHERE synced = 1'),
   ];

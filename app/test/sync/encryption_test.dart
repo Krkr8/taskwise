@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:taskwise/background/background_sync.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/lesson_repository.dart';
 import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
@@ -45,6 +46,8 @@ class _Device {
       TaskRepository(db, deviceId: id, clock: clock.call);
   ListRepository get lists =>
       ListRepository(db, deviceId: id, clock: clock.call);
+  LessonRepository get lessons =>
+      LessonRepository(db, deviceId: id, clock: clock.call);
   SettingsRepository get settings => SettingsRepository(db, deviceId: id);
 
   Future<void> open() async {
@@ -885,4 +888,38 @@ void main() {
       expect(stored(), contains('Hidden title'));
     },
   );
+
+  test('lessons are sealed too and open on the other device', () async {
+    final pc = await device();
+    final semester = await pc.lessons.createSemester(
+      name: 'Secret semester',
+      colorValue: 1,
+      start: LocalDate(2026, 2, 1),
+      end: LocalDate(2026, 6, 1),
+      grading: GradingScale.preset(GradingSystem.bologna),
+    );
+    final subject = await pc.lessons.addSubject(semester.id, 'Hidden subject');
+    await pc.lessons.addLecture(subject.id, 'Hidden lecture');
+    await pc.lessons.addGradeItem(subject.id, 'Hidden exam', fullMark: 60);
+    await pc.settle();
+    expect(stored(), contains('Hidden subject'));
+
+    await pc.turnOn();
+    for (final text in [
+      'Secret semester',
+      'Hidden subject',
+      'Hidden lecture',
+      'Hidden exam',
+    ]) {
+      expect(stored(), isNot(contains(text)));
+    }
+
+    final phone = await device();
+    expect(await phone.controller.unlock(_key), UnlockResult.ok);
+    await phone.settle();
+    expect(
+      (await phone.lessons.getSubject(subject.id))?.name,
+      'Hidden subject',
+    );
+  });
 }

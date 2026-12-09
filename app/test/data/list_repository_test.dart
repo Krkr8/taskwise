@@ -161,6 +161,22 @@ void main() {
     expect(parts.map((p) => p.season), [1]);
   });
 
+  test('deleting a season removes it and its episodes, keeps the rest and '
+      'the progress; Undo brings them back', () async {
+    final list = await lists.createList('Series', ListType.series, 1);
+    final item = await lists.addItem(list.id, 'Dark');
+    await lists.addEpisode(item.id);
+    await lists.savePart(item.id, season: 1, rating: () => 8);
+    await lists.savePart(item.id, season: 1, episode: 3, notes: 'Wow');
+    await lists.savePart(item.id, season: 2, rating: () => 6);
+    final at = await lists.deleteSeason(item.id, 1);
+    final parts = await lists.watchParts(item.id).first;
+    expect(parts.map((p) => (p.season, p.episode)), [(2, null)]);
+    expect((await lists.getItem(item.id))!.episode, 1);
+    await lists.restoreSeason(item.id, 1, at);
+    expect(await lists.watchParts(item.id).first, hasLength(3));
+  });
+
   test('Start watching moves a watch-later item', () async {
     final later = await lists.createList('Later', ListType.watchLater, 1);
     final anime = await lists.createList('Anime', ListType.anime, 1);

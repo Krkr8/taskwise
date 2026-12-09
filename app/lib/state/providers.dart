@@ -7,6 +7,7 @@ import '../data/app_settings.dart';
 import '../data/db/app_database.dart';
 import '../data/repositories/category_repository.dart';
 import '../data/repositories/device_repository.dart';
+import '../data/repositories/lesson_repository.dart';
 import '../data/repositories/list_repository.dart';
 import '../data/repositories/place_repository.dart';
 import '../data/repositories/reminder_repository.dart';
@@ -78,6 +79,92 @@ final listStatsProvider = StreamProvider<ListStats>(
 final listSearchProvider = StreamProvider.family<List<ListItem>, String>(
   (ref, query) => ref.watch(listRepositoryProvider).search(query),
 );
+
+// ---------------------------------------------------------------- lessons
+
+final lessonRepositoryProvider = Provider(
+  (ref) => LessonRepository(
+    ref.watch(databaseProvider),
+    deviceId: ref.watch(deviceIdProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final semestersProvider = StreamProvider<List<Semester>>(
+  (ref) => ref.watch(lessonRepositoryProvider).watchSemesters(),
+);
+
+final semesterProvider = StreamProvider.family<Semester?, String>(
+  (ref, id) => ref.watch(lessonRepositoryProvider).watchSemester(id),
+);
+
+/// Live subjects of live semesters.
+final allSubjectsProvider = StreamProvider<List<Subject>>(
+  (ref) => ref.watch(lessonRepositoryProvider).watchSubjects(),
+);
+
+final subjectsProvider = StreamProvider.family<List<Subject>, String>(
+  (ref, semesterId) =>
+      ref.watch(lessonRepositoryProvider).watchSubjects(semesterId),
+);
+
+final subjectProvider = StreamProvider.family<Subject?, String>(
+  (ref, id) => ref.watch(lessonRepositoryProvider).watchSubject(id),
+);
+
+/// Every live class mark (of live subjects).
+final allClassMarksProvider = StreamProvider<List<ClassMark>>(
+  (ref) => ref.watch(lessonRepositoryProvider).watchMarks(),
+);
+
+final classMarksProvider = StreamProvider.family<List<ClassMark>, String>(
+  (ref, subjectId) => ref.watch(lessonRepositoryProvider).watchMarks(subjectId),
+);
+
+final lecturesProvider = StreamProvider.family<List<Lecture>, String>(
+  (ref, subjectId) =>
+      ref.watch(lessonRepositoryProvider).watchLectures(subjectId),
+);
+
+final allLecturesProvider = StreamProvider<List<Lecture>>(
+  (ref) => ref.watch(lessonRepositoryProvider).watchAllLectures(),
+);
+
+/// Every live grade item (of live subjects).
+final allGradeItemsProvider = StreamProvider<List<GradeItem>>(
+  (ref) => ref.watch(lessonRepositoryProvider).watchGradeItems(),
+);
+
+final gradeItemsProvider = StreamProvider.family<List<GradeItem>, String>(
+  (ref, subjectId) =>
+      ref.watch(lessonRepositoryProvider).watchGradeItems(subjectId),
+);
+
+/// Today's classes: (subject, its semester, the class), by start time.
+final todayClassesProvider =
+    Provider<List<({Subject subject, Semester semester, ClassOccurrence at})>>((
+      ref,
+    ) {
+      final today = ref.watch(todayProvider);
+      final semesters = {
+        for (final s
+            in ref.watch(semestersProvider).value ?? const <Semester>[])
+          s.id: s,
+      };
+      final out = [
+        for (final subject
+            in ref.watch(allSubjectsProvider).value ?? const <Subject>[])
+          if (semesters[subject.semesterId] case final semester?)
+            for (final at in classOccurrences(
+              subject,
+              semester,
+              from: today,
+              to: today,
+            ))
+              (subject: subject, semester: semester, at: at),
+      ];
+      return out..sort((a, b) => a.at.slot.start.compareTo(b.at.slot.start));
+    });
 
 final categoryRepositoryProvider = Provider(
   (ref) => CategoryRepository(

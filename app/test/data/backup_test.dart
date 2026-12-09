@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/backup.dart';
 import 'package:taskwise/data/repositories/category_repository.dart';
+import 'package:taskwise/data/repositories/lesson_repository.dart';
 import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
@@ -153,6 +154,37 @@ void main() {
     expect((await copy.getItem(item.id))?.title, 'Dune');
     expect(await copy.watchParts(item.id).first, hasLength(1));
     expect(await copy.watchLogs().first, hasLength(1));
+    await a.close();
+    await b.close();
+  });
+
+  test('lessons are in the backup', () async {
+    final a = openTestDatabase();
+    final lessons = LessonRepository(a, deviceId: 'a');
+    final semester = await lessons.createSemester(
+      name: 'Spring',
+      colorValue: 1,
+      start: LocalDate(2026, 2, 1),
+      end: LocalDate(2026, 6, 1),
+      grading: GradingScale.preset(GradingSystem.semester),
+    );
+    final subject = await lessons.addSubject(semester.id, 'Maths');
+    await lessons.markClass(
+      subject.id,
+      LocalDate(2026, 2, 2),
+      'mo',
+      MarkState.absent,
+    );
+    await lessons.addLecture(subject.id, 'Limits');
+    await lessons.addGradeItem(subject.id, 'Final', fullMark: 60);
+    final json = await Backup(a, deviceId: 'a').export();
+
+    final b = openTestDatabase();
+    final report = await Backup(b, deviceId: 'b').import(json);
+    expect(report.added, 5);
+    final copy = LessonRepository(b, deviceId: 'b');
+    expect((await copy.getSubject(subject.id))?.name, 'Maths');
+    expect(await copy.watchMarks().first, hasLength(1));
     await a.close();
     await b.close();
   });

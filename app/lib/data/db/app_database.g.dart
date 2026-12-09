@@ -7330,6 +7330,2051 @@ class WatchLogsCompanion extends UpdateCompanion<WatchLogRow> {
   }
 }
 
+class $SemestersTable extends Semesters
+    with TableInfo<$SemestersTable, SemesterRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SemestersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SemestersTable.$converterupdatedAt);
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedByDeviceMeta = const VerificationMeta(
+    'updatedByDevice',
+  );
+  @override
+  late final GeneratedColumn<String> updatedByDevice = GeneratedColumn<String>(
+    'updated_by_device',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    updatedAt,
+    deleted,
+    updatedByDevice,
+    data,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'semesters';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SemesterRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('updated_by_device')) {
+      context.handle(
+        _updatedByDeviceMeta,
+        updatedByDevice.isAcceptableOrUnknown(
+          data['updated_by_device']!,
+          _updatedByDeviceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SemesterRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SemesterRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: $SemestersTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      updatedByDevice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_by_device'],
+      ),
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+    );
+  }
+
+  @override
+  $SemestersTable createAlias(String alias) {
+    return $SemestersTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const UtcMillisConverter();
+}
+
+class SemesterRow extends DataClass implements Insertable<SemesterRow> {
+  final String id;
+  final DateTime updatedAt;
+  final bool deleted;
+  final String? updatedByDevice;
+  final String data;
+  const SemesterRow({
+    required this.id,
+    required this.updatedAt,
+    required this.deleted,
+    this.updatedByDevice,
+    required this.data,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['updated_at'] = Variable<int>(
+        $SemestersTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || updatedByDevice != null) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice);
+    }
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  SemestersCompanion toCompanion(bool nullToAbsent) {
+    return SemestersCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      deleted: Value(deleted),
+      updatedByDevice: updatedByDevice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedByDevice),
+      data: Value(data),
+    );
+  }
+
+  factory SemesterRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SemesterRow(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      updatedByDevice: serializer.fromJson<String?>(json['updatedByDevice']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'updatedByDevice': serializer.toJson<String?>(updatedByDevice),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  SemesterRow copyWith({
+    String? id,
+    DateTime? updatedAt,
+    bool? deleted,
+    Value<String?> updatedByDevice = const Value.absent(),
+    String? data,
+  }) => SemesterRow(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deleted: deleted ?? this.deleted,
+    updatedByDevice: updatedByDevice.present
+        ? updatedByDevice.value
+        : this.updatedByDevice,
+    data: data ?? this.data,
+  );
+  SemesterRow copyWithCompanion(SemestersCompanion data) {
+    return SemesterRow(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      updatedByDevice: data.updatedByDevice.present
+          ? data.updatedByDevice.value
+          : this.updatedByDevice,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SemesterRow(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, updatedAt, deleted, updatedByDevice, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SemesterRow &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.deleted == this.deleted &&
+          other.updatedByDevice == this.updatedByDevice &&
+          other.data == this.data);
+}
+
+class SemestersCompanion extends UpdateCompanion<SemesterRow> {
+  final Value<String> id;
+  final Value<DateTime> updatedAt;
+  final Value<bool> deleted;
+  final Value<String?> updatedByDevice;
+  final Value<String> data;
+  final Value<int> rowid;
+  const SemestersCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SemestersCompanion.insert({
+    required String id,
+    required DateTime updatedAt,
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    required String data,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       data = Value(data);
+  static Insertable<SemesterRow> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<bool>? deleted,
+    Expression<String>? updatedByDevice,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (updatedByDevice != null) 'updated_by_device': updatedByDevice,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SemestersCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? updatedAt,
+    Value<bool>? deleted,
+    Value<String?>? updatedByDevice,
+    Value<String>? data,
+    Value<int>? rowid,
+  }) {
+    return SemestersCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+      updatedByDevice: updatedByDevice ?? this.updatedByDevice,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $SemestersTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (updatedByDevice.present) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SemestersCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SubjectsTable extends Subjects
+    with TableInfo<$SubjectsTable, SubjectRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SubjectsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SubjectsTable.$converterupdatedAt);
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedByDeviceMeta = const VerificationMeta(
+    'updatedByDevice',
+  );
+  @override
+  late final GeneratedColumn<String> updatedByDevice = GeneratedColumn<String>(
+    'updated_by_device',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _semesterIdMeta = const VerificationMeta(
+    'semesterId',
+  );
+  @override
+  late final GeneratedColumn<String> semesterId = GeneratedColumn<String>(
+    'semester_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    updatedAt,
+    deleted,
+    updatedByDevice,
+    semesterId,
+    data,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'subjects';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SubjectRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('updated_by_device')) {
+      context.handle(
+        _updatedByDeviceMeta,
+        updatedByDevice.isAcceptableOrUnknown(
+          data['updated_by_device']!,
+          _updatedByDeviceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('semester_id')) {
+      context.handle(
+        _semesterIdMeta,
+        semesterId.isAcceptableOrUnknown(data['semester_id']!, _semesterIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_semesterIdMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SubjectRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SubjectRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: $SubjectsTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      updatedByDevice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_by_device'],
+      ),
+      semesterId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}semester_id'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+    );
+  }
+
+  @override
+  $SubjectsTable createAlias(String alias) {
+    return $SubjectsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const UtcMillisConverter();
+}
+
+class SubjectRow extends DataClass implements Insertable<SubjectRow> {
+  final String id;
+  final DateTime updatedAt;
+  final bool deleted;
+  final String? updatedByDevice;
+  final String semesterId;
+  final String data;
+  const SubjectRow({
+    required this.id,
+    required this.updatedAt,
+    required this.deleted,
+    this.updatedByDevice,
+    required this.semesterId,
+    required this.data,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['updated_at'] = Variable<int>(
+        $SubjectsTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || updatedByDevice != null) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice);
+    }
+    map['semester_id'] = Variable<String>(semesterId);
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  SubjectsCompanion toCompanion(bool nullToAbsent) {
+    return SubjectsCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      deleted: Value(deleted),
+      updatedByDevice: updatedByDevice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedByDevice),
+      semesterId: Value(semesterId),
+      data: Value(data),
+    );
+  }
+
+  factory SubjectRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SubjectRow(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      updatedByDevice: serializer.fromJson<String?>(json['updatedByDevice']),
+      semesterId: serializer.fromJson<String>(json['semesterId']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'updatedByDevice': serializer.toJson<String?>(updatedByDevice),
+      'semesterId': serializer.toJson<String>(semesterId),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  SubjectRow copyWith({
+    String? id,
+    DateTime? updatedAt,
+    bool? deleted,
+    Value<String?> updatedByDevice = const Value.absent(),
+    String? semesterId,
+    String? data,
+  }) => SubjectRow(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deleted: deleted ?? this.deleted,
+    updatedByDevice: updatedByDevice.present
+        ? updatedByDevice.value
+        : this.updatedByDevice,
+    semesterId: semesterId ?? this.semesterId,
+    data: data ?? this.data,
+  );
+  SubjectRow copyWithCompanion(SubjectsCompanion data) {
+    return SubjectRow(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      updatedByDevice: data.updatedByDevice.present
+          ? data.updatedByDevice.value
+          : this.updatedByDevice,
+      semesterId: data.semesterId.present
+          ? data.semesterId.value
+          : this.semesterId,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubjectRow(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('semesterId: $semesterId, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, updatedAt, deleted, updatedByDevice, semesterId, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SubjectRow &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.deleted == this.deleted &&
+          other.updatedByDevice == this.updatedByDevice &&
+          other.semesterId == this.semesterId &&
+          other.data == this.data);
+}
+
+class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
+  final Value<String> id;
+  final Value<DateTime> updatedAt;
+  final Value<bool> deleted;
+  final Value<String?> updatedByDevice;
+  final Value<String> semesterId;
+  final Value<String> data;
+  final Value<int> rowid;
+  const SubjectsCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    this.semesterId = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SubjectsCompanion.insert({
+    required String id,
+    required DateTime updatedAt,
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    required String semesterId,
+    required String data,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       semesterId = Value(semesterId),
+       data = Value(data);
+  static Insertable<SubjectRow> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<bool>? deleted,
+    Expression<String>? updatedByDevice,
+    Expression<String>? semesterId,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (updatedByDevice != null) 'updated_by_device': updatedByDevice,
+      if (semesterId != null) 'semester_id': semesterId,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SubjectsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? updatedAt,
+    Value<bool>? deleted,
+    Value<String?>? updatedByDevice,
+    Value<String>? semesterId,
+    Value<String>? data,
+    Value<int>? rowid,
+  }) {
+    return SubjectsCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+      updatedByDevice: updatedByDevice ?? this.updatedByDevice,
+      semesterId: semesterId ?? this.semesterId,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $SubjectsTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (updatedByDevice.present) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice.value);
+    }
+    if (semesterId.present) {
+      map['semester_id'] = Variable<String>(semesterId.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubjectsCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('semesterId: $semesterId, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ClassMarksTable extends ClassMarks
+    with TableInfo<$ClassMarksTable, ClassMarkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ClassMarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ClassMarksTable.$converterupdatedAt);
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedByDeviceMeta = const VerificationMeta(
+    'updatedByDevice',
+  );
+  @override
+  late final GeneratedColumn<String> updatedByDevice = GeneratedColumn<String>(
+    'updated_by_device',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _subjectIdMeta = const VerificationMeta(
+    'subjectId',
+  );
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+    'subject_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    updatedAt,
+    deleted,
+    updatedByDevice,
+    subjectId,
+    data,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'class_marks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ClassMarkRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('updated_by_device')) {
+      context.handle(
+        _updatedByDeviceMeta,
+        updatedByDevice.isAcceptableOrUnknown(
+          data['updated_by_device']!,
+          _updatedByDeviceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(
+        _subjectIdMeta,
+        subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_subjectIdMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ClassMarkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ClassMarkRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: $ClassMarksTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      updatedByDevice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_by_device'],
+      ),
+      subjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject_id'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+    );
+  }
+
+  @override
+  $ClassMarksTable createAlias(String alias) {
+    return $ClassMarksTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const UtcMillisConverter();
+}
+
+class ClassMarkRow extends DataClass implements Insertable<ClassMarkRow> {
+  final String id;
+  final DateTime updatedAt;
+  final bool deleted;
+  final String? updatedByDevice;
+  final String subjectId;
+  final String data;
+  const ClassMarkRow({
+    required this.id,
+    required this.updatedAt,
+    required this.deleted,
+    this.updatedByDevice,
+    required this.subjectId,
+    required this.data,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['updated_at'] = Variable<int>(
+        $ClassMarksTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || updatedByDevice != null) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice);
+    }
+    map['subject_id'] = Variable<String>(subjectId);
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  ClassMarksCompanion toCompanion(bool nullToAbsent) {
+    return ClassMarksCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      deleted: Value(deleted),
+      updatedByDevice: updatedByDevice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedByDevice),
+      subjectId: Value(subjectId),
+      data: Value(data),
+    );
+  }
+
+  factory ClassMarkRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ClassMarkRow(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      updatedByDevice: serializer.fromJson<String?>(json['updatedByDevice']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'updatedByDevice': serializer.toJson<String?>(updatedByDevice),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  ClassMarkRow copyWith({
+    String? id,
+    DateTime? updatedAt,
+    bool? deleted,
+    Value<String?> updatedByDevice = const Value.absent(),
+    String? subjectId,
+    String? data,
+  }) => ClassMarkRow(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deleted: deleted ?? this.deleted,
+    updatedByDevice: updatedByDevice.present
+        ? updatedByDevice.value
+        : this.updatedByDevice,
+    subjectId: subjectId ?? this.subjectId,
+    data: data ?? this.data,
+  );
+  ClassMarkRow copyWithCompanion(ClassMarksCompanion data) {
+    return ClassMarkRow(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      updatedByDevice: data.updatedByDevice.present
+          ? data.updatedByDevice.value
+          : this.updatedByDevice,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClassMarkRow(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, updatedAt, deleted, updatedByDevice, subjectId, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ClassMarkRow &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.deleted == this.deleted &&
+          other.updatedByDevice == this.updatedByDevice &&
+          other.subjectId == this.subjectId &&
+          other.data == this.data);
+}
+
+class ClassMarksCompanion extends UpdateCompanion<ClassMarkRow> {
+  final Value<String> id;
+  final Value<DateTime> updatedAt;
+  final Value<bool> deleted;
+  final Value<String?> updatedByDevice;
+  final Value<String> subjectId;
+  final Value<String> data;
+  final Value<int> rowid;
+  const ClassMarksCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ClassMarksCompanion.insert({
+    required String id,
+    required DateTime updatedAt,
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    required String subjectId,
+    required String data,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       subjectId = Value(subjectId),
+       data = Value(data);
+  static Insertable<ClassMarkRow> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<bool>? deleted,
+    Expression<String>? updatedByDevice,
+    Expression<String>? subjectId,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (updatedByDevice != null) 'updated_by_device': updatedByDevice,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ClassMarksCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? updatedAt,
+    Value<bool>? deleted,
+    Value<String?>? updatedByDevice,
+    Value<String>? subjectId,
+    Value<String>? data,
+    Value<int>? rowid,
+  }) {
+    return ClassMarksCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+      updatedByDevice: updatedByDevice ?? this.updatedByDevice,
+      subjectId: subjectId ?? this.subjectId,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ClassMarksTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (updatedByDevice.present) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClassMarksCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LecturesTable extends Lectures
+    with TableInfo<$LecturesTable, LectureRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LecturesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($LecturesTable.$converterupdatedAt);
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedByDeviceMeta = const VerificationMeta(
+    'updatedByDevice',
+  );
+  @override
+  late final GeneratedColumn<String> updatedByDevice = GeneratedColumn<String>(
+    'updated_by_device',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _subjectIdMeta = const VerificationMeta(
+    'subjectId',
+  );
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+    'subject_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    updatedAt,
+    deleted,
+    updatedByDevice,
+    subjectId,
+    data,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lectures';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LectureRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('updated_by_device')) {
+      context.handle(
+        _updatedByDeviceMeta,
+        updatedByDevice.isAcceptableOrUnknown(
+          data['updated_by_device']!,
+          _updatedByDeviceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(
+        _subjectIdMeta,
+        subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_subjectIdMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LectureRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LectureRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: $LecturesTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      updatedByDevice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_by_device'],
+      ),
+      subjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject_id'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+    );
+  }
+
+  @override
+  $LecturesTable createAlias(String alias) {
+    return $LecturesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const UtcMillisConverter();
+}
+
+class LectureRow extends DataClass implements Insertable<LectureRow> {
+  final String id;
+  final DateTime updatedAt;
+  final bool deleted;
+  final String? updatedByDevice;
+  final String subjectId;
+  final String data;
+  const LectureRow({
+    required this.id,
+    required this.updatedAt,
+    required this.deleted,
+    this.updatedByDevice,
+    required this.subjectId,
+    required this.data,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['updated_at'] = Variable<int>(
+        $LecturesTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || updatedByDevice != null) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice);
+    }
+    map['subject_id'] = Variable<String>(subjectId);
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  LecturesCompanion toCompanion(bool nullToAbsent) {
+    return LecturesCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      deleted: Value(deleted),
+      updatedByDevice: updatedByDevice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedByDevice),
+      subjectId: Value(subjectId),
+      data: Value(data),
+    );
+  }
+
+  factory LectureRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LectureRow(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      updatedByDevice: serializer.fromJson<String?>(json['updatedByDevice']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'updatedByDevice': serializer.toJson<String?>(updatedByDevice),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  LectureRow copyWith({
+    String? id,
+    DateTime? updatedAt,
+    bool? deleted,
+    Value<String?> updatedByDevice = const Value.absent(),
+    String? subjectId,
+    String? data,
+  }) => LectureRow(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deleted: deleted ?? this.deleted,
+    updatedByDevice: updatedByDevice.present
+        ? updatedByDevice.value
+        : this.updatedByDevice,
+    subjectId: subjectId ?? this.subjectId,
+    data: data ?? this.data,
+  );
+  LectureRow copyWithCompanion(LecturesCompanion data) {
+    return LectureRow(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      updatedByDevice: data.updatedByDevice.present
+          ? data.updatedByDevice.value
+          : this.updatedByDevice,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LectureRow(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, updatedAt, deleted, updatedByDevice, subjectId, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LectureRow &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.deleted == this.deleted &&
+          other.updatedByDevice == this.updatedByDevice &&
+          other.subjectId == this.subjectId &&
+          other.data == this.data);
+}
+
+class LecturesCompanion extends UpdateCompanion<LectureRow> {
+  final Value<String> id;
+  final Value<DateTime> updatedAt;
+  final Value<bool> deleted;
+  final Value<String?> updatedByDevice;
+  final Value<String> subjectId;
+  final Value<String> data;
+  final Value<int> rowid;
+  const LecturesCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LecturesCompanion.insert({
+    required String id,
+    required DateTime updatedAt,
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    required String subjectId,
+    required String data,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       subjectId = Value(subjectId),
+       data = Value(data);
+  static Insertable<LectureRow> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<bool>? deleted,
+    Expression<String>? updatedByDevice,
+    Expression<String>? subjectId,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (updatedByDevice != null) 'updated_by_device': updatedByDevice,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LecturesCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? updatedAt,
+    Value<bool>? deleted,
+    Value<String?>? updatedByDevice,
+    Value<String>? subjectId,
+    Value<String>? data,
+    Value<int>? rowid,
+  }) {
+    return LecturesCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+      updatedByDevice: updatedByDevice ?? this.updatedByDevice,
+      subjectId: subjectId ?? this.subjectId,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $LecturesTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (updatedByDevice.present) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LecturesCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GradeItemsTable extends GradeItems
+    with TableInfo<$GradeItemsTable, GradeItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GradeItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($GradeItemsTable.$converterupdatedAt);
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedByDeviceMeta = const VerificationMeta(
+    'updatedByDevice',
+  );
+  @override
+  late final GeneratedColumn<String> updatedByDevice = GeneratedColumn<String>(
+    'updated_by_device',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _subjectIdMeta = const VerificationMeta(
+    'subjectId',
+  );
+  @override
+  late final GeneratedColumn<String> subjectId = GeneratedColumn<String>(
+    'subject_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    updatedAt,
+    deleted,
+    updatedByDevice,
+    subjectId,
+    data,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'grade_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GradeItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('updated_by_device')) {
+      context.handle(
+        _updatedByDeviceMeta,
+        updatedByDevice.isAcceptableOrUnknown(
+          data['updated_by_device']!,
+          _updatedByDeviceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(
+        _subjectIdMeta,
+        subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_subjectIdMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GradeItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GradeItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: $GradeItemsTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      updatedByDevice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_by_device'],
+      ),
+      subjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subject_id'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+    );
+  }
+
+  @override
+  $GradeItemsTable createAlias(String alias) {
+    return $GradeItemsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const UtcMillisConverter();
+}
+
+class GradeItemRow extends DataClass implements Insertable<GradeItemRow> {
+  final String id;
+  final DateTime updatedAt;
+  final bool deleted;
+  final String? updatedByDevice;
+  final String subjectId;
+  final String data;
+  const GradeItemRow({
+    required this.id,
+    required this.updatedAt,
+    required this.deleted,
+    this.updatedByDevice,
+    required this.subjectId,
+    required this.data,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['updated_at'] = Variable<int>(
+        $GradeItemsTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || updatedByDevice != null) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice);
+    }
+    map['subject_id'] = Variable<String>(subjectId);
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  GradeItemsCompanion toCompanion(bool nullToAbsent) {
+    return GradeItemsCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      deleted: Value(deleted),
+      updatedByDevice: updatedByDevice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedByDevice),
+      subjectId: Value(subjectId),
+      data: Value(data),
+    );
+  }
+
+  factory GradeItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GradeItemRow(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      updatedByDevice: serializer.fromJson<String?>(json['updatedByDevice']),
+      subjectId: serializer.fromJson<String>(json['subjectId']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'updatedByDevice': serializer.toJson<String?>(updatedByDevice),
+      'subjectId': serializer.toJson<String>(subjectId),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  GradeItemRow copyWith({
+    String? id,
+    DateTime? updatedAt,
+    bool? deleted,
+    Value<String?> updatedByDevice = const Value.absent(),
+    String? subjectId,
+    String? data,
+  }) => GradeItemRow(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deleted: deleted ?? this.deleted,
+    updatedByDevice: updatedByDevice.present
+        ? updatedByDevice.value
+        : this.updatedByDevice,
+    subjectId: subjectId ?? this.subjectId,
+    data: data ?? this.data,
+  );
+  GradeItemRow copyWithCompanion(GradeItemsCompanion data) {
+    return GradeItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      updatedByDevice: data.updatedByDevice.present
+          ? data.updatedByDevice.value
+          : this.updatedByDevice,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GradeItemRow(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, updatedAt, deleted, updatedByDevice, subjectId, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GradeItemRow &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.deleted == this.deleted &&
+          other.updatedByDevice == this.updatedByDevice &&
+          other.subjectId == this.subjectId &&
+          other.data == this.data);
+}
+
+class GradeItemsCompanion extends UpdateCompanion<GradeItemRow> {
+  final Value<String> id;
+  final Value<DateTime> updatedAt;
+  final Value<bool> deleted;
+  final Value<String?> updatedByDevice;
+  final Value<String> subjectId;
+  final Value<String> data;
+  final Value<int> rowid;
+  const GradeItemsCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GradeItemsCompanion.insert({
+    required String id,
+    required DateTime updatedAt,
+    this.deleted = const Value.absent(),
+    this.updatedByDevice = const Value.absent(),
+    required String subjectId,
+    required String data,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       subjectId = Value(subjectId),
+       data = Value(data);
+  static Insertable<GradeItemRow> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<bool>? deleted,
+    Expression<String>? updatedByDevice,
+    Expression<String>? subjectId,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (updatedByDevice != null) 'updated_by_device': updatedByDevice,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GradeItemsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? updatedAt,
+    Value<bool>? deleted,
+    Value<String?>? updatedByDevice,
+    Value<String>? subjectId,
+    Value<String>? data,
+    Value<int>? rowid,
+  }) {
+    return GradeItemsCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+      updatedByDevice: updatedByDevice ?? this.updatedByDevice,
+      subjectId: subjectId ?? this.subjectId,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $GradeItemsTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (updatedByDevice.present) {
+      map['updated_by_device'] = Variable<String>(updatedByDevice.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<String>(subjectId.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GradeItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('updatedByDevice: $updatedByDevice, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7349,6 +9394,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ListItemsTable listItems = $ListItemsTable(this);
   late final $ListPartsTable listParts = $ListPartsTable(this);
   late final $WatchLogsTable watchLogs = $WatchLogsTable(this);
+  late final $SemestersTable semesters = $SemestersTable(this);
+  late final $SubjectsTable subjects = $SubjectsTable(this);
+  late final $ClassMarksTable classMarks = $ClassMarksTable(this);
+  late final $LecturesTable lectures = $LecturesTable(this);
+  late final $GradeItemsTable gradeItems = $GradeItemsTable(this);
   late final Index tasksDeletedDone = Index(
     'tasks_deleted_done',
     'CREATE INDEX tasks_deleted_done ON tasks (deleted, done)',
@@ -7385,6 +9435,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'watch_logs_item',
     'CREATE INDEX watch_logs_item ON watch_logs (item_id)',
   );
+  late final Index subjectsSemester = Index(
+    'subjects_semester',
+    'CREATE INDEX subjects_semester ON subjects (semester_id)',
+  );
+  late final Index classMarksSubject = Index(
+    'class_marks_subject',
+    'CREATE INDEX class_marks_subject ON class_marks (subject_id)',
+  );
+  late final Index lecturesSubject = Index(
+    'lectures_subject',
+    'CREATE INDEX lectures_subject ON lectures (subject_id)',
+  );
+  late final Index gradeItemsSubject = Index(
+    'grade_items_subject',
+    'CREATE INDEX grade_items_subject ON grade_items (subject_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7405,6 +9471,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     listItems,
     listParts,
     watchLogs,
+    semesters,
+    subjects,
+    classMarks,
+    lectures,
+    gradeItems,
     tasksDeletedDone,
     subtasksTask,
     taskTagsTask,
@@ -7414,6 +9485,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     listItemsList,
     listPartsItem,
     watchLogsItem,
+    subjectsSemester,
+    classMarksSubject,
+    lecturesSubject,
+    gradeItemsSubject,
   ];
 }
 
@@ -11243,6 +13318,1128 @@ typedef $$WatchLogsTableProcessedTableManager =
       WatchLogRow,
       PrefetchHooks Function()
     >;
+typedef $$SemestersTableCreateCompanionBuilder = SemestersCompanion Function({
+  required String id,
+  required DateTime updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  required String data,
+  Value<int> rowid,
+});
+typedef $$SemestersTableUpdateCompanionBuilder = SemestersCompanion Function({
+  Value<String> id,
+  Value<DateTime> updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  Value<String> data,
+  Value<int> rowid,
+});
+
+class $$SemestersTableFilterComposer
+    extends Composer<_$AppDatabase, $SemestersTable> {
+  $$SemestersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get updatedAt =>
+      $composableBuilder(
+        column: $table.updatedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SemestersTableOrderingComposer
+    extends Composer<_$AppDatabase, $SemestersTable> {
+  $$SemestersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SemestersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SemestersTable> {
+  $$SemestersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$SemestersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SemestersTable,
+          SemesterRow,
+          $$SemestersTableFilterComposer,
+          $$SemestersTableOrderingComposer,
+          $$SemestersTableAnnotationComposer,
+          $$SemestersTableCreateCompanionBuilder,
+          $$SemestersTableUpdateCompanionBuilder,
+          (
+            SemesterRow,
+            BaseReferences<_$AppDatabase, $SemestersTable, SemesterRow>,
+          ),
+          SemesterRow,
+          PrefetchHooks Function()
+        > {
+  $$SemestersTableTableManager(_$AppDatabase db, $SemestersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SemestersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SemestersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SemestersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SemestersCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                data: data,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime updatedAt,
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                required String data,
+                Value<int> rowid = const Value.absent(),
+              }) => SemestersCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                data: data,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SemestersTable, SemesterRow>(table),
+                  BaseReferences<_$AppDatabase, $SemestersTable, SemesterRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SemestersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SemestersTable,
+      SemesterRow,
+      $$SemestersTableFilterComposer,
+      $$SemestersTableOrderingComposer,
+      $$SemestersTableAnnotationComposer,
+      $$SemestersTableCreateCompanionBuilder,
+      $$SemestersTableUpdateCompanionBuilder,
+      (
+        SemesterRow,
+        BaseReferences<_$AppDatabase, $SemestersTable, SemesterRow>,
+      ),
+      SemesterRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SubjectsTableCreateCompanionBuilder = SubjectsCompanion Function({
+  required String id,
+  required DateTime updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  required String semesterId,
+  required String data,
+  Value<int> rowid,
+});
+typedef $$SubjectsTableUpdateCompanionBuilder = SubjectsCompanion Function({
+  Value<String> id,
+  Value<DateTime> updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  Value<String> semesterId,
+  Value<String> data,
+  Value<int> rowid,
+});
+
+class $$SubjectsTableFilterComposer
+    extends Composer<_$AppDatabase, $SubjectsTable> {
+  $$SubjectsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get updatedAt =>
+      $composableBuilder(
+        column: $table.updatedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get semesterId => $composableBuilder(
+    column: $table.semesterId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SubjectsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SubjectsTable> {
+  $$SubjectsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get semesterId => $composableBuilder(
+    column: $table.semesterId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SubjectsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SubjectsTable> {
+  $$SubjectsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get semesterId => $composableBuilder(
+    column: $table.semesterId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$SubjectsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SubjectsTable,
+          SubjectRow,
+          $$SubjectsTableFilterComposer,
+          $$SubjectsTableOrderingComposer,
+          $$SubjectsTableAnnotationComposer,
+          $$SubjectsTableCreateCompanionBuilder,
+          $$SubjectsTableUpdateCompanionBuilder,
+          (
+            SubjectRow,
+            BaseReferences<_$AppDatabase, $SubjectsTable, SubjectRow>,
+          ),
+          SubjectRow,
+          PrefetchHooks Function()
+        > {
+  $$SubjectsTableTableManager(_$AppDatabase db, $SubjectsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SubjectsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SubjectsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SubjectsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                Value<String> semesterId = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SubjectsCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                semesterId: semesterId,
+                data: data,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime updatedAt,
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                required String semesterId,
+                required String data,
+                Value<int> rowid = const Value.absent(),
+              }) => SubjectsCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                semesterId: semesterId,
+                data: data,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SubjectsTable, SubjectRow>(table),
+                  BaseReferences<_$AppDatabase, $SubjectsTable, SubjectRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SubjectsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SubjectsTable,
+      SubjectRow,
+      $$SubjectsTableFilterComposer,
+      $$SubjectsTableOrderingComposer,
+      $$SubjectsTableAnnotationComposer,
+      $$SubjectsTableCreateCompanionBuilder,
+      $$SubjectsTableUpdateCompanionBuilder,
+      (SubjectRow, BaseReferences<_$AppDatabase, $SubjectsTable, SubjectRow>),
+      SubjectRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ClassMarksTableCreateCompanionBuilder = ClassMarksCompanion Function({
+  required String id,
+  required DateTime updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  required String subjectId,
+  required String data,
+  Value<int> rowid,
+});
+typedef $$ClassMarksTableUpdateCompanionBuilder = ClassMarksCompanion Function({
+  Value<String> id,
+  Value<DateTime> updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  Value<String> subjectId,
+  Value<String> data,
+  Value<int> rowid,
+});
+
+class $$ClassMarksTableFilterComposer
+    extends Composer<_$AppDatabase, $ClassMarksTable> {
+  $$ClassMarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get updatedAt =>
+      $composableBuilder(
+        column: $table.updatedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+    column: $table.subjectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ClassMarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ClassMarksTable> {
+  $$ClassMarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+    column: $table.subjectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ClassMarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ClassMarksTable> {
+  $$ClassMarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$ClassMarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ClassMarksTable,
+          ClassMarkRow,
+          $$ClassMarksTableFilterComposer,
+          $$ClassMarksTableOrderingComposer,
+          $$ClassMarksTableAnnotationComposer,
+          $$ClassMarksTableCreateCompanionBuilder,
+          $$ClassMarksTableUpdateCompanionBuilder,
+          (
+            ClassMarkRow,
+            BaseReferences<_$AppDatabase, $ClassMarksTable, ClassMarkRow>,
+          ),
+          ClassMarkRow,
+          PrefetchHooks Function()
+        > {
+  $$ClassMarksTableTableManager(_$AppDatabase db, $ClassMarksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ClassMarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ClassMarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ClassMarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                Value<String> subjectId = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ClassMarksCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                subjectId: subjectId,
+                data: data,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime updatedAt,
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                required String subjectId,
+                required String data,
+                Value<int> rowid = const Value.absent(),
+              }) => ClassMarksCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                subjectId: subjectId,
+                data: data,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ClassMarksTable, ClassMarkRow>(table),
+                  BaseReferences<_$AppDatabase, $ClassMarksTable, ClassMarkRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ClassMarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ClassMarksTable,
+      ClassMarkRow,
+      $$ClassMarksTableFilterComposer,
+      $$ClassMarksTableOrderingComposer,
+      $$ClassMarksTableAnnotationComposer,
+      $$ClassMarksTableCreateCompanionBuilder,
+      $$ClassMarksTableUpdateCompanionBuilder,
+      (
+        ClassMarkRow,
+        BaseReferences<_$AppDatabase, $ClassMarksTable, ClassMarkRow>,
+      ),
+      ClassMarkRow,
+      PrefetchHooks Function()
+    >;
+typedef $$LecturesTableCreateCompanionBuilder = LecturesCompanion Function({
+  required String id,
+  required DateTime updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  required String subjectId,
+  required String data,
+  Value<int> rowid,
+});
+typedef $$LecturesTableUpdateCompanionBuilder = LecturesCompanion Function({
+  Value<String> id,
+  Value<DateTime> updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  Value<String> subjectId,
+  Value<String> data,
+  Value<int> rowid,
+});
+
+class $$LecturesTableFilterComposer
+    extends Composer<_$AppDatabase, $LecturesTable> {
+  $$LecturesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get updatedAt =>
+      $composableBuilder(
+        column: $table.updatedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+    column: $table.subjectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LecturesTableOrderingComposer
+    extends Composer<_$AppDatabase, $LecturesTable> {
+  $$LecturesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+    column: $table.subjectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LecturesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LecturesTable> {
+  $$LecturesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$LecturesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LecturesTable,
+          LectureRow,
+          $$LecturesTableFilterComposer,
+          $$LecturesTableOrderingComposer,
+          $$LecturesTableAnnotationComposer,
+          $$LecturesTableCreateCompanionBuilder,
+          $$LecturesTableUpdateCompanionBuilder,
+          (
+            LectureRow,
+            BaseReferences<_$AppDatabase, $LecturesTable, LectureRow>,
+          ),
+          LectureRow,
+          PrefetchHooks Function()
+        > {
+  $$LecturesTableTableManager(_$AppDatabase db, $LecturesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LecturesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LecturesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LecturesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                Value<String> subjectId = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LecturesCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                subjectId: subjectId,
+                data: data,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime updatedAt,
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                required String subjectId,
+                required String data,
+                Value<int> rowid = const Value.absent(),
+              }) => LecturesCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                subjectId: subjectId,
+                data: data,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LecturesTable, LectureRow>(table),
+                  BaseReferences<_$AppDatabase, $LecturesTable, LectureRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LecturesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LecturesTable,
+      LectureRow,
+      $$LecturesTableFilterComposer,
+      $$LecturesTableOrderingComposer,
+      $$LecturesTableAnnotationComposer,
+      $$LecturesTableCreateCompanionBuilder,
+      $$LecturesTableUpdateCompanionBuilder,
+      (LectureRow, BaseReferences<_$AppDatabase, $LecturesTable, LectureRow>),
+      LectureRow,
+      PrefetchHooks Function()
+    >;
+typedef $$GradeItemsTableCreateCompanionBuilder = GradeItemsCompanion Function({
+  required String id,
+  required DateTime updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  required String subjectId,
+  required String data,
+  Value<int> rowid,
+});
+typedef $$GradeItemsTableUpdateCompanionBuilder = GradeItemsCompanion Function({
+  Value<String> id,
+  Value<DateTime> updatedAt,
+  Value<bool> deleted,
+  Value<String?> updatedByDevice,
+  Value<String> subjectId,
+  Value<String> data,
+  Value<int> rowid,
+});
+
+class $$GradeItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $GradeItemsTable> {
+  $$GradeItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get updatedAt =>
+      $composableBuilder(
+        column: $table.updatedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subjectId => $composableBuilder(
+    column: $table.subjectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$GradeItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $GradeItemsTable> {
+  $$GradeItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subjectId => $composableBuilder(
+    column: $table.subjectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GradeItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GradeItemsTable> {
+  $$GradeItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedByDevice => $composableBuilder(
+    column: $table.updatedByDevice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subjectId =>
+      $composableBuilder(column: $table.subjectId, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$GradeItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GradeItemsTable,
+          GradeItemRow,
+          $$GradeItemsTableFilterComposer,
+          $$GradeItemsTableOrderingComposer,
+          $$GradeItemsTableAnnotationComposer,
+          $$GradeItemsTableCreateCompanionBuilder,
+          $$GradeItemsTableUpdateCompanionBuilder,
+          (
+            GradeItemRow,
+            BaseReferences<_$AppDatabase, $GradeItemsTable, GradeItemRow>,
+          ),
+          GradeItemRow,
+          PrefetchHooks Function()
+        > {
+  $$GradeItemsTableTableManager(_$AppDatabase db, $GradeItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GradeItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GradeItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GradeItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                Value<String> subjectId = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GradeItemsCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                subjectId: subjectId,
+                data: data,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime updatedAt,
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> updatedByDevice = const Value.absent(),
+                required String subjectId,
+                required String data,
+                Value<int> rowid = const Value.absent(),
+              }) => GradeItemsCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                deleted: deleted,
+                updatedByDevice: updatedByDevice,
+                subjectId: subjectId,
+                data: data,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GradeItemsTable, GradeItemRow>(table),
+                  BaseReferences<_$AppDatabase, $GradeItemsTable, GradeItemRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$GradeItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GradeItemsTable,
+      GradeItemRow,
+      $$GradeItemsTableFilterComposer,
+      $$GradeItemsTableOrderingComposer,
+      $$GradeItemsTableAnnotationComposer,
+      $$GradeItemsTableCreateCompanionBuilder,
+      $$GradeItemsTableUpdateCompanionBuilder,
+      (
+        GradeItemRow,
+        BaseReferences<_$AppDatabase, $GradeItemsTable, GradeItemRow>,
+      ),
+      GradeItemRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11276,4 +14473,14 @@ class $AppDatabaseManager {
       $$ListPartsTableTableManager(_db, _db.listParts);
   $$WatchLogsTableTableManager get watchLogs =>
       $$WatchLogsTableTableManager(_db, _db.watchLogs);
+  $$SemestersTableTableManager get semesters =>
+      $$SemestersTableTableManager(_db, _db.semesters);
+  $$SubjectsTableTableManager get subjects =>
+      $$SubjectsTableTableManager(_db, _db.subjects);
+  $$ClassMarksTableTableManager get classMarks =>
+      $$ClassMarksTableTableManager(_db, _db.classMarks);
+  $$LecturesTableTableManager get lectures =>
+      $$LecturesTableTableManager(_db, _db.lectures);
+  $$GradeItemsTableTableManager get gradeItems =>
+      $$GradeItemsTableTableManager(_db, _db.gradeItems);
 }

@@ -114,7 +114,8 @@ class FakeSyncServer {
   /// The next this many plan uploads answer 500.
   int pushPlanFailures = 0;
 
-  /// Every record type, as a 1.9.0 server takes them.
+  /// Every record type, as a 1.10.0 server takes them (a 1.9.0 server
+  /// takes the first 13).
   static const allTypes = [
     'task',
     'subtask',
@@ -129,6 +130,11 @@ class FakeSyncServer {
     'listItem',
     'listPart',
     'watchLog',
+    'semester',
+    'subject',
+    'classMark',
+    'lecture',
+    'gradeItem',
   ];
 
   /// The record types the server takes; null: a server before 1.9.0, which

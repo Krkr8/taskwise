@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../db/app_database.dart';
+import 'json_records.dart';
 import 'repository_base.dart';
 
 /// Reads and writes the Lists tab: lists, their items, seasons and episodes
@@ -13,7 +14,7 @@ import 'repository_base.dart';
 /// Each row keeps its record as JSON (`data`); a save merges into what's
 /// stored, so fields from a newer app version survive. Every write lands in
 /// the sync outbox through the database triggers.
-class ListRepository extends RepositoryBase {
+class ListRepository extends RepositoryBase with JsonRecords {
   ListRepository(super.db, {required super.deviceId, super.clock});
 
   // ----------------------------------------------------------- reading
@@ -370,6 +371,28 @@ class ListRepository extends RepositoryBase {
   });
 
   Future<void> deletePart(String id) => _tombstone(db.listParts, id, now());
+
+  static const _ofSeason =
+      "item_id = ? AND json_extract(data, '\$.season') = ?";
+
+  /// Tombstones a season's rating and notes and its episodes' (the
+  /// progress stays); returns the time to pass to [restoreSeason] for Undo.
+  Future<DateTime> deleteSeason(String itemId, int season) =>
+      db.transaction(() async {
+        final vars = [Variable.withString(itemId), Variable.withInt(season)];
+        final at = await deleteTime(
+          'SELECT updated_at AS t FROM list_parts WHERE $_ofSeason',
+          vars,
+        );
+        await tombstoneWhere(db.listParts, _ofSeason, vars, at);
+        return at;
+      });
+
+  Future<void> restoreSeason(String itemId, int season, DateTime deletedAt) =>
+      reviveWhere(db.listParts, _ofSeason, [
+        Variable.withString(itemId),
+        Variable.withInt(season),
+      ], deletedAt);
 
   // ----------------------------------------------------------- rows
 

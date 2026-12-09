@@ -80,6 +80,7 @@ final class AppSettings {
     this.taskTapAction = TaskTapAction.detailsAndSubtasks,
     this.openNewTaskDetails = true,
     this.showListsTab = true,
+    this.lessonDefaults = const LessonDefaults(),
     this.taskSort = TaskSort.dueDate,
     this.collapsedGroups = defaultCollapsedGroups,
   });
@@ -128,6 +129,9 @@ final class AppSettings {
   /// The Lists tab shows in the navigation (device-only, on by default).
   final bool showListsTab;
 
+  /// What new semesters and subjects start with (synced).
+  final LessonDefaults lessonDefaults;
+
   /// How the task list is sorted (device-only).
   final TaskSort taskSort;
 
@@ -149,6 +153,7 @@ final class AppSettings {
     TaskTapAction? taskTapAction,
     bool? openNewTaskDetails,
     bool? showListsTab,
+    LessonDefaults? lessonDefaults,
     TaskSort? taskSort,
     Set<TaskGroup>? collapsedGroups,
   }) => AppSettings(
@@ -167,6 +172,7 @@ final class AppSettings {
     taskTapAction: taskTapAction ?? this.taskTapAction,
     openNewTaskDetails: openNewTaskDetails ?? this.openNewTaskDetails,
     showListsTab: showListsTab ?? this.showListsTab,
+    lessonDefaults: lessonDefaults ?? this.lessonDefaults,
     taskSort: taskSort ?? this.taskSort,
     collapsedGroups: collapsedGroups ?? this.collapsedGroups,
   );
@@ -188,6 +194,7 @@ final class AppSettings {
       other.taskTapAction == taskTapAction &&
       other.openNewTaskDetails == openNewTaskDetails &&
       other.showListsTab == showListsTab &&
+      other.lessonDefaults == lessonDefaults &&
       other.taskSort == taskSort &&
       setEquals(other.collapsedGroups, collapsedGroups);
 
@@ -207,6 +214,7 @@ final class AppSettings {
     taskTapAction,
     openNewTaskDetails,
     showListsTab,
+    lessonDefaults,
     taskSort,
     Object.hashAllUnordered(collapsedGroups),
   );

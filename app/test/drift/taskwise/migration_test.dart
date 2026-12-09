@@ -139,4 +139,28 @@ void main() {
     expect((queued.recordType, queued.recordId), ('list', 'l1'));
     await db.close();
   });
+
+  test('v6 to v7 keeps lists and syncs new lesson rows', () async {
+    final schema = await verifier.schemaAt(6);
+    schema.rawDatabase.execute(
+      'INSERT INTO task_lists (id, updated_at, deleted, data) '
+      "VALUES ('l1', 1000, 0, '{\"name\":\"Films\"}')",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 7);
+    expect((await db.select(db.taskLists).getSingle()).id, 'l1');
+    await db.delete(db.syncOutbox).go();
+    await db
+        .into(db.semesters)
+        .insert(
+          SemestersCompanion.insert(
+            id: 's1',
+            updatedAt: DateTime.utc(2026, 12, 9),
+            data: '{}',
+          ),
+        );
+    final queued = await db.select(db.syncOutbox).getSingle();
+    expect((queued.recordType, queued.recordId), ('semester', 's1'));
+    await db.close();
+  });
 }
