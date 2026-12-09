@@ -2,7 +2,7 @@
 
 Someone sent you an invite link to Taskwise? This is for you. (بالعربية: [في الأسفل](#taskwise-على-خادم-شخص-آخر).)
 
-Your account is your own. Nobody sees your tasks in their Taskwise, not even the person who invited you. (That person runs the server, so they could technically read its database. Optional encryption is planned.)
+Your account is your own. Nobody sees your tasks in their Taskwise, not even the person who invited you. (That person runs the server, so they could technically read its database, unless you [turn on encryption](#keep-your-tasks-to-yourself).)
 
 ## Get started
 
@@ -24,6 +24,10 @@ Open Taskwise there, choose **Connect**, and enter the server address, your user
 
 Open **Settings → Notifications** and choose **Turn on notifications in this browser**. On an iPhone this works in the Home Screen app. Reminders at a place (when you arrive or leave) need a shortcut there: see [Location reminders on an iPhone](iphone-location-reminders.md).
 
+## Keep your tasks to yourself
+
+**Settings → Sync → Encryption** locks your tasks with a key only you know, so that not even the person who runs the server can read them. It's optional. Save the recovery code it gives you: if you lose the key, the code and all your devices, nobody can bring your tasks back. [More about encryption](encryption.md).
+
 ## Forgot your password?
 
 Ask the person who invited you for a **password link**. It works once, for 24 hours, and lets you choose a new one. If you know your password and want another, use **Settings → Sync → Change password**.
@@ -38,7 +42,7 @@ Sign out when you're done (**Settings → Sync → Sign out**). In a browser, le
 
 # ‏Taskwise على خادم شخص آخر
 
-حسابك لك وحدك، ولا يرى أحد مهامك في تطبيقه. (من يدير الخادم يستطيع تقنيًا قراءة قاعدة بياناته، والتشفير الاختياري مخطط له.)
+حسابك لك وحدك، ولا يرى أحد مهامك في تطبيقه. (من يدير الخادم يستطيع تقنيًا قراءة قاعدة بياناته، إلا إذا شغّلت [التشفير](encryption.md#التشفير).)
 
 1. **افتح رابط الدعوة.** يعمل مرة واحدة خلال 7 أيام.
 2. اختر **اسم مستخدم** و**كلمة مرور** من 10 أحرف على الأقل.

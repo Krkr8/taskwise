@@ -6,6 +6,22 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-09
+
+### Added
+
+- **Encryption, if you want it.** Lock your tasks with a key only you know, before they leave your device. Then nobody can read them on the server, not even the person who runs it. It's off until you turn it on in **Settings → Sync → Encryption**, for your own account. Save the recovery code: without the key, the code and any of your devices, nobody can bring your tasks back. Update all your devices first, because older versions stop syncing with an encrypted account. [What it protects and how it works](https://github.com/Krkr8/taskwise/blob/main/docs/encryption.md).
+- **Drag a task to another day** in the calendar, with the mouse.
+
+### Changed
+
+- **Taskwise remembers how your list is sorted** and which sections you collapsed, on each device.
+- **Update the server too** if you run your own: the first request after the update adds two columns to its database.
+
+### Fixed
+
+- On phones, the banner about a new version no longer leaves a gap above the app.
+
 ## [1.7.1] - 2026-12-09
 
 ### Fixed

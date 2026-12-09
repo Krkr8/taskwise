@@ -45,6 +45,16 @@ A server holds several people's accounts (`server/src/accounts.ts`); account 1 i
 - The owner's People page: `server/src/routes/people.ts` and `ui/shared/settings/people_page.dart`.
 - A device that held someone else's tasks asks before mixing them: `SyncController.signIn`.
 
+## Encryption (1.8.0)
+
+Off unless a person turns it on for their account. What it does and how: `docs/encryption.md`.
+
+- `app/lib/encryption/vault.dart` is all the cryptography. `SyncEngine` seals records just before they're sent and opens them as they arrive, so the local database, the screens and the repositories never see anything sealed.
+- `SyncController` holds the vault (from the keychain, `TokenStore`) and the two phases that wait for the person: `locked` (needs the key) and `encryptionOff` (the server says it's off, this device disagrees). **Nothing may be sent to the server in readable form while `SettingsRepository.getEncryptionKeyId` is set.** Anything new that uploads what people wrote has to go through the vault (as `push_plan_uploader.dart` does).
+- The screens are `ui/shared/settings/encryption_page.dart` and `unlock_page.dart`.
+- **A new field in a record type** is sealed by itself. A field the *server* must read has to be added to `Vault._visible`, to the authenticated data, and to the server's check in `server/src/sync/records.ts`.
+- **A new endpoint that takes people's texts** must call `requireKey` (`server/src/context.ts`).
+
 ## Web reminders (push)
 
 How a reminder reaches a browser that is closed:

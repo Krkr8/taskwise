@@ -64,7 +64,7 @@ There is no account to make and no server needed: Taskwise works on its own. Add
 
 ## Run your own sync server
 
-The sync server is a small TypeScript program ([Hono](https://hono.dev)). You can host it free on Vercel with a Turso database, or run it with Docker or Node.js on your own machine. Nobody else can see your data, and there is nothing to pay for. You can also invite friends: each gets their own account, with their own tasks ([for them](docs/friends.md)).
+The sync server is a small TypeScript program ([Hono](https://hono.dev)). You can host it free on Vercel with a Turso database, or run it with Docker or Node.js on your own machine. Nobody else can see your data, and there is nothing to pay for. You can also invite friends: each gets their own account, with their own tasks ([for them](docs/friends.md)), and can [encrypt them](docs/encryption.md) so that not even you can read them.
 
 See the **[self-hosting guide](docs/self-hosting.md)**.
 

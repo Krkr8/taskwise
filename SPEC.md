@@ -219,6 +219,11 @@ Two types, a task can mix both:
 - Server: `place_links` (token hash, last call, last send) and `place_items` (migration 7). At most 10 notifications per call and one round per 30 minutes per link; a call with nothing to send doesn't use up the round; `HEAD` does nothing; paused accounts get nothing; revoking a device deletes its links. Link addresses are never logged (Vercel's own request log, which only the server's owner sees, does contain them).
 - The Shortcut's button names are from Apple's iOS 27 guide plus other websites (Confirm Before Run), untested on a device.
 
+### 3.13 Optional encryption (M18)
+- Plan: `docs/superpowers/plans/2026-12-09-m18-encryption.md`. For people, and how it works: `docs/encryption.md`. API: `docs/sync-api.md`.
+- Maintainer's choices (2026-12-09): a setting per person, off by default, with an encryption key they pick. No "approve on your old device": typing the key once does the same.
+- Reading a record, the server sees only its id, time, deleted mark and (for a subtask, reminder or tag link) which task it belongs to. A device that has seen its account encrypted never sends readable tasks on the server's word; it stops and asks.
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -359,7 +364,9 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - A website can't watch the location, so an Apple Shortcut calls a private link when the person arrives or leaves, and the server sends the notification. A guide in the app (EN + AR) shows how to set it up.
 - **Done when:** tests pass and the maintainer has followed the guide on their iPhone.
 
-### M18 — Optional encryption (later, needs its own plan)
+### M18 — Optional encryption
+- Asked for on 2026-12-09 with M16: each person can choose to encrypt their tasks with a key only they know. Plus what was left: remembered sorting, dragging in the calendar, the banner's gap on phones. Details in 3.13.
+- **Done when:** tests pass (including an account that turns it on and off in a real browser), nothing readable is left in an encrypted account's database, and 1.8.0 is published.
 
 ---
 
@@ -445,7 +452,6 @@ Test steps are given to the maintainer in the chat at the end of each milestone.
 - **Location reminders:** "Leave" usually fires 150-400 m from the place on foot (after iOS reports leaving the ~100 m watched area), not at the 30 m radius. If you stand 30-50 m from the place's pin for more than 5 minutes (e.g. in the car in the driveway), "arrive" may not fire until you leave and come back. Accuracy indoors and in dense streets can be worse than 30 m; the debug screen shows the last position's accuracy. The map and address search need internet.
 - `flutter pub get` reports that some packages "have newer versions incompatible with dependency constraints". This is expected and comes from the version pins below.
 - Grouping is by date only: a task due at 9:00 today stays in **Today** after 9:00 rather than moving to Overdue. Its due label shows the time.
-- The sort choice and collapsed groups reset when the app restarts (kept in memory only).
 - **M13 (1.2.0):** a device still on 1.1.0 that edits a skipped task drops the "skipped" mark (it stays done), and one that completes a missed repeat before receiving another device's automatic copy makes a second copy (1.1.0 uses random ids). Two devices with a different "today" (time zones, right at midnight), or a device that rolls over while offline after another device already ticked the task, can make two copies of a repeat that both keep repeating (delete one). In the calendar's month view, tapping a task in the day list with the default tap setting opens the details in place of the day list, so its subtasks are only seen unfolded when the day is opened again (the week view shows them). Expanded rows don't announce "expanded" to screen readers yet, and subtask rows in the narrow week columns are small touch targets.
 - **Web (M14):** a Safari tab on an iPhone keeps little (storage can be removed after a week without a visit), so use the Home Screen app for real use. The web app has no background sync; reminders come as Web Push (M15, see below). Firefox, Chrome and Edge on the iPhone are Safari underneath (the same storage limits); the device list names them after themselves, e.g. "Chrome on iPhone". A server older than 1.3.0 has no CORS and must be redeployed before the web app can connect. The first visit downloads about 3.3 MB (the 6.5 MB script compressed).
 - **Web reminders (M15, 1.4.0):** a web device in a different time zone than the other devices only gets plans from itself (so only while its app is open). An iPhone needs the Home Screen app (iOS 16.4+) for notifications. There is no snooze or button on a web notification. Plans upload only while an app is open or resumed on a phone, so reminders added by a phone that stays closed reach the browser later. Reminders more than about 7 days ahead are queued by the daily job, not right away. The server needs the VAPID env vars and, on Vercel, the queue consumer's first live run is unchecked.
@@ -464,7 +470,6 @@ Test steps are given to the maintainer in the chat at the end of each milestone.
 - GitHub notice (2026-10-20): the `ubuntu-latest` runner label is moving to Ubuntu 26 (from 2026-10-19). Consider pinning an explicit runner image in M2.
 - **M2:** the Windows SmartScreen step in `docs/install-windows.md` is untested (the zip was unblocked first). macOS runners can be unavailable for a while ("job was not acquired"); just re-run the release workflow later.
 - **iOS signing:** Apple broke free sideloader sign-in in October 2026 (SideStore -80045/-80046, workaround in `docs/install-ios-sidestore.md`). If free sign-in keeps breaking, consider the paid Developer Program + TestFlight (signing and upload in the release workflow, App Store Connect API key as GitHub secrets).
-- **Calendar (later):** drag a task to another day (desktop) is still a "nice to have".
 - **Repeats:** un-ticking an old done copy from Completed makes it a normal one-off task (its rule moved to the next copy). Rules are an RRULE *subset*; anything else from a future import should be validated with `RecurrenceRule.tryParse`.
 - **Local test runner:** `flutter test` sometimes fails to start one test file with "Unable to connect to flutter_tester process" on the Linux machine. It's the runner, not the code; re-run, or use `flutter test --concurrency=1`.
 - **Reminders (later):** Done/Snooze on iOS open the app; handling them in the background needs a background isolate with its own database connection. iOS snooze buttons are registered at launch, so changed snooze options apply on iOS after restarting the app. Windows `cancel` of shown toasts needs MSIX packaging. The first iPhone/Windows builds with `tray_manager` (which builds `cnativeapi` native code, iOS included) are untested; check the v0.2.0 release run.

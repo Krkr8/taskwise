@@ -1,0 +1,76 @@
+# Encryption
+
+With encryption on, your tasks are locked on your device before they go to the server. Nobody can read them there, not even the person who runs it. It's optional, and each person decides for their own account. (بالعربية: [في الأسفل](#التشفير).)
+
+## Turn it on
+
+First update Taskwise on **all your devices** to 1.8.0 or newer. Older versions stop syncing once encryption is on.
+
+1. Open **Settings → Sync → Encryption** and choose **Turn on encryption**.
+2. Choose an **encryption key**: at least 12 characters, and not your password. Four random words are a good key. Enter your Taskwise password too.
+3. Taskwise shows your **recovery code**. Write it down or save it in a password manager. Taskwise won't show it again.
+4. Type the last 4 characters of the code, so that Taskwise knows you saved it. That's it.
+
+On each of your other devices, Taskwise then asks for your encryption key, **once**. The recovery code works too. Until then you can keep using Taskwise there; only syncing waits.
+
+## Forgot the key?
+
+- **One of your devices is still unlocked:** open **Settings → Sync → Encryption → Change the encryption key** there.
+- **You have the recovery code:** type it instead of the key. Then change the key.
+- **Neither:** choose **Forgot it? → Start over** on a locked device. This deletes the unreadable tasks on the server and turns encryption off. The tasks on that device are uploaded again. Tasks that aren't on any of your devices are lost.
+
+A password link from the person who runs the server lets you sign in again, but it **never** opens your tasks. If you lose the key, the recovery code and all your devices, your tasks are gone for good.
+
+## Turn it off
+
+**Settings → Sync → Encryption → Turn off encryption** makes the tasks readable on the server again. Your other devices ask you before they sync without encryption.
+
+## What it protects
+
+| | Can the person who runs the server see it? |
+|---|---|
+| Titles, notes, subtasks, dates, places, categories, tags | No |
+| The text of your reminders | No |
+| Your username, your devices' names, when they sync | Yes |
+| How many tasks you have, and when you change them | Yes |
+| When your browser should remind you, and which place a location reminder on an iPhone belongs to (not its name) | Yes |
+
+And what it can't do:
+
+- **In a browser you trust the website.** Whoever runs the website could change it so that it steals keys. If you don't trust them that far, use the Windows, Linux or Android app.
+- **It doesn't lock your device.** Whoever can use your unlocked phone or computer can read your tasks.
+- **Old copies stay readable.** Turning it on deletes the server's own nightly copies of your tasks. Copies that the person who runs the server saved elsewhere before that still hold them.
+
+---
+
+<div dir="rtl">
+
+# التشفير
+
+عند تشغيل التشفير تُقفل مهامك على جهازك قبل إرسالها إلى الخادم، فلا يستطيع أحد قراءتها هناك، ولا حتى من يدير الخادم. التشفير اختياري.
+
+1. حدّث Taskwise على **كل أجهزتك** إلى الإصدار 1.8.0 أو أحدث.
+2. افتح **الإعدادات ← المزامنة ← التشفير**، واختر **تشغيل التشفير**.
+3. اختر **مفتاح تشفير** من 12 حرفًا على الأقل، يختلف عن كلمة مرورك.
+4. احفظ **رمز الاسترداد** في مكان آمن، فلن يظهر مرة أخرى.
+
+ثم أدخل مفتاح التشفير مرة واحدة على كل جهاز من أجهزتك.
+
+**هل نسيت المفتاح؟** غيّره من جهاز مفتوح، أو استخدم رمز الاسترداد. إذا فقدت المفتاح والرمز وكل أجهزتك، فقدت مهامك نهائيًا ولا يستطيع أحد استعادتها.
+
+</div>
+
+---
+
+## How it works
+
+For people who read code. The app's side is `app/lib/encryption/vault.dart` and `app/lib/sync/`, the server's side `server/src/sync/encryption.ts`, and the API is in [sync-api.md](sync-api.md#encryption).
+
+- **The data key:** 256 random bits, made on the device that turns encryption on, kept in each unlocked device's keychain (in a browser: its storage). Signing out deletes it.
+- **Sealing:** AES-256-GCM with a random 96-bit nonce. A sealed record shows only `id`, `updatedAt`, `deleted`, `updatedByDevice` and `taskId`. All of those but `updatedByDevice`, plus the record's type and the key id, are authenticated, so the server can't put one record's contents into another or change its date.
+- **The wrapped keys:** the server stores the data key twice, encrypted with the encryption key (Argon2id, 64 MiB, 3 passes, a 16-byte salt) and with the recovery code (24 random characters, 120 bits, HKDF-SHA256). The Argon2id settings are fixed in the app, so a server can't weaken them. Changing the key wraps the same data key again.
+- **The key id** names the data key and isn't secret. Every sync sends it, and the server refuses a different one. That stops old apps and locked devices alike, and they keep their unsent changes.
+- **No silent downgrade:** a device that has seen its account encrypted never sends readable tasks because the server says encryption is off. It stops and asks.
+- **Web reminders:** the apps seal the texts with a key derived from the data key (HKDF), and the browser's service worker opens them. It never holds the data key itself.
+- **Interrupted half-way?** Any unlocked device that syncs sees that some records aren't sealed yet, and carries on.
+- **Not covered:** a malicious server can withhold changes or hand out an older version of a record it already had to a device that doesn't have a newer one. A device that has never been unlocked believes the server when it says encryption is off.
