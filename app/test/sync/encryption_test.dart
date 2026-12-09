@@ -300,6 +300,15 @@ void main() {
       expect(pc.sent.toString(), isNot(contains('Secret')));
       expect(await pc.titles(), {'Secret'});
     });
+
+    test('not even if it says the person is someone else', () async {
+      final pc = await tampered();
+      server.claimedName = 'sam';
+      await pc.controller.signOut();
+      await pc.signIn(choice: LocalDataChoice.merge);
+      expect(pc.state.phase, SyncPhase.encryptionOff);
+      expect(pc.sent.toString(), isNot(contains('Secret')));
+    });
   });
 
   group('cut short', () {

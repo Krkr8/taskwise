@@ -73,4 +73,4 @@ For people who read code. The app's side is `app/lib/encryption/vault.dart` and 
 - **No silent downgrade:** a device that has seen its account encrypted never sends readable tasks because the server says encryption is off. It stops and asks.
 - **Web reminders:** the apps seal the texts with a key derived from the data key (HKDF), and the browser's service worker opens them. It never holds the data key itself.
 - **Interrupted half-way?** Any unlocked device that syncs sees that some records aren't sealed yet, and carries on.
-- **Not covered:** a malicious server can withhold changes or hand out an older version of a record it already had to a device that doesn't have a newer one. A device that has never been unlocked believes the server when it says encryption is off.
+- **Not covered:** a malicious server can withhold changes, make up (readable) records of its own, or hand out an older version of a record it already had to a device that doesn't have a newer one. A device that has never been unlocked believes the server when it says encryption is off.

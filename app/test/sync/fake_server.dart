@@ -10,6 +10,9 @@ class FakeSyncServer {
   FakeSyncServer({this.username = 'owner', this.password = 'a long password'});
 
   String username;
+
+  /// Who it says signed in, if that isn't true.
+  String? claimedName;
   String password;
 
   String setupSecret = 'the setup secret';
@@ -448,7 +451,7 @@ class FakeSyncServer {
   }
 
   Map<String, Object?> get _account => {
-    'username': username,
+    'username': claimedName ?? username,
     'owner': owner,
     'encryption': keyId,
   };

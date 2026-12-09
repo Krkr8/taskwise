@@ -316,7 +316,9 @@ class SyncController extends Notifier<SyncState> {
     final name = login.account?.username ?? username.trim();
     final db = ref.read(databaseProvider);
     final settings = ref.read(settingsRepositoryProvider);
-    final owner = SettingsRepository.syncDataOwnerOf(url, name);
+    // By the name the person typed: if the server could say they're someone
+    // else, it could have their tasks uploaded without encryption.
+    final owner = SettingsRepository.syncDataOwnerOf(url, username);
     final before = await settings.getSyncDataOwner();
     var remove = false;
     if (before != null && before != owner) {
