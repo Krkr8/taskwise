@@ -57,6 +57,17 @@ Off unless a person turns it on for their account. What it does and how: `docs/e
 - **Readable records (1.8.1).** Once a device has seen its account fully sealed (`SettingsRepository.getEncryptionSealed`, set in `SyncController._sealRest`), `SyncEngine.trustReadable` is false and readable records are refused unless they carry their sealed copy (`Vault.sealedCopyField`). Anything that builds a `SyncEngine` (the controller, `background/background_sync.dart`) must set it.
 - **Starting over** adds one to `accounts.enc_resets` (migration 9). `SyncController._checkResets` compares it with `getEncryptionResets` after each sync and uploads everything when it went up.
 
+## Lists (1.9.0)
+
+The Lists tab: series, anime, films, watch later and checklists. Design: `docs/superpowers/specs/2026-12-09-lists-design.md`.
+
+- **Records:** four sync types, `list`, `listItem`, `listPart` (a season, or an episode that is rated or has a note) and `watchLog` (episodes watched on one day). Models and logic in `shared/lib/src/models/list*.dart` and `shared/lib/src/logic/lists.dart` (stats, continuing-series reminders). The server keeps them in its generic `records` table.
+- **Tables** (schema 6) store each record's JSON in a `data` column, plus the ids they are looked up by. A field a newer app adds needs no migration and survives an older app's edit (`ListRepository._put` merges). Part and watch-log ids are derived (`derivedId`), so two devices rating the same episode write one record.
+- **Old servers:** the last pull page lists the record types the server takes (`types`). The app keeps it (`sync_server_types`) and holds back the others, so an app on an old self-hosted server keeps its lists on the device instead of failing to sync. A missing `types` means the nine types from before 1.9.0.
+- **Continuing-series reminders** are not tasks. `listReminderSources` makes an in-memory task and reminder with the id `list:<itemId>` for each item whose schedule has "Remind me" on; `notifications/list_reminders.dart` feeds them to the same planners as tasks (this device, the web push plan, background sync). They are always "projected" (no Done button); Done or Open opens the item (`openListItemRequest` in `ui/shared/lists/lists_tab.dart`), Snooze works as for tasks. A repeating task would get a new id every week, which is why they aren't tasks.
+- **Screens** are shared (`ui/shared/lists/`); each design gives them its look with a `ListsSkin` (`ui/designs/<name>/lists/`), set in its shell. A design without one gets `DefaultListsSkin`.
+- **The tab** is `ShellTab.lists`; `visibleShellTabsProvider` leaves it out when Settings → Tasks → "Show the Lists tab" is off (device-only), and the open tab goes back to Tasks.
+
 ## Web reminders (push)
 
 How a reminder reaches a browser that is closed:
@@ -86,7 +97,8 @@ ui/
     design.dart      the list of designs: each one's light/dark theme and its shell
     classic/ lapis/ slate/ brutal/
                      each design's own screens: shell (navigation), task list,
-                     task details, calendar, settings, theme
+                     task details, calendar, settings, theme, and the skin of
+                     the shared Lists screens (lists/)
   shared/            screens and widgets every design uses as they are: sign-in,
                      sync section, devices, categories, location permission and
                      debug, the map's providers, dialogs, the repeat editor,

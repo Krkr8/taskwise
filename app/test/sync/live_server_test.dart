@@ -16,6 +16,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
 import 'package:taskwise/encryption/vault.dart';
@@ -42,6 +43,9 @@ class _Device {
       TaskRepository(db, deviceId: id, clock: clock.call);
 
   Future<Task?> task(String id) => tasks.getTask(id);
+
+  ListRepository get lists =>
+      ListRepository(db, deviceId: id, clock: clock.call);
 }
 
 Future<_Device> _signIn(
@@ -177,6 +181,51 @@ void main() {
     await phone.db.close();
   }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
 
+  test('lists stay in step through the real server', () async {
+    final start = DateTime.now().toUtc();
+    final laptop = await _signIn('Live laptop', start);
+    final phone = await _signIn('Live phone', start);
+
+    final list = await laptop.lists.createList(
+      'Live anime',
+      ListType.anime,
+      0xFF1E88E5,
+    );
+    final show = await laptop.lists.addItem(list.id, 'Live show');
+    await laptop.lists.addEpisode(show.id);
+    await laptop.lists.savePart(
+      show.id,
+      season: 1,
+      episode: 1,
+      rating: () => 9,
+    );
+    await laptop.engine.sync();
+
+    await phone.engine.sync();
+    expect(
+      (await phone.lists.getLists()).map((l) => l.name),
+      contains('Live anime'),
+    );
+    final mirrored = (await phone.lists.getItem(show.id))!;
+    expect((mirrored.season, mirrored.episode), (1, 1));
+    expect((await phone.lists.watchParts(show.id).first).single.rating, 9);
+    expect((await phone.lists.watchStats().first).episodesThisMonth, 1);
+
+    // Deleting the list on the phone removes it on the laptop.
+    phone.clock.advance(const Duration(minutes: 1));
+    await phone.lists.deleteList(list.id);
+    await phone.engine.sync();
+    await laptop.engine.sync();
+    expect(
+      (await laptop.lists.getLists()).map((l) => l.id),
+      isNot(contains(list.id)),
+    );
+    expect(await laptop.lists.getItem(show.id), isNull);
+
+    await laptop.db.close();
+    await phone.db.close();
+  }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
+
   test('two people on one server never see each other’s tasks', () async {
     final start = DateTime.now().toUtc();
     final friendName = 'friend-${start.microsecondsSinceEpoch}';
@@ -297,6 +346,12 @@ void main() {
     final phone = await _signIn('Phone', start, username: name);
     final task = await laptop.tasks.createTask(title: 'A sealed title');
     await laptop.tasks.addSubtask(task.id, 'A sealed step');
+    final shows = await laptop.lists.createList(
+      'A sealed list',
+      ListType.series,
+      0xFF1E88E5,
+    );
+    final show = await laptop.lists.addItem(shows.id, 'A sealed show');
     await laptop.engine.sync();
 
     SyncEngine unlocked(_Device d, Vault vault) => SyncEngine(
@@ -338,6 +393,7 @@ void main() {
     );
     await phoneEngine.sync();
     expect((await phone.task(task.id))!.title, 'A sealed title');
+    expect((await phone.lists.getItem(show.id))!.title, 'A sealed show');
     await laptopEngine.sync();
     expect((await laptop.task(edit.id))!.title, 'A sealed edit');
     expect(await onServer(laptopEngine.api), isNot(contains('A sealed')));

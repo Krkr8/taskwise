@@ -30,6 +30,7 @@ A password link from the person who runs the server lets you sign in again, but 
 | | Can the person who runs the server see it? |
 |---|---|
 | Titles, notes, subtasks, dates, places, categories, tags | No |
+| Your lists: their names, what's in them, ratings, notes, who recommended something, what you watched when (1.9.0) | No |
 | The text of your reminders | No |
 | Your username, your devices' names, when they sync | Yes |
 | How many tasks you have, and when you change them | Yes |
@@ -47,7 +48,7 @@ And what it can't do:
 
 # التشفير
 
-عند تشغيل التشفير تُقفل مهامك على جهازك قبل إرسالها إلى الخادم، فلا يستطيع أحد قراءتها هناك، ولا حتى من يدير الخادم. التشفير اختياري.
+عند تشغيل التشفير تُقفل مهامك وقوائمك على جهازك قبل إرسالها إلى الخادم، فلا يستطيع أحد قراءتها هناك، ولا حتى من يدير الخادم. التشفير اختياري.
 
 1. حدّث Taskwise على **كل أجهزتك** إلى الإصدار 1.8.0 أو أحدث.
 2. افتح **الإعدادات ← المزامنة ← التشفير**، واختر **تشغيل التشفير**.
