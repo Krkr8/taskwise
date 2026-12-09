@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart' show EdgeInsets;
 
+bool isIos() => false;
+
 bool isIosBrowserTab() => false;
 
 bool guideDismissed() => false;

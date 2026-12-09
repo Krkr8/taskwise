@@ -2309,7 +2309,7 @@ abstract class AppLocalizations {
   /// No description provided for @locOnlyPhones.
   ///
   /// In en, this message translates to:
-  /// **'Only reminds on phones (iPhone and Android)'**
+  /// **'Only reminds on phones (Android, or an iPhone with a shortcut)'**
   String get locOnlyPhones;
 
   /// No description provided for @locPickerTitle.
@@ -2419,6 +2419,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You left the place for this task'**
   String get locNotifLeftNoName;
+
+  /// No description provided for @shortcutGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location reminders on iPhone'**
+  String get shortcutGuideTitle;
+
+  /// No description provided for @shortcutGuideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to get them on this iPhone'**
+  String get shortcutGuideSubtitle;
+
+  /// No description provided for @shortcutGuideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A web app can\'t follow your location, but your iPhone can. You set up a shortcut once for each place. It tells Taskwise when you arrive or leave, and Taskwise sends your reminders. It takes about 5 minutes.'**
+  String get shortcutGuideIntro;
+
+  /// No description provided for @shortcutOfferText.
+  ///
+  /// In en, this message translates to:
+  /// **'To remind you at a place, your iPhone needs a shortcut. You set it up once for each place.\n\nYou can do it later from Settings → Location reminders.'**
+  String get shortcutOfferText;
+
+  /// No description provided for @shortcutOfferShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me how'**
+  String get shortcutOfferShow;
+
+  /// No description provided for @shortcutStepNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get shortcutStepNotify;
+
+  /// No description provided for @shortcutNotifyFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'The next steps appear once notifications are on.'**
+  String get shortcutNotifyFirst;
+
+  /// No description provided for @shortcutStepPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the place'**
+  String get shortcutStepPlace;
+
+  /// No description provided for @shortcutPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get shortcutPlace;
+
+  /// No description provided for @shortcutNoPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no saved places yet. Add one in Settings → Saved places, then come back.'**
+  String get shortcutNoPlaces;
+
+  /// No description provided for @shortcutOnlySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This works for saved places. For a spot you picked on the map, tap its reminder in the task and save it as a place.'**
+  String get shortcutOnlySaved;
+
+  /// No description provided for @shortcutStepLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy your link'**
+  String get shortcutStepLink;
+
+  /// No description provided for @shortcutLinkPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it to yourself: whoever has this link can set off these reminders on your iPhone.'**
+  String get shortcutLinkPrivate;
+
+  /// No description provided for @shortcutMakeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Make my link'**
+  String get shortcutMakeLink;
+
+  /// No description provided for @shortcutHaveLink.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve made a link for this already. A new one replaces it, and a shortcut with the old one stops working.'**
+  String get shortcutHaveLink;
+
+  /// No description provided for @shortcutMakeNewLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new link'**
+  String get shortcutMakeNewLink;
+
+  /// No description provided for @shortcutStepMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the shortcut'**
+  String get shortcutStepMake;
+
+  /// No description provided for @shortcutMake1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Apple\'s Shortcuts app and tap +.'**
+  String get shortcutMake1;
+
+  /// No description provided for @shortcutMake2.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for “Get Contents of URL” and tap it.'**
+  String get shortcutMake2;
+
+  /// No description provided for @shortcutMake3.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap “URL” in it and paste your link.'**
+  String get shortcutMake3;
+
+  /// No description provided for @shortcutMake4.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the play button ▶ to try it. If your iPhone asks, tap Allow.'**
+  String get shortcutMake4;
+
+  /// No description provided for @shortcutStepAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it run by itself'**
+  String get shortcutStepAuto;
+
+  /// No description provided for @shortcutAutoOpenArrive.
+  ///
+  /// In en, this message translates to:
+  /// **'In the same shortcut, tap Automation and choose Arrive. If you closed it, tap Edit first.'**
+  String get shortcutAutoOpenArrive;
+
+  /// No description provided for @shortcutAutoOpenLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'In the same shortcut, tap Automation and choose Leave. If you closed it, tap Edit first.'**
+  String get shortcutAutoOpenLeave;
+
+  /// No description provided for @shortcutAutoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where {place} is. A circle of 100 m or more works best.'**
+  String shortcutAutoPlace(String place);
+
+  /// No description provided for @shortcutAutoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the arrow next to it and turn off Confirm Before Run.'**
+  String get shortcutAutoConfirm;
+
+  /// No description provided for @shortcutAutoLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap ⓘ, then Privacy, and turn on Allow Running When Locked. Then tap Done.'**
+  String get shortcutAutoLocked;
+
+  /// No description provided for @shortcutAutoOld.
+  ///
+  /// In en, this message translates to:
+  /// **'On iOS 26 or older, do this instead: in Shortcuts, tap Automation, then +. Choose Arrive or Leave and the place, choose Run Immediately, tap Next, and pick the shortcut you made.'**
+  String get shortcutAutoOld;
+
+  /// No description provided for @shortcutStepCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that it works'**
+  String get shortcutStepCheck;
+
+  /// No description provided for @shortcutCheckText.
+  ///
+  /// In en, this message translates to:
+  /// **'After you try the shortcut, come back here. It should say that it ran.'**
+  String get shortcutCheckText;
+
+  /// No description provided for @shortcutCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get shortcutCheckAgain;
+
+  /// No description provided for @shortcutNotRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Not run yet'**
+  String get shortcutNotRun;
+
+  /// No description provided for @shortcutLastRan.
+  ///
+  /// In en, this message translates to:
+  /// **'Last ran {when}'**
+  String shortcutLastRan(String when);
+
+  /// No description provided for @shortcutTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'If it doesn\'t work'**
+  String get shortcutTrouble;
+
+  /// No description provided for @shortcutTroubleLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'It doesn\'t run: on your iPhone, open Settings → Privacy & Security → Location Services → Shortcuts and allow your location.'**
+  String get shortcutTroubleLocation;
+
+  /// No description provided for @shortcutTroubleInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your iPhone needs internet at that moment.'**
+  String get shortcutTroubleInternet;
+
+  /// No description provided for @shortcutTroubleQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'It ran, but nothing came: check that an open task has a reminder for this place, and that Focus is off. Taskwise reminds you once, then stays quiet for 30 minutes.'**
+  String get shortcutTroubleQuiet;
+
+  /// No description provided for @shortcutTroubleOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your iPhone may also show its own notification that the shortcut ran. That\'s normal.'**
+  String get shortcutTroubleOwn;
+
+  /// No description provided for @shortcutServerOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server needs Taskwise 1.7.0 or later for this. Ask the person who runs it.'**
+  String get shortcutServerOld;
 
   /// No description provided for @placesTitle.
   ///

@@ -1419,7 +1419,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get locOnlyPhones => 'Only reminds on phones (iPhone and Android)';
+  String get locOnlyPhones =>
+      'Only reminds on phones (Android, or an iPhone with a shortcut)';
 
   @override
   String get locPickerTitle => 'Location reminder';
@@ -1481,6 +1482,146 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locNotifLeftNoName => 'You left the place for this task';
+
+  @override
+  String get shortcutGuideTitle => 'Location reminders on iPhone';
+
+  @override
+  String get shortcutGuideSubtitle => 'How to get them on this iPhone';
+
+  @override
+  String get shortcutGuideIntro =>
+      'A web app can\'t follow your location, but your iPhone can. You set up a shortcut once for each place. It tells Taskwise when you arrive or leave, and Taskwise sends your reminders. It takes about 5 minutes.';
+
+  @override
+  String get shortcutOfferText =>
+      'To remind you at a place, your iPhone needs a shortcut. You set it up once for each place.\n\nYou can do it later from Settings → Location reminders.';
+
+  @override
+  String get shortcutOfferShow => 'Show me how';
+
+  @override
+  String get shortcutStepNotify => 'Turn on notifications';
+
+  @override
+  String get shortcutNotifyFirst =>
+      'The next steps appear once notifications are on.';
+
+  @override
+  String get shortcutStepPlace => 'Choose the place';
+
+  @override
+  String get shortcutPlace => 'Place';
+
+  @override
+  String get shortcutNoPlaces =>
+      'You have no saved places yet. Add one in Settings → Saved places, then come back.';
+
+  @override
+  String get shortcutOnlySaved =>
+      'This works for saved places. For a spot you picked on the map, tap its reminder in the task and save it as a place.';
+
+  @override
+  String get shortcutStepLink => 'Copy your link';
+
+  @override
+  String get shortcutLinkPrivate =>
+      'Keep it to yourself: whoever has this link can set off these reminders on your iPhone.';
+
+  @override
+  String get shortcutMakeLink => 'Make my link';
+
+  @override
+  String get shortcutHaveLink =>
+      'You\'ve made a link for this already. A new one replaces it, and a shortcut with the old one stops working.';
+
+  @override
+  String get shortcutMakeNewLink => 'Make a new link';
+
+  @override
+  String get shortcutStepMake => 'Make the shortcut';
+
+  @override
+  String get shortcutMake1 => 'Open Apple\'s Shortcuts app and tap +.';
+
+  @override
+  String get shortcutMake2 => 'Search for “Get Contents of URL” and tap it.';
+
+  @override
+  String get shortcutMake3 => 'Tap “URL” in it and paste your link.';
+
+  @override
+  String get shortcutMake4 =>
+      'Tap the play button ▶ to try it. If your iPhone asks, tap Allow.';
+
+  @override
+  String get shortcutStepAuto => 'Make it run by itself';
+
+  @override
+  String get shortcutAutoOpenArrive =>
+      'In the same shortcut, tap Automation and choose Arrive. If you closed it, tap Edit first.';
+
+  @override
+  String get shortcutAutoOpenLeave =>
+      'In the same shortcut, tap Automation and choose Leave. If you closed it, tap Edit first.';
+
+  @override
+  String shortcutAutoPlace(String place) {
+    return 'Choose where $place is. A circle of 100 m or more works best.';
+  }
+
+  @override
+  String get shortcutAutoConfirm =>
+      'Tap the arrow next to it and turn off Confirm Before Run.';
+
+  @override
+  String get shortcutAutoLocked =>
+      'Tap ⓘ, then Privacy, and turn on Allow Running When Locked. Then tap Done.';
+
+  @override
+  String get shortcutAutoOld =>
+      'On iOS 26 or older, do this instead: in Shortcuts, tap Automation, then +. Choose Arrive or Leave and the place, choose Run Immediately, tap Next, and pick the shortcut you made.';
+
+  @override
+  String get shortcutStepCheck => 'Check that it works';
+
+  @override
+  String get shortcutCheckText =>
+      'After you try the shortcut, come back here. It should say that it ran.';
+
+  @override
+  String get shortcutCheckAgain => 'Check again';
+
+  @override
+  String get shortcutNotRun => 'Not run yet';
+
+  @override
+  String shortcutLastRan(String when) {
+    return 'Last ran $when';
+  }
+
+  @override
+  String get shortcutTrouble => 'If it doesn\'t work';
+
+  @override
+  String get shortcutTroubleLocation =>
+      'It doesn\'t run: on your iPhone, open Settings → Privacy & Security → Location Services → Shortcuts and allow your location.';
+
+  @override
+  String get shortcutTroubleInternet =>
+      'Your iPhone needs internet at that moment.';
+
+  @override
+  String get shortcutTroubleQuiet =>
+      'It ran, but nothing came: check that an open task has a reminder for this place, and that Focus is off. Taskwise reminds you once, then stays quiet for 30 minutes.';
+
+  @override
+  String get shortcutTroubleOwn =>
+      'Your iPhone may also show its own notification that the shortcut ran. That\'s normal.';
+
+  @override
+  String get shortcutServerOld =>
+      'Your server needs Taskwise 1.7.0 or later for this. Ask the person who runs it.';
 
   @override
   String get placesTitle => 'Saved places';

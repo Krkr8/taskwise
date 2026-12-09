@@ -11,6 +11,7 @@ import '../../../../data/app_settings.dart';
 import '../../../../location/location_reminder_sync.dart';
 import '../../../../notifications/reminder_scheduler.dart';
 import '../../../../state/providers.dart';
+import '../../../shared/location/iphone_shortcut_guide_page.dart';
 import '../../../shared/location/location_permission.dart';
 import '../../../shared/tasks/labels.dart';
 import '../common/brutal_widgets.dart';
@@ -23,6 +24,7 @@ import 'places_page.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../../../shared/settings/web_notifications_section.dart';
 import '../../../../platform/app_target.dart';
+import '../../../../platform/web_shell.dart';
 
 /// Settings destination: appearance, date & time, notifications,
 /// background (desktop) and categories.
@@ -335,6 +337,8 @@ class SettingsPage extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (ref.watch(webShellProvider).isIos)
+                  const IphoneShortcutGuideTile(),
                 if (!appTarget.isWeb &&
                     ref.watch(locationPlatformProvider).supported) ...[
                   // A gap before the rows about this phone.

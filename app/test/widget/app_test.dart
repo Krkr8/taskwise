@@ -1140,7 +1140,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LocationPickerPage), findsOneWidget);
     expect(
-      find.text('Only reminds on phones (iPhone and Android)'),
+      find.text(
+        'Only reminds on phones (Android, or an iPhone with a shortcut)',
+      ),
       findsOneWidget,
     );
 
@@ -1165,7 +1167,9 @@ void main() {
     expect(find.byType(LocationPickerPage), findsNothing);
     expect(find.text('Leave Corner Bakery · 30 m'), findsOneWidget);
     expect(
-      find.text('Only reminds on phones (iPhone and Android)'),
+      find.text(
+        'Only reminds on phones (Android, or an iPhone with a shortcut)',
+      ),
       findsOneWidget,
     );
     expect(find.byTooltip('Location reminders'), findsOneWidget); // the row
@@ -1248,7 +1252,9 @@ void main() {
     await tester.tap(find.text('At a location…'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Only reminds on phones (iPhone and Android)'),
+      find.text(
+        'Only reminds on phones (Android, or an iPhone with a shortcut)',
+      ),
       findsNothing,
     );
     await tester.enterText(

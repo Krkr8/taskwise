@@ -38,6 +38,9 @@ abstract final class SettingKeys {
   /// Whether notifications were turned on in this browser (`true`/`false`;
   /// absent before 1.4.0's renewal); device-only.
   static const webPushWanted = 'web_push_wanted';
+
+  /// The iPhone's location reminder guide was offered once; device-only.
+  static const shortcutGuideOffered = 'shortcut_guide_offered';
   static const thisDeviceId = 'this_device_id';
 
   // Sync (all device-only).
@@ -194,6 +197,16 @@ class SettingsRepository extends RepositoryBase {
 
   Future<void> setWebPushWanted(bool wanted) =>
       _put(SettingKeys.webPushWanted, '$wanted', synced: false);
+
+  /// Whether the guide to location reminders on the iPhone was offered.
+  Future<bool> getShortcutGuideOffered() async =>
+      await (db.select(db.settings)
+            ..where((s) => s.id.equals(SettingKeys.shortcutGuideOffered)))
+          .getSingleOrNull() !=
+      null;
+
+  Future<void> setShortcutGuideOffered() =>
+      _put(SettingKeys.shortcutGuideOffered, 'true', synced: false);
 
   // --------------------------------------------------------------- updates
 

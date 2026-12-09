@@ -39,7 +39,17 @@ enum _Phase {
 /// (`PUT /push/subscription`) and uploads this browser's push plan at once.
 /// The server then sends each reminder at its time (docs/sync-api.md).
 class WebNotificationsSection extends ConsumerStatefulWidget {
-  const WebNotificationsSection({super.key});
+  const WebNotificationsSection({
+    super.key,
+    this.onChanged,
+    this.canTurnOff = true,
+  });
+
+  /// Told whether notifications are on, when that's known or changes.
+  final ValueChanged<bool>? onChanged;
+
+  /// False: no button to turn them off (a guide that needs them on).
+  final bool canTurnOff;
 
   @override
   ConsumerState<WebNotificationsSection> createState() =>
@@ -72,7 +82,9 @@ class _WebNotificationsSectionState
       ref.read(syncControllerProvider.notifier).pushContext?.api;
 
   void _set(_Phase phase) {
-    if (mounted) setState(() => _phase = phase);
+    if (!mounted) return;
+    setState(() => _phase = phase);
+    widget.onChanged?.call(phase == _Phase.on);
   }
 
   Future<void> _load() async {
@@ -92,6 +104,7 @@ class _WebNotificationsSectionState
         WebPushStatus.on => _Phase.on,
       };
     });
+    widget.onChanged?.call(_phase == _Phase.on);
   }
 
   /// The plan follows the subscription, and the device list shows it.
@@ -153,6 +166,7 @@ class _WebNotificationsSectionState
           _phase = _Phase.off;
           _failed = true;
         });
+        widget.onChanged?.call(false);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -305,12 +319,13 @@ class _WebNotificationsSectionState
             subtitle: _plannedText(l10n),
             color: theme.colorScheme.primary,
           ),
-        button(
-          OutlinedButton(
-            onPressed: _busy ? null : _turnOff,
-            child: Text(l10n.webNotifTurnOff),
+        if (widget.canTurnOff)
+          button(
+            OutlinedButton(
+              onPressed: _busy ? null : _turnOff,
+              child: Text(l10n.webNotifTurnOff),
+            ),
           ),
-        ),
       ],
     };
     return Column(

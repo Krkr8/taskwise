@@ -12,6 +12,9 @@ import 'web_shell_stub.dart'
 /// the tasks tapped notifications ask for (see `WebOpenTaskListener`).
 /// [NoWebShell] outside the browser.
 abstract class WebShell {
+  /// An iPhone or iPad, in a browser tab or as the Home Screen app.
+  bool get isIos;
+
   /// An iPhone or iPad Safari tab, not the Home Screen app. The two keep
   /// separate storage on iOS, so the tab suggests the Home Screen first.
   bool get isIosBrowserTab;
@@ -46,6 +49,9 @@ class NoWebShell implements WebShell {
   const NoWebShell();
 
   @override
+  bool get isIos => false;
+
+  @override
   bool get isIosBrowserTab => false;
 
   @override
@@ -69,6 +75,9 @@ class NoWebShell implements WebShell {
 
 class BrowserWebShell implements WebShell {
   const BrowserWebShell();
+
+  @override
+  bool get isIos => impl.isIos();
 
   @override
   bool get isIosBrowserTab => impl.isIosBrowserTab();
@@ -106,10 +115,13 @@ bool isIosBrowserTabFor({
   required bool navigatorStandalone,
   required bool displayModeStandalone,
 }) {
-  final ios =
-      RegExp('iPhone|iPad|iPod').hasMatch(userAgent) ||
-      // iPadOS asks for desktop sites and says "Macintosh"; only the touch
-      // screen tells it from a Mac.
-      (userAgent.contains('Macintosh') && maxTouchPoints > 1);
+  final ios = isIosFor(userAgent: userAgent, maxTouchPoints: maxTouchPoints);
   return ios && !navigatorStandalone && !displayModeStandalone;
 }
+
+/// Whether a browser with this [userAgent] runs on an iPhone or iPad.
+bool isIosFor({required String userAgent, required int maxTouchPoints}) =>
+    RegExp('iPhone|iPad|iPod').hasMatch(userAgent) ||
+    // iPadOS asks for desktop sites and says "Macintosh"; only the touch
+    // screen tells it from a Mac.
+    (userAgent.contains('Macintosh') && maxTouchPoints > 1);

@@ -1447,7 +1447,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get locOnlyPhones => 'يذكّر على الهواتف فقط (آيفون وأندرويد)';
+  String get locOnlyPhones =>
+      'يذكّر على الهواتف فقط (أندرويد، أو آيفون مع اختصار)';
 
   @override
   String get locPickerTitle => 'تذكير بالمكان';
@@ -1509,6 +1510,147 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get locNotifLeftNoName => 'غادرت مكان هذه المهمة';
+
+  @override
+  String get shortcutGuideTitle => 'تذكيرات المكان على iPhone';
+
+  @override
+  String get shortcutGuideSubtitle => 'كيف تحصل عليها على هذا الـ iPhone';
+
+  @override
+  String get shortcutGuideIntro =>
+      'لا يستطيع تطبيق الويب متابعة موقعك، لكن iPhone يستطيع. تُعدّ اختصارًا مرة واحدة لكل مكان، فيُخبر Taskwise عند وصولك أو مغادرتك، ثم يرسل Taskwise تذكيراتك. يستغرق ذلك نحو 5 دقائق.';
+
+  @override
+  String get shortcutOfferText =>
+      'ليذكّرك Taskwise في مكان ما، يحتاج iPhone إلى اختصار تُعدّه مرة واحدة لكل مكان.\n\nيمكنك فعل ذلك لاحقًا من الإعدادات ← تذكيرات المكان.';
+
+  @override
+  String get shortcutOfferShow => 'أرني كيف';
+
+  @override
+  String get shortcutStepNotify => 'شغّل الإشعارات';
+
+  @override
+  String get shortcutNotifyFirst => 'تظهر الخطوات التالية بعد تشغيل الإشعارات.';
+
+  @override
+  String get shortcutStepPlace => 'اختر المكان';
+
+  @override
+  String get shortcutPlace => 'المكان';
+
+  @override
+  String get shortcutNoPlaces =>
+      'لا توجد أماكن محفوظة بعد. أضف مكانًا من الإعدادات ← الأماكن المحفوظة، ثم عد إلى هنا.';
+
+  @override
+  String get shortcutOnlySaved =>
+      'يعمل هذا مع الأماكن المحفوظة. إن اخترت نقطة على الخريطة، فاضغط على تذكيرها داخل المهمة واحفظها كمكان.';
+
+  @override
+  String get shortcutStepLink => 'انسخ رابطك';
+
+  @override
+  String get shortcutLinkPrivate =>
+      'لا تشاركه مع أحد: من يملك هذا الرابط يستطيع إطلاق هذه التذكيرات على جهازك.';
+
+  @override
+  String get shortcutMakeLink => 'أنشئ رابطي';
+
+  @override
+  String get shortcutHaveLink =>
+      'أنشأت رابطًا لهذا من قبل. الرابط الجديد يحل محله، ويتوقف الاختصار الذي فيه الرابط القديم.';
+
+  @override
+  String get shortcutMakeNewLink => 'أنشئ رابطًا جديدًا';
+
+  @override
+  String get shortcutStepMake => 'أنشئ الاختصار';
+
+  @override
+  String get shortcutMake1 =>
+      'افتح تطبيق الاختصارات (Shortcuts) من Apple واضغط +.';
+
+  @override
+  String get shortcutMake2 =>
+      'ابحث عن «إحضار محتويات عنوان URL» (Get Contents of URL) واضغط عليه.';
+
+  @override
+  String get shortcutMake3 => 'اضغط على كلمة «URL» فيه والصق رابطك.';
+
+  @override
+  String get shortcutMake4 =>
+      'اضغط زر التشغيل ▶ لتجربته. إن طلب iPhone الإذن، فاضغط «السماح».';
+
+  @override
+  String get shortcutStepAuto => 'اجعله يعمل تلقائيًا';
+
+  @override
+  String get shortcutAutoOpenArrive =>
+      'في الاختصار نفسه، اضغط «التحكم التلقائي» (Automation) واختر «وصول» (Arrive). إن كنت قد أغلقته، فاضغط «تحرير» أولًا.';
+
+  @override
+  String get shortcutAutoOpenLeave =>
+      'في الاختصار نفسه، اضغط «التحكم التلقائي» (Automation) واختر «مغادرة» (Leave). إن كنت قد أغلقته، فاضغط «تحرير» أولًا.';
+
+  @override
+  String shortcutAutoPlace(String place) {
+    return 'حدد موقع $place. الأفضل دائرة نصف قطرها 100 متر أو أكثر.';
+  }
+
+  @override
+  String get shortcutAutoConfirm =>
+      'اضغط السهم المجاور له وأوقف «التأكيد قبل التشغيل» (Confirm Before Run).';
+
+  @override
+  String get shortcutAutoLocked =>
+      'اضغط ⓘ ثم «الخصوصية» (Privacy)، وشغّل «السماح بالتشغيل عند القفل» (Allow Running When Locked). ثم اضغط «تم».';
+
+  @override
+  String get shortcutAutoOld =>
+      'في iOS 26 أو أقدم، افعل هذا بدلًا من ذلك: في تطبيق الاختصارات اضغط «التحكم التلقائي» (Automation) ثم +. اختر «وصول» أو «مغادرة» والمكان، واختر التشغيل فورًا (Run Immediately)، واضغط «التالي»، ثم اختر الاختصار الذي أنشأته.';
+
+  @override
+  String get shortcutStepCheck => 'تأكد من أنه يعمل';
+
+  @override
+  String get shortcutCheckText =>
+      'بعد تجربة الاختصار، عد إلى هنا. يجب أن ترى أنه عمل.';
+
+  @override
+  String get shortcutCheckAgain => 'تحقق مرة أخرى';
+
+  @override
+  String get shortcutNotRun => 'لم يعمل بعد';
+
+  @override
+  String shortcutLastRan(String when) {
+    return 'آخر تشغيل: $when';
+  }
+
+  @override
+  String get shortcutTrouble => 'إن لم يعمل';
+
+  @override
+  String get shortcutTroubleLocation =>
+      'لا يعمل تلقائيًا: على iPhone افتح الإعدادات ← الخصوصية والأمن ← خدمات الموقع ← الاختصارات، واسمح بالوصول إلى موقعك.';
+
+  @override
+  String get shortcutTroubleInternet =>
+      'يحتاج iPhone إلى الإنترنت في تلك اللحظة.';
+
+  @override
+  String get shortcutTroubleQuiet =>
+      'عمل الاختصار ولم يصلك شيء: تأكد من وجود مهمة مفتوحة لها تذكير في هذا المكان، ومن إيقاف نمط التركيز. يذكّرك Taskwise مرة ثم يصمت 30 دقيقة.';
+
+  @override
+  String get shortcutTroubleOwn =>
+      'قد يعرض iPhone أيضًا إشعاره الخاص بأن الاختصار عمل. هذا طبيعي.';
+
+  @override
+  String get shortcutServerOld =>
+      'يحتاج خادمك إلى Taskwise 1.7.0 أو أحدث. اطلب ذلك ممن يديره.';
 
   @override
   String get placesTitle => 'الأماكن المحفوظة';

@@ -7,15 +7,19 @@ import '../../../state/providers.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import '../../../platform/app_target.dart';
+import '../../../platform/web_shell.dart';
+import 'iphone_shortcut_guide_page.dart';
 
 /// Before the first location reminder on a phone: explains why Taskwise
 /// needs location "Always" ("All the time" on Android), then lets the
 /// phone ask. Does nothing on desktop or
-/// when permission is already settled (the banner covers "denied").
+/// when permission is already settled (the banner covers "denied"). In the
+/// iPhone's web app it offers the guide to the Shortcuts app instead, once.
 Future<void> ensureLocationPermission(
   BuildContext context,
   WidgetRef ref,
 ) async {
+  if (ref.read(webShellProvider).isIos) return _offerGuide(context, ref);
   if (!ref.read(locationPlatformProvider).supported) return;
   final notifier = ref.read(locationPermissionProvider.notifier);
   await notifier.refresh();
@@ -50,6 +54,33 @@ Future<void> ensureLocationPermission(
     ),
   );
   if (go ?? false) await notifier.request();
+}
+
+Future<void> _offerGuide(BuildContext context, WidgetRef ref) async {
+  final settings = ref.read(settingsRepositoryProvider);
+  if (await settings.getShortcutGuideOffered()) return;
+  await settings.setShortcutGuideOffered();
+  if (!context.mounted) return;
+  final l10n = context.l10n;
+  final show = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(Icons.location_on_outlined),
+      title: Text(l10n.shortcutGuideTitle),
+      content: SingleChildScrollView(child: Text(l10n.shortcutOfferText)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.syncBannerLater),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.shortcutOfferShow),
+        ),
+      ],
+    ),
+  );
+  if ((show ?? false) && context.mounted) showIphoneShortcutGuide(context);
 }
 
 /// "Location access: Always".

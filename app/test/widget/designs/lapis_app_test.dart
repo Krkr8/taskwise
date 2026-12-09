@@ -20,6 +20,7 @@ import 'package:taskwise/location/location_reminder_sync.dart';
 import 'package:taskwise/main.dart' show configureIntl;
 import 'package:taskwise/notifications/notifier.dart';
 import 'package:taskwise/notifications/reminder_scheduler.dart';
+import 'package:taskwise/platform/web_shell.dart';
 import 'package:taskwise/state/providers.dart';
 import 'package:taskwise/ui/shared/location/map_providers.dart';
 import 'package:taskwise/ui/designs/design.dart';
@@ -34,6 +35,7 @@ import 'package:taskwise/ui/designs/lapis/theme/app_theme.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../../assistant/fake_assistant_platform.dart';
+import '../web_shell_test.dart' show FakeWebShell;
 
 /// Tuesday 2026-10-20, 09:00 local.
 final _now = DateTime(2026, 10, 20, 9);
@@ -665,6 +667,30 @@ void main() {
     expect(find.widgetWithText(TextField, 'Renew passport'), findsOneWidget);
   });
 
+  for (final ios in [true, false]) {
+    appTest(
+      ios
+          ? "the iPhone's web app links to the location reminder guide"
+          : 'elsewhere there is no link to the iPhone guide',
+      (tester, repo) async {
+        await tester.tap(find.text('Settings').first);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Saved places'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Location reminders on iPhone'),
+          ios ? findsOneWidget : findsNothing,
+        );
+      },
+      overrides: [webShellProvider.overrideWithValue(FakeWebShell(isIos: ios))],
+    );
+  }
+
   appTest('notification settings are saved', (tester, repo) async {
     await tester.tap(find.text('Settings').first);
     await tester.pumpAndSettle();
@@ -707,7 +733,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LocationPickerPage), findsOneWidget);
     expect(
-      find.text('Only reminds on phones (iPhone and Android)'),
+      find.text(
+        'Only reminds on phones (Android, or an iPhone with a shortcut)',
+      ),
       findsOneWidget,
     );
 
@@ -732,7 +760,9 @@ void main() {
     expect(find.byType(LocationPickerPage), findsNothing);
     expect(find.text('Leave Corner Bakery · 30 m'), findsOneWidget);
     expect(
-      find.text('Only reminds on phones (iPhone and Android)'),
+      find.text(
+        'Only reminds on phones (Android, or an iPhone with a shortcut)',
+      ),
       findsOneWidget,
     );
     expect(find.byTooltip('Location reminders'), findsOneWidget); // the row
@@ -817,7 +847,9 @@ void main() {
     await tester.tap(find.text('At a location…'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Only reminds on phones (iPhone and Android)'),
+      find.text(
+        'Only reminds on phones (Android, or an iPhone with a shortcut)',
+      ),
       findsNothing,
     );
     await tester.enterText(

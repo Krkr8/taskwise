@@ -99,7 +99,7 @@ void main() {
     await tester.tap(find.text('At a location…'));
     await settle(tester);
     expect(
-      find.text('Only reminds on phones (iPhone and Android)'),
+      find.text('Only reminds on phones (Android, or an iPhone with a shortcut)'),
       findsOneWidget,
     );
     await tester.tap(find.widgetWithText(ChoiceChip, 'Home'));

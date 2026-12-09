@@ -11,7 +11,14 @@ import 'app_test.dart' show appTest;
 
 /// Pretends to be the browser around the web app.
 class FakeWebShell implements WebShell {
-  FakeWebShell({this.isIosBrowserTab = false, this.guideDismissed = false});
+  FakeWebShell({
+    this.isIosBrowserTab = false,
+    this.guideDismissed = false,
+    bool? isIos,
+  }) : isIos = isIos ?? isIosBrowserTab;
+
+  @override
+  final bool isIos;
 
   @override
   final bool isIosBrowserTab;

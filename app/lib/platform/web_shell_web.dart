@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:web/web.dart' as web;
 
 import 'page_reload_web.dart';
-import 'web_shell.dart' show isIosBrowserTabFor;
+import 'web_shell.dart' show isIosBrowserTabFor, isIosFor;
 
 // The page side of the service worker lives in web/index.html: it sets
 // `taskwiseNewVersionReady`, fires `taskwise-new-version` and defines
@@ -17,6 +17,11 @@ const _newVersionEvent = 'taskwise-new-version';
 const _openTaskEvent = 'taskwise-open-task';
 const _pendingTask = 'taskwisePendingTask';
 const _guideKey = 'taskwise.homeScreenGuideDismissed';
+
+bool isIos() => isIosFor(
+  userAgent: web.window.navigator.userAgent,
+  maxTouchPoints: web.window.navigator.maxTouchPoints,
+);
 
 bool isIosBrowserTab() {
   final navigator = web.window.navigator;
