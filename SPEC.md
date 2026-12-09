@@ -239,6 +239,11 @@ Two types, a task can mix both:
 - Classes and exams use `list:class:…` and `list:exam:…` ids for reminders (this device and web push; a cancelled class doesn't ring), the calendar (with a filter: everything, tasks only, one semester) and the opt-in Today strip (Settings → Tasks → "Show lessons in Tasks", off by default). They never become tasks.
 - Also: delete a season of a series or an anime (rating, notes and rated episodes; progress stays).
 
+### 3.16 Photos (M21)
+- Plan: `docs/superpowers/plans/2026-12-09-m21-photos.md` (design in the Lists spec). Setup: `docs/photos.md`. A list item can have its own photo (a poster, a cover), added on its page; it shows on the item page and as a thumbnail in the lists and search. No online movie database.
+- Each photo is shrunk on the device to a 600 px wide JPEG (at most 1800 px tall, quality 82; about 50-150 KB) and stored in S3 storage (Cloudflare R2 for the maintainer's server; any S3 service for self-hosters). The server keeps the storage keys and hands out 15-minute links; a `photos` table (migration 10) counts each account's bytes against a quota (`PHOTO_QUOTA_MB`, default 250). Without storage set up, the apps don't offer photos.
+- `ListItem.photoId` names the photo; the bytes never go through the sync. Each device keeps a cache and an outbox of uploads and deletes (local tables, schema 8). With encryption, the photo is sealed on the device before upload; turning encryption on or off re-uploads every photo under a new id. A deleted item's photo is deleted 10 minutes later (Undo cancels it). A removed account's photos are deleted by the daily job. Not in the backup file.
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -390,6 +395,10 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 ### M20 — Lessons
 - Asked for on 2026-12-09 with M19: semesters, subjects, attendance, lectures, grades and exams for the maintainer's friends who study. Details in 3.15.
 - **Done when:** tests pass (shared, server, app in every design, the live test with a semester), the design tour shows the Lessons screens in every design, class and exam reminders fire on Linux, Android and the web (and a cancelled class doesn't), and 1.10.0 is built as a draft release.
+
+### M21 — Photos
+- Asked for on 2026-12-09 with M19: a photo of your own for a list item, stored on Cloudflare R2. Details in 3.16.
+- **Done when:** tests pass (shared, server, app in every design, the live test with a photo), a photo added on one device shows on another (Linux, Android, the web app), sealed when encryption is on, the design tour shows photos in every design, and 1.11.0 is built as a draft release. Production photos need the maintainer's R2 keys.
 
 ---
 

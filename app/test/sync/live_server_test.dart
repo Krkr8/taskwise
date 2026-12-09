@@ -13,14 +13,18 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:taskwise/data/db/app_database.dart';
 import 'package:taskwise/data/repositories/lesson_repository.dart';
 import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
 import 'package:taskwise/encryption/vault.dart';
+import 'package:taskwise/photos/photo_codec.dart';
+import 'package:taskwise/photos/photo_service.dart';
 import 'package:taskwise/sync/sync_api.dart';
 import 'package:taskwise/sync/sync_engine.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
@@ -50,6 +54,30 @@ class _Device {
 
   LessonRepository get lessons =>
       LessonRepository(db, deviceId: id, clock: clock.call);
+
+  /// Photos through [api] (the engine's unless given) and [vault].
+  PhotoService photos({SyncApi? api, Vault? vault}) => PhotoService(
+    lists: lists,
+    context: () => (api: api ?? engine.api, vault: vault),
+    clock: clock.call,
+    autoRun: false,
+  );
+}
+
+/// A poster-like picture, as a file a person would pick.
+final Uint8List _poster = img.encodePng(
+  img.Image(width: 300, height: 450)..clear(img.ColorRgb8(30, 80, 160)),
+);
+
+/// Whether this server stores photos (the PHOTOS_S3_* variables are set).
+Future<bool> _photosOn(SyncApi api) async {
+  try {
+    await api.photoQuota();
+    return true;
+  } on SyncHttpException catch (e) {
+    if (e.code == 'photos_not_configured') return false;
+    rethrow;
+  }
 }
 
 Future<_Device> _signIn(
@@ -226,6 +254,48 @@ void main() {
     );
     expect(await laptop.lists.getItem(show.id), isNull);
 
+    await laptop.db.close();
+    await phone.db.close();
+  }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
+
+  test('a photo goes from one device to the other', () async {
+    final start = DateTime.now().toUtc();
+    final laptop = await _signIn('Live laptop', start);
+    final phone = await _signIn('Live phone', start);
+    if (!await _photosOn(laptop.engine.api)) {
+      markTestSkipped('The server has no photo storage (PHOTOS_S3_*)');
+      return;
+    }
+    final before = (await laptop.engine.api.photoQuota()).usedBytes;
+    final list = await laptop.lists.createList('Live films', ListType.films, 1);
+    final film = await laptop.lists.addItem(list.id, 'Live film');
+    final laptopPhotos = laptop.photos();
+    final id = await laptopPhotos.addPhoto(film.id, _poster);
+    await laptopPhotos.run();
+    expect(await laptop.lists.photos.pending(id), isNull);
+    await laptop.engine.sync();
+    final mine = (await laptop.lists.photos.cached(id))!.bytes;
+    final quota = await laptop.engine.api.photoQuota();
+    expect(quota.usedBytes, before + mine.length);
+
+    await phone.engine.sync();
+    expect((await phone.lists.getItem(film.id))!.photoId, id);
+    final shown = await phone.photos().load(id);
+    expect(shown, isA<PhotoReady>());
+    expect((shown as PhotoReady).bytes, mine);
+
+    // Removing it frees its space and the server forgets it.
+    await laptop.photos().removePhoto(film.id);
+    await laptopPhotos.run();
+    expect((await laptop.engine.api.photoQuota()).usedBytes, before);
+    await expectLater(
+      laptop.engine.api.photoDownload(id),
+      throwsA(
+        isA<SyncHttpException>().having((e) => e.code, 'code', 'not_found'),
+      ),
+    );
+    await laptop.lists.deleteList(list.id);
+    await laptop.engine.sync();
     await laptop.db.close();
     await phone.db.close();
   }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
@@ -420,6 +490,11 @@ void main() {
       0xFF1E88E5,
     );
     final show = await laptop.lists.addItem(shows.id, 'A sealed show');
+    final photosOn = await _photosOn(laptop.engine.api);
+    final plainPhoto = photosOn
+        ? await laptop.photos().addPhoto(show.id, _poster)
+        : null;
+    if (photosOn) await laptop.photos().run();
     await laptop.engine.sync();
 
     SyncEngine unlocked(_Device d, Vault vault) => SyncEngine(
@@ -448,6 +523,22 @@ void main() {
     await laptopEngine.convert(plain: false);
     expect((await laptopEngine.api.encryption()).remaining, 0);
     expect(await onServer(laptopEngine.api), isNot(contains('A sealed')));
+    if (plainPhoto != null) {
+      // The photo is uploaded again, sealed, under a new id.
+      laptop.clock.advance(const Duration(minutes: 1));
+      await laptop.photos(api: laptopEngine.api, vault: made.vault).run();
+      await laptopEngine.sync();
+      final sealedPhoto = (await laptop.lists.getItem(show.id))!.photoId!;
+      expect(sealedPhoto, isNot(plainPhoto));
+      final raw = await laptopEngine.api.getPhotoBytes(
+        await laptopEngine.api.photoDownload(sealedPhoto),
+      );
+      expect(sealedPhotoKey(raw!), made.vault.keyId);
+      await expectLater(
+        laptopEngine.api.photoDownload(plainPhoto),
+        fails('not_found'),
+      );
+    }
 
     // The phone has to unlock first; its edit waits until then.
     final edit = await phone.tasks.createTask(title: 'A sealed edit');
@@ -462,6 +553,19 @@ void main() {
     await phoneEngine.sync();
     expect((await phone.task(task.id))!.title, 'A sealed title');
     expect((await phone.lists.getItem(show.id))!.title, 'A sealed show');
+    if (plainPhoto != null) {
+      final photo = (await phone.lists.getItem(show.id))!.photoId!;
+      final locked = await phone.photos(api: phoneEngine.api).load(photo);
+      expect(locked, isA<PhotoLocked>());
+      final opened = await phone
+          .photos(api: phoneEngine.api, vault: phoneEngine.vault)
+          .load(photo);
+      expect(opened, isA<PhotoReady>());
+      expect(
+        (opened as PhotoReady).bytes,
+        (await laptop.lists.photos.cached(photo))!.bytes,
+      );
+    }
     await laptopEngine.sync();
     expect((await laptop.task(edit.id))!.title, 'A sealed edit');
     expect(await onServer(laptopEngine.api), isNot(contains('A sealed')));

@@ -32,9 +32,11 @@ A password link from the person who runs the server lets you sign in again, but 
 | Titles, notes, subtasks, dates, places, categories, tags | No |
 | Your lists: their names, what's in them, ratings, notes, who recommended something, what you watched when (1.9.0) | No |
 | Your lessons: semesters, subjects, class times and rooms, which classes you missed, lectures and their links, grades and exam dates (1.10.0) | No |
+| The photos of your list items (1.11.0) | No |
 | The text of your reminders | No |
 | Your username, your devices' names, when they sync | Yes |
 | How many tasks you have, and when you change them | Yes |
+| How many photos you have, and their sizes | Yes |
 | When your browser should remind you, and which place a location reminder on an iPhone belongs to (not its name) | Yes |
 
 And what it can't do:

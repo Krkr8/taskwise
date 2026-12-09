@@ -106,6 +106,14 @@ void main() {
     expect(arrival, dune);
   });
 
+  testWidgets('a first small photo doesn\'t read as 0 MB', (tester) async {
+    await start(
+      tester,
+      quota: (quotaBytes: 250 * 1024 * 1024, usedBytes: 18802, maxBytes: 1),
+    );
+    expect(find.text('0.1 MB of 250 MB used'), findsOneWidget);
+  });
+
   testWidgets('remove the photo', (tester) async {
     final (app, item) = await start(tester);
     await app.tapText('Add a photo');

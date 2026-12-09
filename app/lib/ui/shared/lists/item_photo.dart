@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -170,7 +171,8 @@ class _ItemPhotoPanelState extends ConsumerState<ItemPhotoPanel> {
   }
 
   static String _megabytes(BuildContext context, int bytes) {
-    final mb = bytes / (1024 * 1024);
+    // A few KB read as 0.1 MB, not as nothing used.
+    final mb = bytes == 0 ? 0.0 : math.max(bytes / (1024 * 1024), 0.1);
     final format = NumberFormat(
       mb >= 10 || mb == 0 ? '0' : '0.#',
       Localizations.localeOf(context).toLanguageTag(),

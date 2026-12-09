@@ -6,6 +6,19 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-10
+
+### Added
+
+- **Photos for your list items:** give a series, a film or anything on your lists its own poster or cover. Open the item and choose **Add a photo**. It shows on the item's page and next to the item in your lists and search, on all your devices. Taskwise makes it small (600 pixels wide) before uploading, so each photo takes about 100 KB. Your account has 250 MB for photos, about 3,000 posters; the item page shows how much you've used.
+- With **encryption** on, a photo is locked on your device before it's uploaded, like your tasks.
+
+### Changed
+
+- **Update the server** if you run your own. It adds a small table by itself. Photos also need S3 storage, such as Cloudflare R2, which has a free plan; [docs/photos.md](docs/photos.md) explains each step. Without it, everything else works and the apps don't offer photos.
+- Older apps keep syncing and don't show photos. An item deleted on an older app keeps its photo on the server, where it still counts toward your 250 MB, so update all your devices.
+- The backup file doesn't contain photos. They stay on the server.
+
 ## [1.10.0] - 2026-12-09
 
 ### Added

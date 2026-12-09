@@ -81,6 +81,17 @@ Semesters, subjects, classes, lectures and grades, behind the Lessons card on th
 - **Today strip:** with `showLessonsInTasks` on (device-only, off by default), `taskListRowsProvider` adds a `TaskListRow.extras` row under Today's header (and a Today section when no task is due today); each design draws it with `TodayExtras` (`ui/shared/tasks/today_extras.dart`) in its Lists look.
 - **Screens** are shared (`ui/shared/lists/lessons/`) and use the design's `ListsSkin`, which since 1.10.0 takes plain card and row data (`ListCardData`, `ItemRowData`) instead of a list or an item, plus a `meter` for the absence and lecture bars.
 
+## Photos (1.11.0)
+
+A list item's own photo. Plan: `docs/superpowers/plans/2026-12-09-m21-photos.md`; API: `docs/sync-api.md` → Photos; setup: `docs/photos.md`.
+
+- **Server:** `server/src/photos/` (`storage.ts`: the `PhotoStorage` interface and its S3 version with aws4fetch; `store.ts`: the `photos` table of migration 10, one row per photo with its size for the quota) and `server/src/routes/photos.ts`. The keys stay on the server; devices get 15-minute links. Objects are `a<accountId>/<photoId>`. The upload link signs `content-length`, so a device can't upload more than was counted. The daily job deletes a removed account's photos.
+- **Record:** `ListItem.photoId` names the photo; the bytes never go through the sync.
+- **App:** two local tables (schema 8, never synced): `photo_cache` (the plain bytes this device has, and how the server's copy is sealed) and `photo_ops` (the outbox: `upload` or `delete`, with a not-before time). `PhotoService` (`app/lib/photos/photo_service.dart`) shrinks a picked file to a 600 px JPEG (`photo_codec.dart`, `image` package, in an isolate), stores it and queues the upload, runs the outbox after every sync, downloads and opens photos on demand, and re-uploads under a new id each photo whose server copy is sealed otherwise than the account is now (encryption turned on or off). `photoQuotaProvider` asks `GET /photos` after the first sync: null hides the photo button.
+- **Sealed photos:** `Vault.sealPhoto`: `TWP1`, the key id, then AES-GCM with the photo id in the associated data.
+- **Deletes:** `ListRepository` queues a delete of an item's photo 10 minutes after the item's delete; Undo cancels it, or re-uploads this device's copy.
+- **Screens:** `ui/shared/lists/item_photo.dart` (the item page's panel, the list rows' thumbnail); each design frames them with `ListsSkin.photoFrame` (Brutal has its own).
+
 ## Web reminders (push)
 
 How a reminder reaches a browser that is closed:
