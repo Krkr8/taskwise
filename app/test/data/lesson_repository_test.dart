@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/db/app_database.dart';
 import 'package:taskwise/data/repositories/lesson_repository.dart';
@@ -136,6 +137,31 @@ void main() {
     ]);
     expect(await lessons.watchGradeItems().first, hasLength(1));
     expect(await lessons.watchMarks().first, hasLength(1));
+  });
+
+  test('Undo wins over its own delete in sync when another device stamped '
+      'a row ahead of this clock', () async {
+    final semester = await spring();
+    final subject = await lessons.addSubject(semester.id, 'Maths');
+    // Another device, two minutes ahead, edited the subject just now.
+    await db.customUpdate(
+      'UPDATE subjects SET updated_at = ? WHERE id = ?',
+      variables: [
+        Variable.withInt(
+          clock().add(const Duration(minutes: 2)).millisecondsSinceEpoch,
+        ),
+        Variable.withString(subject.id),
+      ],
+    );
+    final at = await lessons.deleteSemester(semester.id);
+    await lessons.restoreSemester(semester.id, at);
+
+    final revived = (await lessons.watchSubjects().first).single;
+    expect(revived.updatedAt.isAfter(at), isTrue);
+    expect(
+      (await lessons.watchSemesters().first).single.updatedAt.isAfter(at),
+      isTrue,
+    );
   });
 
   test('a subject whose semester is gone (deleted on another device) is '

@@ -148,6 +148,25 @@ void main() {
     expect(items.map((i) => i.id), [kept.id]);
   });
 
+  test('Undo of a list wins over its own delete in sync when another '
+      'device stamped an item ahead of this clock', () async {
+    final list = await lists.createList('Films', ListType.films, 1);
+    final item = await lists.addItem(list.id, 'Heat');
+    await db.customUpdate(
+      'UPDATE list_items SET updated_at = ? WHERE id = ?',
+      variables: [
+        Variable.withInt(
+          clock().add(const Duration(minutes: 2)).millisecondsSinceEpoch,
+        ),
+        Variable.withString(item.id),
+      ],
+    );
+    final at = await lists.deleteList(list.id);
+    await lists.restoreList(list.id, at);
+    final revived = (await lists.watchItems(list.id).first).single;
+    expect(revived.updatedAt.isAfter(at), isTrue);
+  });
+
   test('Undo of an item doesn\'t bring back a part deleted in the same '
       'millisecond', () async {
     final list = await lists.createList('Series', ListType.series, 1);

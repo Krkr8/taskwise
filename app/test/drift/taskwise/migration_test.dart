@@ -163,4 +163,21 @@ void main() {
     expect((queued.recordType, queued.recordId), ('semester', 's1'));
     await db.close();
   });
+
+  test('v6 to v7 pulls everything again, so lessons another device made '
+      'while this one ran 1.9.0 (and skipped them) arrive', () async {
+    final schema = await verifier.schemaAt(6);
+    schema.rawDatabase.execute(
+      'INSERT INTO settings (id, value, synced, updated_at, deleted) '
+      "VALUES ('sync_seq', '412', 0, 1000, 0)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 7);
+    final seq = await (db.select(
+      db.settings,
+    )..where((s) => s.id.equals('sync_seq'))).getSingle();
+    expect(seq.value, '0');
+    expect(await db.select(db.syncOutbox).get(), isEmpty);
+    await db.close();
+  });
 }

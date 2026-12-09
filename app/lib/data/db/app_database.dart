@@ -91,6 +91,14 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(schema.lecturesSubject);
         await m.createIndex(schema.gradeItemsSubject);
         await _createSyncTriggers();
+        // Pull everything again: a 1.9.0 (or older) app skipped the record
+        // types it didn't know, and its cursor went past them, so lessons
+        // made on another device before this update (and lists, for an app
+        // older than 1.9.0) would never arrive. Re-applied rows are cheap:
+        // same-stamp versions are dropped.
+        await customStatement(
+          "UPDATE settings SET value = '0' WHERE id = 'sync_seq'",
+        );
       },
     ),
   );

@@ -578,7 +578,8 @@ class ListRepository extends RepositoryBase with JsonRecords {
     'UPDATE ${table.actualTableName} SET deleted = 0, updated_at = ?, '
     'updated_by_device = ? WHERE id = ? AND deleted = 1 AND updated_at = ?',
     variables: [
-      Variable.withInt(now().millisecondsSinceEpoch),
+      // After [at] even when it's ahead of this clock, so Undo wins in sync.
+      Variable.withInt(reviveTime(at).millisecondsSinceEpoch),
       Variable.withString(deviceId),
       Variable.withString(id),
       Variable.withInt(at.millisecondsSinceEpoch),

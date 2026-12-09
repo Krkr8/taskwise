@@ -85,6 +85,10 @@ mixin JsonRecords on RepositoryBase {
 
   /// Undoes [tombstoneWhere] made at [at] (and only that one) on the rows
   /// [where] picks.
+  ///
+  /// The revived rows are stamped after [at] even when [at] is ahead of this
+  /// clock (another device's newer edit), so Undo wins over the delete in
+  /// sync.
   Future<void> reviveWhere(
     TableInfo<Table, Object?> table,
     String where,
@@ -94,13 +98,19 @@ mixin JsonRecords on RepositoryBase {
     'UPDATE ${table.actualTableName} SET deleted = 0, updated_at = ?, '
     'updated_by_device = ? WHERE deleted = 1 AND updated_at = ? AND ($where)',
     variables: [
-      Variable.withInt(now().millisecondsSinceEpoch),
+      Variable.withInt(reviveTime(at).millisecondsSinceEpoch),
       Variable.withString(deviceId),
       Variable.withInt(at.millisecondsSinceEpoch),
       ...variables,
     ],
     updates: {table},
   );
+
+  /// The stamp for undoing a delete made at [at]: now, or just after [at].
+  DateTime reviveTime(DateTime at) {
+    final t = now();
+    return t.isAfter(at) ? t : at.add(const Duration(milliseconds: 1));
+  }
 
   /// The time for a delete: now, or just after the newest change [rowsSql]
   /// finds (one `t` column), if that is now or later. Undo then brings back
