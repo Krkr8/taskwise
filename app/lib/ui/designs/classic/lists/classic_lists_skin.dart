@@ -113,8 +113,7 @@ class ClassicListsSkin extends ListsSkin {
   Widget itemRow(BuildContext context, ItemRowData data) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final item = data.item;
-    final done = item.done;
+    final done = data.done;
 
     return HoverSurface(
       onTap: data.onTap,
@@ -141,7 +140,7 @@ class ClassicListsSkin extends ListsSkin {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.title,
+                        data.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge?.copyWith(
@@ -179,7 +178,7 @@ class ClassicListsSkin extends ListsSkin {
                   ),
                 ),
               ),
-              if (item.favourite)
+              if (data.favourite)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
                   child: Icon(Icons.favorite, size: 18, color: scheme.primary),
@@ -218,7 +217,7 @@ class _ClassicListCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    final listColor = Color(data.list.colorValue);
+    final listColor = Color(data.colorValue);
     final onPill = listColor.computeLuminance() > 0.35
         ? const Color(0xFF1C1B1F)
         : Colors.white;
@@ -296,7 +295,7 @@ class _ClassicListCard extends StatelessWidget {
               ),
               const SizedBox(height: Spacing.md),
               Text(
-                data.list.name,
+                data.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(

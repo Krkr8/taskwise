@@ -638,6 +638,29 @@ class _SeasonsPanel extends ConsumerWidget {
                   onChanged: (rating) =>
                       repo.savePart(item.id, season: n, rating: () => rating),
                 ),
+                PopupMenuButton<void>(
+                  key: ValueKey('season-$n-menu'),
+                  tooltip: l10n.listsSeasonOptions,
+                  itemBuilder: (_) => [
+                    PopupMenuItem<void>(
+                      onTap: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final at = await repo.deleteSeason(item.id, n);
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(l10n.listsSeasonDeleted),
+                            action: SnackBarAction(
+                              label: l10n.undo,
+                              onPressed: () =>
+                                  repo.restoreSeason(item.id, n, at),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Text(l10n.listsDeleteSeason),
+                    ),
+                  ],
+                ),
               ],
             ),
             for (final episode in episodes(n))

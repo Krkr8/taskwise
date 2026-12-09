@@ -113,8 +113,7 @@ class BrutalListsSkin extends ListsSkin {
   Widget itemRow(BuildContext context, ItemRowData data) {
     final b = BrutalTheme.of(context);
     final theme = Theme.of(context);
-    final item = data.item;
-    final faded = item.done;
+    final faded = data.done;
     return Padding(
       padding: const EdgeInsetsDirectional.only(
         end: BrutalTheme.depthSmall,
@@ -140,7 +139,7 @@ class BrutalListsSkin extends ListsSkin {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.title,
+                      data.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -180,7 +179,7 @@ class BrutalListsSkin extends ListsSkin {
                   ],
                 ),
               ),
-              if (item.favourite)
+              if (data.favourite)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
                   child: Icon(Icons.favorite, size: 18, color: b.tomato),
@@ -227,7 +226,7 @@ class _Ticket extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = BrutalTheme.of(context);
     final theme = Theme.of(context);
-    final stub = Color(data.list.colorValue);
+    final stub = Color(data.colorValue);
     final onStub = stub.computeLuminance() > 0.35
         ? const Color(0xFF141414)
         : Colors.white;
@@ -250,7 +249,7 @@ class _Ticket extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    data.list.name,
+                    data.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge?.copyWith(

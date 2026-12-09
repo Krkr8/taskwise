@@ -2564,4 +2564,427 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listsClearDate => 'Clear date';
+
+  @override
+  String get lessonsTitle => 'Lessons';
+
+  @override
+  String get lessonsCardType => 'Semesters and classes';
+
+  @override
+  String lessonsSemesterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count semesters',
+      one: '1 semester',
+      zero: 'No semesters',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lessonsEmpty => 'No semesters yet. Add the one you\'re in.';
+
+  @override
+  String get lessonsAddSemester => 'New semester';
+
+  @override
+  String get lessonsEditSemester => 'Edit semester';
+
+  @override
+  String get lessonsDeleteSemester => 'Delete semester';
+
+  @override
+  String get lessonsSemesterDeleted => 'Semester deleted';
+
+  @override
+  String get lessonsToday => 'Today';
+
+  @override
+  String get lessonsUpcomingExams => 'Upcoming exams';
+
+  @override
+  String get lessonsSemesters => 'Semesters';
+
+  @override
+  String get lessonsAverage => 'Average';
+
+  @override
+  String get lessonsAverageAll => 'Average of all semesters';
+
+  @override
+  String get lessonsCredits => 'Credits';
+
+  @override
+  String lessonsCreditsOf(String done, String total) {
+    return '$done / $total';
+  }
+
+  @override
+  String get lessonsDefaults => 'Lesson defaults';
+
+  @override
+  String get lessonsName => 'Name';
+
+  @override
+  String get lessonsStarts => 'Starts';
+
+  @override
+  String get lessonsEnds => 'Ends';
+
+  @override
+  String get lessonsTotalCredits => 'Total credits';
+
+  @override
+  String get lessonsGrading => 'Grading';
+
+  @override
+  String get lessonsSystemCustom => 'Custom';
+
+  @override
+  String get lessonsSystemBologna => 'Bologna';
+
+  @override
+  String get lessonsSystemSemester => 'Semester (credit average)';
+
+  @override
+  String get lessonsPassMark => 'Pass mark (%)';
+
+  @override
+  String get lessonsBands => 'Grades';
+
+  @override
+  String get lessonsBandLabel => 'Grade';
+
+  @override
+  String get lessonsBandFrom => 'From (%)';
+
+  @override
+  String get lessonsAddBand => 'Add a grade';
+
+  @override
+  String get lessonsRemoveBand => 'Remove this grade';
+
+  @override
+  String get lessonsResetBands => 'Reset to the preset';
+
+  @override
+  String get lessonsBandExcellent => 'Excellent';
+
+  @override
+  String get lessonsBandVeryGood => 'Very good';
+
+  @override
+  String get lessonsBandGood => 'Good';
+
+  @override
+  String get lessonsBandFair => 'Fair';
+
+  @override
+  String get lessonsBandPass => 'Pass';
+
+  @override
+  String get lessonsBandFail => 'Fail';
+
+  @override
+  String get lessonsAddSubject => 'New subject';
+
+  @override
+  String get lessonsEditSubject => 'Edit subject';
+
+  @override
+  String get lessonsDeleteSubject => 'Delete subject';
+
+  @override
+  String get lessonsSubjectDeleted => 'Subject deleted';
+
+  @override
+  String get lessonsNoSubjects => 'No subjects yet.';
+
+  @override
+  String get lessonsAbsenceLimit => 'Absence limit (%)';
+
+  @override
+  String lessonsAbsent(String absent, String total, String percent) {
+    return 'Absent $absent of $total · $percent%';
+  }
+
+  @override
+  String get lessonsNoClasses => 'No classes yet';
+
+  @override
+  String get lessonsAbsenceWarn => 'Close to your absence limit';
+
+  @override
+  String get lessonsAbsenceOver => 'Over your absence limit';
+
+  @override
+  String lessonsLecturesProgress(String percent) {
+    return 'Lectures $percent%';
+  }
+
+  @override
+  String lessonsGradeSoFar(String percent) {
+    return 'So far $percent%';
+  }
+
+  @override
+  String lessonsGradeWithBand(String percent, String band) {
+    return 'So far $percent% · $band';
+  }
+
+  @override
+  String get lessonsPassing => 'Passing';
+
+  @override
+  String get lessonsFailing => 'Below the pass mark';
+
+  @override
+  String get lessonsAttendance => 'Attendance';
+
+  @override
+  String get lessonsShowAllClasses => 'Show all classes';
+
+  @override
+  String get lessonsOtherMarks => 'Other marks';
+
+  @override
+  String get lessonsOtherMarksHelp =>
+      'Their class time moved; they don\'t count.';
+
+  @override
+  String get lessonsClassTimes => 'Class times';
+
+  @override
+  String get lessonsAddClassTime => 'Add a class time';
+
+  @override
+  String get lessonsEditClassTime => 'Class time';
+
+  @override
+  String get lessonsRemoveClassTime => 'Remove this class time';
+
+  @override
+  String get lessonsDay => 'Day';
+
+  @override
+  String get lessonsRoom => 'Room';
+
+  @override
+  String lessonsClassTime(String day, String start, String end) {
+    return '$day, $start–$end';
+  }
+
+  @override
+  String get lessonsReminder => 'Reminder';
+
+  @override
+  String get lessonsNoReminder => 'No reminder';
+
+  @override
+  String get lessonsRemindAtStart => 'When it starts';
+
+  @override
+  String lessonsRemindMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes before',
+      one: '1 minute before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lessonsRemindHour => '1 hour before';
+
+  @override
+  String get lessonsRemindDay => '1 day before';
+
+  @override
+  String get lessonsLectures => 'Lectures';
+
+  @override
+  String get lessonsAddLecture => 'Add a lecture';
+
+  @override
+  String get lessonsEditLecture => 'Lecture';
+
+  @override
+  String get lessonsLectureTitle => 'Title';
+
+  @override
+  String get lessonsDate => 'Date';
+
+  @override
+  String get lessonsStatusNone => 'Not yet';
+
+  @override
+  String get lessonsStatusAttended => 'Attended';
+
+  @override
+  String get lessonsStatusStudied => 'Studied';
+
+  @override
+  String get lessonsStatusRevised => 'Revised';
+
+  @override
+  String get lessonsNextStatus => 'Move to the next step';
+
+  @override
+  String get lessonsLinks => 'Links';
+
+  @override
+  String get lessonsAddLink => 'Add a link';
+
+  @override
+  String get lessonsRemoveLink => 'Remove this link';
+
+  @override
+  String get lessonsOpenLink => 'Open';
+
+  @override
+  String get lessonsNotes => 'Notes';
+
+  @override
+  String get lessonsDeleteLecture => 'Delete lecture';
+
+  @override
+  String get lessonsGrades => 'Grades';
+
+  @override
+  String get lessonsAddGradeItem => 'Add a grade item';
+
+  @override
+  String get lessonsEditGradeItem => 'Grade item';
+
+  @override
+  String get lessonsDeleteGradeItem => 'Delete grade item';
+
+  @override
+  String get lessonsKindQuiz => 'Quiz';
+
+  @override
+  String get lessonsKindMidterm => 'Midterm';
+
+  @override
+  String get lessonsKindFinal => 'Final';
+
+  @override
+  String get lessonsKindAssignment => 'Assignment';
+
+  @override
+  String get lessonsKindOther => 'Other';
+
+  @override
+  String get lessonsScore => 'Score';
+
+  @override
+  String get lessonsFullMark => 'Full mark';
+
+  @override
+  String lessonsScoreOf(String score, String full) {
+    return '$score / $full';
+  }
+
+  @override
+  String get lessonsExamDate => 'Exam date';
+
+  @override
+  String get lessonsExamTime => 'Time';
+
+  @override
+  String get lessonsAllDay => 'All day';
+
+  @override
+  String get lessonsNeeded => 'What do I need?';
+
+  @override
+  String get lessonsNeededTarget => 'To reach';
+
+  @override
+  String lessonsNeededPass(String percent) {
+    return 'Pass ($percent%)';
+  }
+
+  @override
+  String lessonsNeededPoints(String points, String remaining, String percent) {
+    return 'You need $points of the $remaining marks left ($percent%).';
+  }
+
+  @override
+  String get lessonsNeededThere => 'You\'re already there.';
+
+  @override
+  String get lessonsNeededOut => 'Out of reach with the marks left.';
+
+  @override
+  String get lessonsNeededNone => 'Add grade items with full marks first.';
+
+  @override
+  String get lessonsMarkAttended => 'Attended';
+
+  @override
+  String get lessonsMarkAbsent => 'Absent';
+
+  @override
+  String get lessonsMarkCancelled => 'Cancelled';
+
+  @override
+  String get lessonsDefaultsSystem => 'New semesters grade with';
+
+  @override
+  String get lessonsDefaultsAbsence => 'Absence limit for new subjects (%)';
+
+  @override
+  String get lessonsDefaultsReminder => 'Class reminder for new subjects';
+
+  @override
+  String get lessonsDefaultsHelp =>
+      'New semesters and subjects start with these. What you already made keeps its own.';
+
+  @override
+  String get lessonsInvalidDates => 'The semester has to end after it starts.';
+
+  @override
+  String get listsSeasonOptions => 'Season options';
+
+  @override
+  String get listsDeleteSeason => 'Delete season';
+
+  @override
+  String get listsSeasonDeleted => 'Season deleted';
+
+  @override
+  String get lessonsSubjectsHeader => 'Subjects';
+
+  @override
+  String get lessonsCreditsShort => 'credits';
+
+  @override
+  String get lessonsKind => 'Kind';
+
+  @override
+  String get lessonsClearDate => 'Clear the date';
+
+  @override
+  String get lessonsClearMark => 'Clear this mark';
+
+  @override
+  String get lessonsLectureDeleted => 'Lecture deleted';
+
+  @override
+  String get lessonsGradeItemDeleted => 'Grade item deleted';
+
+  @override
+  String lessonsLinkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count links',
+      one: '1 link',
+    );
+    return '$_temp0';
+  }
 }

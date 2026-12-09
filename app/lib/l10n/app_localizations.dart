@@ -4255,6 +4255,762 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear date'**
   String get listsClearDate;
+
+  /// No description provided for @lessonsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons'**
+  String get lessonsTitle;
+
+  /// No description provided for @lessonsCardType.
+  ///
+  /// In en, this message translates to:
+  /// **'Semesters and classes'**
+  String get lessonsCardType;
+
+  /// No description provided for @lessonsSemesterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No semesters} =1{1 semester} other{{count} semesters}}'**
+  String lessonsSemesterCount(int count);
+
+  /// No description provided for @lessonsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No semesters yet. Add the one you\'re in.'**
+  String get lessonsEmpty;
+
+  /// No description provided for @lessonsAddSemester.
+  ///
+  /// In en, this message translates to:
+  /// **'New semester'**
+  String get lessonsAddSemester;
+
+  /// No description provided for @lessonsEditSemester.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit semester'**
+  String get lessonsEditSemester;
+
+  /// No description provided for @lessonsDeleteSemester.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete semester'**
+  String get lessonsDeleteSemester;
+
+  /// No description provided for @lessonsSemesterDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Semester deleted'**
+  String get lessonsSemesterDeleted;
+
+  /// No description provided for @lessonsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get lessonsToday;
+
+  /// No description provided for @lessonsUpcomingExams.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming exams'**
+  String get lessonsUpcomingExams;
+
+  /// No description provided for @lessonsSemesters.
+  ///
+  /// In en, this message translates to:
+  /// **'Semesters'**
+  String get lessonsSemesters;
+
+  /// No description provided for @lessonsAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get lessonsAverage;
+
+  /// No description provided for @lessonsAverageAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Average of all semesters'**
+  String get lessonsAverageAll;
+
+  /// No description provided for @lessonsCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get lessonsCredits;
+
+  /// No description provided for @lessonsCreditsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {total}'**
+  String lessonsCreditsOf(String done, String total);
+
+  /// No description provided for @lessonsDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson defaults'**
+  String get lessonsDefaults;
+
+  /// No description provided for @lessonsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get lessonsName;
+
+  /// No description provided for @lessonsStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get lessonsStarts;
+
+  /// No description provided for @lessonsEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get lessonsEnds;
+
+  /// No description provided for @lessonsTotalCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Total credits'**
+  String get lessonsTotalCredits;
+
+  /// No description provided for @lessonsGrading.
+  ///
+  /// In en, this message translates to:
+  /// **'Grading'**
+  String get lessonsGrading;
+
+  /// No description provided for @lessonsSystemCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get lessonsSystemCustom;
+
+  /// No description provided for @lessonsSystemBologna.
+  ///
+  /// In en, this message translates to:
+  /// **'Bologna'**
+  String get lessonsSystemBologna;
+
+  /// No description provided for @lessonsSystemSemester.
+  ///
+  /// In en, this message translates to:
+  /// **'Semester (credit average)'**
+  String get lessonsSystemSemester;
+
+  /// No description provided for @lessonsPassMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass mark (%)'**
+  String get lessonsPassMark;
+
+  /// No description provided for @lessonsBands.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades'**
+  String get lessonsBands;
+
+  /// No description provided for @lessonsBandLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade'**
+  String get lessonsBandLabel;
+
+  /// No description provided for @lessonsBandFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From (%)'**
+  String get lessonsBandFrom;
+
+  /// No description provided for @lessonsAddBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a grade'**
+  String get lessonsAddBand;
+
+  /// No description provided for @lessonsRemoveBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this grade'**
+  String get lessonsRemoveBand;
+
+  /// No description provided for @lessonsResetBands.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to the preset'**
+  String get lessonsResetBands;
+
+  /// No description provided for @lessonsBandExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get lessonsBandExcellent;
+
+  /// No description provided for @lessonsBandVeryGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Very good'**
+  String get lessonsBandVeryGood;
+
+  /// No description provided for @lessonsBandGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get lessonsBandGood;
+
+  /// No description provided for @lessonsBandFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get lessonsBandFair;
+
+  /// No description provided for @lessonsBandPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get lessonsBandPass;
+
+  /// No description provided for @lessonsBandFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Fail'**
+  String get lessonsBandFail;
+
+  /// No description provided for @lessonsAddSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'New subject'**
+  String get lessonsAddSubject;
+
+  /// No description provided for @lessonsEditSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit subject'**
+  String get lessonsEditSubject;
+
+  /// No description provided for @lessonsDeleteSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete subject'**
+  String get lessonsDeleteSubject;
+
+  /// No description provided for @lessonsSubjectDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject deleted'**
+  String get lessonsSubjectDeleted;
+
+  /// No description provided for @lessonsNoSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'No subjects yet.'**
+  String get lessonsNoSubjects;
+
+  /// No description provided for @lessonsAbsenceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence limit (%)'**
+  String get lessonsAbsenceLimit;
+
+  /// No description provided for @lessonsAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent {absent} of {total} · {percent}%'**
+  String lessonsAbsent(String absent, String total, String percent);
+
+  /// No description provided for @lessonsNoClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes yet'**
+  String get lessonsNoClasses;
+
+  /// No description provided for @lessonsAbsenceWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to your absence limit'**
+  String get lessonsAbsenceWarn;
+
+  /// No description provided for @lessonsAbsenceOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over your absence limit'**
+  String get lessonsAbsenceOver;
+
+  /// No description provided for @lessonsLecturesProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Lectures {percent}%'**
+  String lessonsLecturesProgress(String percent);
+
+  /// No description provided for @lessonsGradeSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'So far {percent}%'**
+  String lessonsGradeSoFar(String percent);
+
+  /// No description provided for @lessonsGradeWithBand.
+  ///
+  /// In en, this message translates to:
+  /// **'So far {percent}% · {band}'**
+  String lessonsGradeWithBand(String percent, String band);
+
+  /// No description provided for @lessonsPassing.
+  ///
+  /// In en, this message translates to:
+  /// **'Passing'**
+  String get lessonsPassing;
+
+  /// No description provided for @lessonsFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Below the pass mark'**
+  String get lessonsFailing;
+
+  /// No description provided for @lessonsAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get lessonsAttendance;
+
+  /// No description provided for @lessonsShowAllClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all classes'**
+  String get lessonsShowAllClasses;
+
+  /// No description provided for @lessonsOtherMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Other marks'**
+  String get lessonsOtherMarks;
+
+  /// No description provided for @lessonsOtherMarksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Their class time moved; they don\'t count.'**
+  String get lessonsOtherMarksHelp;
+
+  /// No description provided for @lessonsClassTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Class times'**
+  String get lessonsClassTimes;
+
+  /// No description provided for @lessonsAddClassTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a class time'**
+  String get lessonsAddClassTime;
+
+  /// No description provided for @lessonsEditClassTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Class time'**
+  String get lessonsEditClassTime;
+
+  /// No description provided for @lessonsRemoveClassTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this class time'**
+  String get lessonsRemoveClassTime;
+
+  /// No description provided for @lessonsDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get lessonsDay;
+
+  /// No description provided for @lessonsRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get lessonsRoom;
+
+  /// No description provided for @lessonsClassTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {start}–{end}'**
+  String lessonsClassTime(String day, String start, String end);
+
+  /// No description provided for @lessonsReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get lessonsReminder;
+
+  /// No description provided for @lessonsNoReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder'**
+  String get lessonsNoReminder;
+
+  /// No description provided for @lessonsRemindAtStart.
+  ///
+  /// In en, this message translates to:
+  /// **'When it starts'**
+  String get lessonsRemindAtStart;
+
+  /// No description provided for @lessonsRemindMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute before} other{{count} minutes before}}'**
+  String lessonsRemindMinutes(int count);
+
+  /// No description provided for @lessonsRemindHour.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour before'**
+  String get lessonsRemindHour;
+
+  /// No description provided for @lessonsRemindDay.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day before'**
+  String get lessonsRemindDay;
+
+  /// No description provided for @lessonsLectures.
+  ///
+  /// In en, this message translates to:
+  /// **'Lectures'**
+  String get lessonsLectures;
+
+  /// No description provided for @lessonsAddLecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a lecture'**
+  String get lessonsAddLecture;
+
+  /// No description provided for @lessonsEditLecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture'**
+  String get lessonsEditLecture;
+
+  /// No description provided for @lessonsLectureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get lessonsLectureTitle;
+
+  /// No description provided for @lessonsDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get lessonsDate;
+
+  /// No description provided for @lessonsStatusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get lessonsStatusNone;
+
+  /// No description provided for @lessonsStatusAttended.
+  ///
+  /// In en, this message translates to:
+  /// **'Attended'**
+  String get lessonsStatusAttended;
+
+  /// No description provided for @lessonsStatusStudied.
+  ///
+  /// In en, this message translates to:
+  /// **'Studied'**
+  String get lessonsStatusStudied;
+
+  /// No description provided for @lessonsStatusRevised.
+  ///
+  /// In en, this message translates to:
+  /// **'Revised'**
+  String get lessonsStatusRevised;
+
+  /// No description provided for @lessonsNextStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to the next step'**
+  String get lessonsNextStatus;
+
+  /// No description provided for @lessonsLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get lessonsLinks;
+
+  /// No description provided for @lessonsAddLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a link'**
+  String get lessonsAddLink;
+
+  /// No description provided for @lessonsRemoveLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this link'**
+  String get lessonsRemoveLink;
+
+  /// No description provided for @lessonsOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get lessonsOpenLink;
+
+  /// No description provided for @lessonsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get lessonsNotes;
+
+  /// No description provided for @lessonsDeleteLecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete lecture'**
+  String get lessonsDeleteLecture;
+
+  /// No description provided for @lessonsGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades'**
+  String get lessonsGrades;
+
+  /// No description provided for @lessonsAddGradeItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a grade item'**
+  String get lessonsAddGradeItem;
+
+  /// No description provided for @lessonsEditGradeItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade item'**
+  String get lessonsEditGradeItem;
+
+  /// No description provided for @lessonsDeleteGradeItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete grade item'**
+  String get lessonsDeleteGradeItem;
+
+  /// No description provided for @lessonsKindQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get lessonsKindQuiz;
+
+  /// No description provided for @lessonsKindMidterm.
+  ///
+  /// In en, this message translates to:
+  /// **'Midterm'**
+  String get lessonsKindMidterm;
+
+  /// No description provided for @lessonsKindFinal.
+  ///
+  /// In en, this message translates to:
+  /// **'Final'**
+  String get lessonsKindFinal;
+
+  /// No description provided for @lessonsKindAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment'**
+  String get lessonsKindAssignment;
+
+  /// No description provided for @lessonsKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get lessonsKindOther;
+
+  /// No description provided for @lessonsScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get lessonsScore;
+
+  /// No description provided for @lessonsFullMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Full mark'**
+  String get lessonsFullMark;
+
+  /// No description provided for @lessonsScoreOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} / {full}'**
+  String lessonsScoreOf(String score, String full);
+
+  /// No description provided for @lessonsExamDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam date'**
+  String get lessonsExamDate;
+
+  /// No description provided for @lessonsExamTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get lessonsExamTime;
+
+  /// No description provided for @lessonsAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get lessonsAllDay;
+
+  /// No description provided for @lessonsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'What do I need?'**
+  String get lessonsNeeded;
+
+  /// No description provided for @lessonsNeededTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'To reach'**
+  String get lessonsNeededTarget;
+
+  /// No description provided for @lessonsNeededPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass ({percent}%)'**
+  String lessonsNeededPass(String percent);
+
+  /// No description provided for @lessonsNeededPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'You need {points} of the {remaining} marks left ({percent}%).'**
+  String lessonsNeededPoints(String points, String remaining, String percent);
+
+  /// No description provided for @lessonsNeededThere.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already there.'**
+  String get lessonsNeededThere;
+
+  /// No description provided for @lessonsNeededOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of reach with the marks left.'**
+  String get lessonsNeededOut;
+
+  /// No description provided for @lessonsNeededNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add grade items with full marks first.'**
+  String get lessonsNeededNone;
+
+  /// No description provided for @lessonsMarkAttended.
+  ///
+  /// In en, this message translates to:
+  /// **'Attended'**
+  String get lessonsMarkAttended;
+
+  /// No description provided for @lessonsMarkAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get lessonsMarkAbsent;
+
+  /// No description provided for @lessonsMarkCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get lessonsMarkCancelled;
+
+  /// No description provided for @lessonsDefaultsSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'New semesters grade with'**
+  String get lessonsDefaultsSystem;
+
+  /// No description provided for @lessonsDefaultsAbsence.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence limit for new subjects (%)'**
+  String get lessonsDefaultsAbsence;
+
+  /// No description provided for @lessonsDefaultsReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Class reminder for new subjects'**
+  String get lessonsDefaultsReminder;
+
+  /// No description provided for @lessonsDefaultsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'New semesters and subjects start with these. What you already made keeps its own.'**
+  String get lessonsDefaultsHelp;
+
+  /// No description provided for @lessonsInvalidDates.
+  ///
+  /// In en, this message translates to:
+  /// **'The semester has to end after it starts.'**
+  String get lessonsInvalidDates;
+
+  /// No description provided for @listsSeasonOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Season options'**
+  String get listsSeasonOptions;
+
+  /// No description provided for @listsDeleteSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete season'**
+  String get listsDeleteSeason;
+
+  /// No description provided for @listsSeasonDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Season deleted'**
+  String get listsSeasonDeleted;
+
+  /// No description provided for @lessonsSubjectsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects'**
+  String get lessonsSubjectsHeader;
+
+  /// No description provided for @lessonsCreditsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'credits'**
+  String get lessonsCreditsShort;
+
+  /// No description provided for @lessonsKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get lessonsKind;
+
+  /// No description provided for @lessonsClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the date'**
+  String get lessonsClearDate;
+
+  /// No description provided for @lessonsClearMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this mark'**
+  String get lessonsClearMark;
+
+  /// No description provided for @lessonsLectureDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture deleted'**
+  String get lessonsLectureDeleted;
+
+  /// No description provided for @lessonsGradeItemDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade item deleted'**
+  String get lessonsGradeItemDeleted;
+
+  /// No description provided for @lessonsLinkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 link} other{{count} links}}'**
+  String lessonsLinkCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -2603,4 +2603,435 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listsClearDate => 'مسح التاريخ';
+
+  @override
+  String get lessonsTitle => 'الدروس';
+
+  @override
+  String get lessonsCardType => 'الفصول والمحاضرات';
+
+  @override
+  String lessonsSemesterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فصل',
+      many: '$count فصلًا',
+      few: '$count فصول',
+      two: 'فصلان',
+      one: 'فصل واحد',
+      zero: 'لا فصول',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lessonsEmpty => 'لا فصول بعد. أضف الفصل الذي تدرسه الآن.';
+
+  @override
+  String get lessonsAddSemester => 'فصل جديد';
+
+  @override
+  String get lessonsEditSemester => 'تعديل الفصل';
+
+  @override
+  String get lessonsDeleteSemester => 'حذف الفصل';
+
+  @override
+  String get lessonsSemesterDeleted => 'حُذف الفصل';
+
+  @override
+  String get lessonsToday => 'اليوم';
+
+  @override
+  String get lessonsUpcomingExams => 'الامتحانات القادمة';
+
+  @override
+  String get lessonsSemesters => 'الفصول';
+
+  @override
+  String get lessonsAverage => 'المعدل';
+
+  @override
+  String get lessonsAverageAll => 'معدل كل الفصول';
+
+  @override
+  String get lessonsCredits => 'الوحدات';
+
+  @override
+  String lessonsCreditsOf(String done, String total) {
+    return '$done / $total';
+  }
+
+  @override
+  String get lessonsDefaults => 'إعدادات الدروس الافتراضية';
+
+  @override
+  String get lessonsName => 'الاسم';
+
+  @override
+  String get lessonsStarts => 'يبدأ';
+
+  @override
+  String get lessonsEnds => 'ينتهي';
+
+  @override
+  String get lessonsTotalCredits => 'مجموع الوحدات';
+
+  @override
+  String get lessonsGrading => 'نظام الدرجات';
+
+  @override
+  String get lessonsSystemCustom => 'مخصص';
+
+  @override
+  String get lessonsSystemBologna => 'بولونيا';
+
+  @override
+  String get lessonsSystemSemester => 'فصلي (معدل بالوحدات)';
+
+  @override
+  String get lessonsPassMark => 'درجة النجاح (%)';
+
+  @override
+  String get lessonsBands => 'التقديرات';
+
+  @override
+  String get lessonsBandLabel => 'التقدير';
+
+  @override
+  String get lessonsBandFrom => 'من (%)';
+
+  @override
+  String get lessonsAddBand => 'إضافة تقدير';
+
+  @override
+  String get lessonsRemoveBand => 'إزالة هذا التقدير';
+
+  @override
+  String get lessonsResetBands => 'إعادة إلى الافتراضي';
+
+  @override
+  String get lessonsBandExcellent => 'امتياز';
+
+  @override
+  String get lessonsBandVeryGood => 'جيد جدًا';
+
+  @override
+  String get lessonsBandGood => 'جيد';
+
+  @override
+  String get lessonsBandFair => 'متوسط';
+
+  @override
+  String get lessonsBandPass => 'مقبول';
+
+  @override
+  String get lessonsBandFail => 'راسب';
+
+  @override
+  String get lessonsAddSubject => 'مادة جديدة';
+
+  @override
+  String get lessonsEditSubject => 'تعديل المادة';
+
+  @override
+  String get lessonsDeleteSubject => 'حذف المادة';
+
+  @override
+  String get lessonsSubjectDeleted => 'حُذفت المادة';
+
+  @override
+  String get lessonsNoSubjects => 'لا مواد بعد.';
+
+  @override
+  String get lessonsAbsenceLimit => 'حد الغياب (%)';
+
+  @override
+  String lessonsAbsent(String absent, String total, String percent) {
+    return 'غياب $absent من $total · $percent%';
+  }
+
+  @override
+  String get lessonsNoClasses => 'لا محاضرات بعد';
+
+  @override
+  String get lessonsAbsenceWarn => 'قريب من حد الغياب';
+
+  @override
+  String get lessonsAbsenceOver => 'تجاوزت حد الغياب';
+
+  @override
+  String lessonsLecturesProgress(String percent) {
+    return 'المحاضرات $percent%';
+  }
+
+  @override
+  String lessonsGradeSoFar(String percent) {
+    return 'حتى الآن $percent%';
+  }
+
+  @override
+  String lessonsGradeWithBand(String percent, String band) {
+    return 'حتى الآن $percent% · $band';
+  }
+
+  @override
+  String get lessonsPassing => 'ناجح';
+
+  @override
+  String get lessonsFailing => 'دون درجة النجاح';
+
+  @override
+  String get lessonsAttendance => 'الحضور';
+
+  @override
+  String get lessonsShowAllClasses => 'عرض كل المحاضرات';
+
+  @override
+  String get lessonsOtherMarks => 'علامات أخرى';
+
+  @override
+  String get lessonsOtherMarksHelp => 'تغيّر وقت محاضراتها، فلا تُحتسب.';
+
+  @override
+  String get lessonsClassTimes => 'أوقات المحاضرات';
+
+  @override
+  String get lessonsAddClassTime => 'إضافة وقت محاضرة';
+
+  @override
+  String get lessonsEditClassTime => 'وقت المحاضرة';
+
+  @override
+  String get lessonsRemoveClassTime => 'إزالة وقت المحاضرة';
+
+  @override
+  String get lessonsDay => 'اليوم';
+
+  @override
+  String get lessonsRoom => 'القاعة';
+
+  @override
+  String lessonsClassTime(String day, String start, String end) {
+    return '$day، $start–$end';
+  }
+
+  @override
+  String get lessonsReminder => 'التذكير';
+
+  @override
+  String get lessonsNoReminder => 'بلا تذكير';
+
+  @override
+  String get lessonsRemindAtStart => 'عند البدء';
+
+  @override
+  String lessonsRemindMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبل $count دقيقة',
+      many: 'قبل $count دقيقة',
+      few: 'قبل $count دقائق',
+      two: 'قبل دقيقتين',
+      one: 'قبل دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lessonsRemindHour => 'قبل ساعة';
+
+  @override
+  String get lessonsRemindDay => 'قبل يوم';
+
+  @override
+  String get lessonsLectures => 'المحاضرات';
+
+  @override
+  String get lessonsAddLecture => 'إضافة محاضرة';
+
+  @override
+  String get lessonsEditLecture => 'المحاضرة';
+
+  @override
+  String get lessonsLectureTitle => 'العنوان';
+
+  @override
+  String get lessonsDate => 'التاريخ';
+
+  @override
+  String get lessonsStatusNone => 'لم تبدأ';
+
+  @override
+  String get lessonsStatusAttended => 'حضرتها';
+
+  @override
+  String get lessonsStatusStudied => 'درستها';
+
+  @override
+  String get lessonsStatusRevised => 'راجعتها';
+
+  @override
+  String get lessonsNextStatus => 'انتقل إلى الخطوة التالية';
+
+  @override
+  String get lessonsLinks => 'الروابط';
+
+  @override
+  String get lessonsAddLink => 'إضافة رابط';
+
+  @override
+  String get lessonsRemoveLink => 'إزالة الرابط';
+
+  @override
+  String get lessonsOpenLink => 'فتح';
+
+  @override
+  String get lessonsNotes => 'ملاحظات';
+
+  @override
+  String get lessonsDeleteLecture => 'حذف المحاضرة';
+
+  @override
+  String get lessonsGrades => 'الدرجات';
+
+  @override
+  String get lessonsAddGradeItem => 'إضافة درجة';
+
+  @override
+  String get lessonsEditGradeItem => 'الدرجة';
+
+  @override
+  String get lessonsDeleteGradeItem => 'حذف الدرجة';
+
+  @override
+  String get lessonsKindQuiz => 'اختبار قصير';
+
+  @override
+  String get lessonsKindMidterm => 'امتحان نصف الفصل';
+
+  @override
+  String get lessonsKindFinal => 'الامتحان النهائي';
+
+  @override
+  String get lessonsKindAssignment => 'واجب';
+
+  @override
+  String get lessonsKindOther => 'أخرى';
+
+  @override
+  String get lessonsScore => 'الدرجة';
+
+  @override
+  String get lessonsFullMark => 'الدرجة الكاملة';
+
+  @override
+  String lessonsScoreOf(String score, String full) {
+    return '$score / $full';
+  }
+
+  @override
+  String get lessonsExamDate => 'موعد الامتحان';
+
+  @override
+  String get lessonsExamTime => 'الوقت';
+
+  @override
+  String get lessonsAllDay => 'طوال اليوم';
+
+  @override
+  String get lessonsNeeded => 'كم أحتاج؟';
+
+  @override
+  String get lessonsNeededTarget => 'للوصول إلى';
+
+  @override
+  String lessonsNeededPass(String percent) {
+    return 'النجاح ($percent%)';
+  }
+
+  @override
+  String lessonsNeededPoints(String points, String remaining, String percent) {
+    return 'تحتاج $points من أصل $remaining درجة متبقية ($percent%).';
+  }
+
+  @override
+  String get lessonsNeededThere => 'وصلت إليها بالفعل.';
+
+  @override
+  String get lessonsNeededOut => 'لا يمكن الوصول إليها بالدرجات المتبقية.';
+
+  @override
+  String get lessonsNeededNone => 'أضف درجات بدرجاتها الكاملة أولًا.';
+
+  @override
+  String get lessonsMarkAttended => 'حاضر';
+
+  @override
+  String get lessonsMarkAbsent => 'غائب';
+
+  @override
+  String get lessonsMarkCancelled => 'ملغاة';
+
+  @override
+  String get lessonsDefaultsSystem => 'الفصول الجديدة تستخدم';
+
+  @override
+  String get lessonsDefaultsAbsence => 'حد الغياب للمواد الجديدة (%)';
+
+  @override
+  String get lessonsDefaultsReminder => 'تذكير المحاضرات للمواد الجديدة';
+
+  @override
+  String get lessonsDefaultsHelp =>
+      'تبدأ الفصول والمواد الجديدة بهذه القيم. ما أنشأته سابقًا يحتفظ بقيمه.';
+
+  @override
+  String get lessonsInvalidDates => 'يجب أن ينتهي الفصل بعد أن يبدأ.';
+
+  @override
+  String get listsSeasonOptions => 'خيارات الموسم';
+
+  @override
+  String get listsDeleteSeason => 'حذف الموسم';
+
+  @override
+  String get listsSeasonDeleted => 'حُذف الموسم';
+
+  @override
+  String get lessonsSubjectsHeader => 'المواد';
+
+  @override
+  String get lessonsCreditsShort => 'وحدات';
+
+  @override
+  String get lessonsKind => 'النوع';
+
+  @override
+  String get lessonsClearDate => 'مسح التاريخ';
+
+  @override
+  String get lessonsClearMark => 'مسح هذه العلامة';
+
+  @override
+  String get lessonsLectureDeleted => 'حُذفت المحاضرة';
+
+  @override
+  String get lessonsGradeItemDeleted => 'حُذف بند الدرجة';
+
+  @override
+  String lessonsLinkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رابط',
+      many: '$count رابطًا',
+      few: '$count روابط',
+      two: 'رابطان',
+      one: 'رابط واحد',
+    );
+    return '$_temp0';
+  }
 }

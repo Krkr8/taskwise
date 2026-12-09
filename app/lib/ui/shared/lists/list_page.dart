@@ -144,7 +144,9 @@ class _ListPageState extends ConsumerState<ListPage> {
             )
           : null;
       return skin.itemRow(context, (
-        item: item,
+        title: item.title,
+        done: item.done,
+        favourite: item.favourite,
         subtitle: l10n.itemSubtitle(item, type),
         leading: leading,
         trailing: trailing,

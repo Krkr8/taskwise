@@ -21,7 +21,7 @@ class LapisListsSkin extends ListsSkin {
   Widget listCard(BuildContext context, ListCardData data) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final listColor = Color(data.list.colorValue);
+    final listColor = Color(data.colorValue);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -53,7 +53,7 @@ class LapisListsSkin extends ListsSkin {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      data.list.name,
+                      data.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium,
@@ -173,7 +173,7 @@ class LapisListsSkin extends ListsSkin {
   Widget itemRow(BuildContext context, ItemRowData data) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final done = data.item.done;
+    final done = data.done;
     return Material(
       color: scheme.surfaceContainerLow,
       child: InkWell(
@@ -201,7 +201,7 @@ class LapisListsSkin extends ListsSkin {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      data.item.title,
+                      data.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(

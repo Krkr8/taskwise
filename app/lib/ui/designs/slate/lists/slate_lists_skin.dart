@@ -139,8 +139,7 @@ class SlateListsSkin extends ListsSkin {
   Widget itemRow(BuildContext context, ItemRowData data) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final item = data.item;
-    final done = item.done;
+    final done = data.done;
     final dark = scheme.brightness == Brightness.dark;
     final radius = BorderRadius.circular(Radii.md);
 
@@ -179,7 +178,7 @@ class SlateListsSkin extends ListsSkin {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.title,
+                        data.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge?.copyWith(
@@ -219,7 +218,7 @@ class SlateListsSkin extends ListsSkin {
                     ],
                   ),
                 ),
-                if (item.favourite)
+                if (data.favourite)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
                     child: Icon(
@@ -277,7 +276,7 @@ class _FolioListCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    final listColor = Color(data.list.colorValue);
+    final listColor = Color(data.colorValue);
     final onSwatch = listColor.computeLuminance() > 0.35
         ? const Color(0xFF0F172A)
         : Colors.white;
@@ -363,7 +362,7 @@ class _FolioListCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            data.list.name,
+                            data.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleMedium?.copyWith(

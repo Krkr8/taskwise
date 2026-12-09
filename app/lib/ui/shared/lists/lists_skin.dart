@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../theme/tokens.dart';
 
-/// What a list card on the Lists tab shows.
+/// What a list card on the Lists tab shows (a list, or the Lessons card).
 typedef ListCardData = ({
-  TaskList list,
+  String name,
+  int colorValue,
   String typeLabel,
   IconData icon,
   String countLabel,
   VoidCallback onTap,
 });
 
-/// What a row in a list shows. [leading] and [trailing] are ready-made
-/// controls (a check box, the +1 button); the skin places them.
+/// What a row in a list shows (an item, a subject, a lecture…). [leading]
+/// and [trailing] are ready-made controls (a check box, the +1 button); the
+/// skin places them.
 typedef ItemRowData = ({
-  ListItem item,
+  String title,
+  bool done,
+  bool favourite,
   String subtitle,
   Widget? leading,
   Widget? trailing,
@@ -56,7 +59,52 @@ abstract class ListsSkin {
 
   /// Width of a list card in the grid on wide screens.
   double get cardExtent => 360;
+
+  /// A bar for how far something got (absences, lectures, credits), from 0
+  /// to 1, coloured by [level], with an optional [label] above it.
+  Widget meter(
+    BuildContext context, {
+    required double value,
+    MeterLevel level = MeterLevel.normal,
+    String? label,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = switch (level) {
+      MeterLevel.normal => scheme.primary,
+      MeterLevel.warn => const Color(0xFFE08A00),
+      MeterLevel.over => scheme.error,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.xs),
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: level == MeterLevel.normal ? null : color,
+              ),
+            ),
+          ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: value.clamp(0, 1).toDouble(),
+            minHeight: 8,
+            color: color,
+            backgroundColor: scheme.surfaceContainerHighest,
+          ),
+        ),
+      ],
+    );
+  }
 }
+
+/// How a [ListsSkin.meter] reads: fine, getting close, or over the limit.
+enum MeterLevel { normal, warn, over }
 
 /// Gives the Lists screens below it a [ListsSkin].
 class ListsSkinScope extends InheritedWidget {
@@ -103,7 +151,7 @@ class DefaultListsSkin extends ListsSkin {
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: Color(data.list.colorValue),
+                backgroundColor: Color(data.colorValue),
                 foregroundColor: Colors.white,
                 child: Icon(data.icon),
               ),
@@ -113,7 +161,7 @@ class DefaultListsSkin extends ListsSkin {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      data.list.name,
+                      data.name,
                       style: Theme.of(context).textTheme.titleMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -183,7 +231,7 @@ class DefaultListsSkin extends ListsSkin {
   @override
   Widget itemRow(BuildContext context, ItemRowData data) => ListTile(
     leading: data.leading,
-    title: Text(data.item.title, overflow: TextOverflow.ellipsis),
+    title: Text(data.title, overflow: TextOverflow.ellipsis),
     subtitle: data.subtitle.isEmpty && data.rating == null
         ? null
         : Row(

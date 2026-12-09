@@ -6,6 +6,8 @@ import '../../../state/providers.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'item_page.dart';
+import 'lessons/lesson_labels.dart';
+import 'lessons/lessons_page.dart';
 import 'list_editor.dart';
 import 'list_labels.dart';
 import 'list_page.dart';
@@ -46,6 +48,7 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
     final lists = ref.watch(listsProvider).value ?? const <TaskList>[];
     final items = ref.watch(allListItemsProvider).value ?? const <ListItem>[];
     final stats = ref.watch(listStatsProvider).value;
+    final semesterCount = ref.watch(semestersProvider).value?.length ?? 0;
     final counts = <String, int>{};
     for (final item in items) {
       counts[item.listId] = (counts[item.listId] ?? 0) + 1;
@@ -132,7 +135,9 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                     ),
                   for (final item in results)
                     skin.itemRow(context, (
-                      item: item,
+                      title: item.title,
+                      done: item.done,
+                      favourite: item.favourite,
                       subtitle: listById[item.listId]?.name ?? '',
                       leading: Icon(
                         listTypeIcon(
@@ -178,37 +183,54 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                     ),
                   ),
                   const SizedBox(height: Spacing.md),
-                  if (lists.isEmpty)
+                  Wrap(
+                    spacing: Spacing.md,
+                    runSpacing: Spacing.md,
+                    children: [
+                      SizedBox(
+                        key: const ValueKey('lessons-card'),
+                        width: width < Breakpoints.compact
+                            ? double.infinity
+                            : skin.cardExtent,
+                        child: skin.listCard(context, (
+                          name: l10n.lessonsTitle,
+                          colorValue: lessonsCardColor,
+                          typeLabel: l10n.lessonsCardType,
+                          icon: lessonsIcon,
+                          countLabel: l10n.lessonsSemesterCount(semesterCount),
+                          onTap: () =>
+                              pushListsPage<void>(context, const LessonsPage()),
+                        )),
+                      ),
+                      for (final list in lists)
+                        SizedBox(
+                          width: width < Breakpoints.compact
+                              ? double.infinity
+                              : skin.cardExtent,
+                          child: skin.listCard(context, (
+                            name: list.name,
+                            colorValue: list.colorValue,
+                            typeLabel: l10n.listTypeName(list.type),
+                            icon: listTypeIcon(list.type),
+                            countLabel: l10n.listsItemCount(
+                              counts[list.id] ?? 0,
+                            ),
+                            onTap: () => pushListsPage<void>(
+                              context,
+                              ListPage(listId: list.id),
+                            ),
+                          )),
+                        ),
+                    ],
+                  ),
+                  if (lists.isEmpty) ...[
+                    const SizedBox(height: Spacing.md),
                     skin.emptyState(
                       context,
                       icon: Icons.playlist_add_rounded,
                       text: l10n.listsEmpty,
-                    )
-                  else
-                    Wrap(
-                      spacing: Spacing.md,
-                      runSpacing: Spacing.md,
-                      children: [
-                        for (final list in lists)
-                          SizedBox(
-                            width: width < Breakpoints.compact
-                                ? double.infinity
-                                : skin.cardExtent,
-                            child: skin.listCard(context, (
-                              list: list,
-                              typeLabel: l10n.listTypeName(list.type),
-                              icon: listTypeIcon(list.type),
-                              countLabel: l10n.listsItemCount(
-                                counts[list.id] ?? 0,
-                              ),
-                              onTap: () => pushListsPage<void>(
-                                context,
-                                ListPage(listId: list.id),
-                              ),
-                            )),
-                          ),
-                      ],
                     ),
+                  ],
                 ],
               ],
             );

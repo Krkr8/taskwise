@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/lesson_repository.dart';
 import 'package:taskwise/data/repositories/list_repository.dart';
+import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/l10n/app_localizations.dart';
 import 'package:taskwise/state/providers.dart';
 import 'package:taskwise/ui/shared/lists/lists_home_page.dart';
@@ -19,6 +21,12 @@ class ListsTestApp {
 
   ListRepository get lists =>
       ListRepository(db, deviceId: 'dev', clock: clock.call);
+
+  LessonRepository get lessons =>
+      LessonRepository(db, deviceId: 'dev', clock: clock.call);
+
+  SettingsRepository get settings =>
+      SettingsRepository(db, deviceId: 'dev', clock: clock.call);
 
   static Future<ListsTestApp> start(
     WidgetTester tester, {
