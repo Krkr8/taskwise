@@ -206,4 +206,29 @@ void main() {
     expect(stats.minutesWatched, 24);
     expect(stats.averageRating, 8);
   });
+
+  test('stats update when an episode is added later', () async {
+    final anime = await lists.createList('Anime', ListType.anime, 1);
+    final item = await lists.addItem(anime.id, 'Frieren');
+    final seen = <int>[];
+    final sub = lists.watchStats().listen((s) => seen.add(s.episodesThisMonth));
+    await pumpEventQueue();
+    await lists.addEpisode(item.id);
+    await pumpEventQueue(times: 50);
+    await sub.cancel();
+    expect(seen.last, 1);
+  });
+
+  test('items can be put in any order', () async {
+    final list = await lists.createList('Films', ListType.films, 1);
+    final a = await lists.addItem(list.id, 'A');
+    final b = await lists.addItem(list.id, 'B');
+    final c = await lists.addItem(list.id, 'C');
+    await lists.reorderItems(list.id, [c.id, a.id, b.id]);
+    expect((await lists.watchItems(list.id).first).map((i) => i.title), [
+      'C',
+      'A',
+      'B',
+    ]);
+  });
 }

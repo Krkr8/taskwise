@@ -3,10 +3,20 @@ import 'package:drift/native.dart';
 import 'package:taskwise/data/db/app_database.dart';
 
 /// A fresh in-memory database for one test.
-AppDatabase openTestDatabase() {
+///
+/// Widget tests pass [forWidgets]: drift then stops a query stream as soon
+/// as its widget goes, instead of on a timer the test would find pending.
+AppDatabase openTestDatabase({bool forWidgets = false}) {
   // Streams from different tests never share a database, so this is safe.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  return AppDatabase(NativeDatabase.memory());
+  return AppDatabase(
+    forWidgets
+        ? DatabaseConnection(
+            NativeDatabase.memory(),
+            closeStreamsSynchronously: true,
+          )
+        : NativeDatabase.memory(),
+  );
 }
 
 /// A clock tests can move forward by hand.

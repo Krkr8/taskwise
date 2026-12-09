@@ -2282,4 +2282,261 @@ class AppLocalizationsEn extends AppLocalizations {
   String listsNewEpisode(String title) {
     return 'New episode: $title';
   }
+
+  @override
+  String get navLists => 'Lists';
+
+  @override
+  String get listsEmpty =>
+      'No lists yet. Make one for what you watch, or anything else you keep track of.';
+
+  @override
+  String get listsAdd => 'New list';
+
+  @override
+  String get listsEdit => 'Edit list';
+
+  @override
+  String get listsName => 'Name';
+
+  @override
+  String get listsType => 'Type';
+
+  @override
+  String get listTypeSeries => 'Series';
+
+  @override
+  String get listTypeAnime => 'Anime';
+
+  @override
+  String get listTypeFilms => 'Films';
+
+  @override
+  String get listTypeWatchLater => 'Watch later';
+
+  @override
+  String get listTypeCustom => 'Checklist';
+
+  @override
+  String listsItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+      zero: 'Empty',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsSearchHint => 'Search all lists';
+
+  @override
+  String get listsNoResults => 'Nothing found';
+
+  @override
+  String get listsPick => 'Pick something for me';
+
+  @override
+  String get listsPickNothing =>
+      'Nothing to pick. Add things you haven\'t started yet.';
+
+  @override
+  String get listsPickAnother => 'Another';
+
+  @override
+  String get listsOpen => 'Open';
+
+  @override
+  String get listsStatsEpisodes => 'Episodes this month';
+
+  @override
+  String get listsStatsHours => 'Hours watched';
+
+  @override
+  String get listsStatsRating => 'Average rating';
+
+  @override
+  String get listsStatsNone => '–';
+
+  @override
+  String get listsDelete => 'Delete list';
+
+  @override
+  String listsDeleteConfirm(String name) {
+    return 'Delete “$name” and everything in it?';
+  }
+
+  @override
+  String get listsDeleted => 'List deleted';
+
+  @override
+  String get listsItemDeleted => 'Removed from the list';
+
+  @override
+  String get listsAddItemHint => 'Add to this list';
+
+  @override
+  String get listsListEmpty => 'Nothing here yet.';
+
+  @override
+  String get listsStatusAll => 'All';
+
+  @override
+  String get listsStatusPlanned => 'Plan to watch';
+
+  @override
+  String get listsStatusWatching => 'Watching';
+
+  @override
+  String get listsStatusCompleted => 'Completed';
+
+  @override
+  String get listsStatusOnHold => 'On hold';
+
+  @override
+  String get listsStatusDropped => 'Dropped';
+
+  @override
+  String get listsStatus => 'Status';
+
+  @override
+  String get listsSort => 'Sort';
+
+  @override
+  String get listsSortManual => 'My order';
+
+  @override
+  String get listsSortTitle => 'Title';
+
+  @override
+  String get listsSortRating => 'Rating';
+
+  @override
+  String get listsSortRecent => 'Last changed';
+
+  @override
+  String listsProgress(int season, int episode) {
+    return 'S$season · E$episode';
+  }
+
+  @override
+  String get listsPlusOne => '+1 episode';
+
+  @override
+  String get listsNextSeason => 'Next season';
+
+  @override
+  String get listsRating => 'Rating';
+
+  @override
+  String listsRatingStars(String stars) {
+    return '$stars of 5 stars';
+  }
+
+  @override
+  String get listsNotRated => 'Not rated';
+
+  @override
+  String get listsClearRating => 'Clear rating';
+
+  @override
+  String get listsFavourite => 'Favourite';
+
+  @override
+  String get listsWhereToWatch => 'Where to watch';
+
+  @override
+  String get listsRecommendedBy => 'Recommended by';
+
+  @override
+  String get listsRewatches => 'Times rewatched';
+
+  @override
+  String get listsWatchedOn => 'Date watched';
+
+  @override
+  String get listsLength => 'Length in minutes';
+
+  @override
+  String get listsCollection => 'Collection';
+
+  @override
+  String get listsPart => 'Part';
+
+  @override
+  String get listsNotes => 'Notes';
+
+  @override
+  String get listsSeasons => 'Seasons';
+
+  @override
+  String listsSeason(int number) {
+    return 'Season $number';
+  }
+
+  @override
+  String listsEpisode(int number) {
+    return 'Episode $number';
+  }
+
+  @override
+  String listsSeasonEpisode(int season, int episode) {
+    return 'Season $season, episode $episode';
+  }
+
+  @override
+  String get listsAddSeason => 'Add a season';
+
+  @override
+  String get listsEpisodeCount => 'Episodes in the season';
+
+  @override
+  String get listsRateEpisode => 'Rate an episode';
+
+  @override
+  String get listsEpisodeNumber => 'Episode number';
+
+  @override
+  String get listsContinuing => 'Continuing series';
+
+  @override
+  String get listsContinuingHelp => 'New episodes come out on a schedule';
+
+  @override
+  String get listsNextEpisode => 'Next new episode';
+
+  @override
+  String get listsRemindMe => 'Remind me';
+
+  @override
+  String get listsStartWatching => 'Start watching';
+
+  @override
+  String get listsStartWatchingWhere => 'Move it to which list?';
+
+  @override
+  String get listsNoWatchLists => 'Make a Series, Anime or Films list first.';
+
+  @override
+  String get listsShowTab => 'Show the Lists tab';
+
+  @override
+  String get listsShowTabHelp => 'Series, anime, films and other lists';
+
+  @override
+  String get listsMoreDetails => 'More details';
+
+  @override
+  String get listsDone => 'Done';
+
+  @override
+  String get listsDecrease => 'Less';
+
+  @override
+  String get listsIncrease => 'More';
+
+  @override
+  String get listsClearDate => 'Clear date';
 }

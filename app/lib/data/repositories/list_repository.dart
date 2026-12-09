@@ -80,14 +80,13 @@ class ListRepository extends RepositoryBase {
   }
 
   /// [statsFor] over everything, again whenever lists change.
-  Stream<ListStats> watchStats() async* {
-    yield await _stats();
-    await for (final _ in db.tableUpdates(
-      TableUpdateQuery.onAllTables([db.taskLists, db.listItems, db.watchLogs]),
-    )) {
-      yield await _stats();
-    }
-  }
+  Stream<ListStats> watchStats() => db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {db.taskLists, db.listItems, db.watchLogs},
+      )
+      .watch()
+      .asyncMap((_) => _stats());
 
   Future<ListStats> _stats() async {
     final today = this.today();
@@ -197,6 +196,18 @@ class ListRepository extends RepositoryBase {
 
   Future<void> restoreItem(String id, DateTime deletedAt) =>
       db.transaction(() => _restoreItemWithChildren(id, deletedAt));
+
+  /// Puts the items of [listId] in the order of [ids] (by hand).
+  Future<void> reorderItems(String listId, List<String> ids) =>
+      db.transaction(() async {
+        final items = {for (final i in await watchItems(listId).first) i.id: i};
+        for (final (index, id) in ids.indexed) {
+          final item = items[id];
+          if (item != null && item.sortOrder != index) {
+            await saveItem(item.copyWith(sortOrder: index));
+          }
+        }
+      });
 
   /// One more episode watched: progress +1 (a first episode starts season
   /// 1 and the status "watching") and today's count +1.

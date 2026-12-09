@@ -2319,4 +2319,263 @@ class AppLocalizationsAr extends AppLocalizations {
   String listsNewEpisode(String title) {
     return 'حلقة جديدة: $title';
   }
+
+  @override
+  String get navLists => 'القوائم';
+
+  @override
+  String get listsEmpty =>
+      'لا قوائم بعد. أنشئ قائمة لما تشاهده، أو لأي شيء آخر تتابعه.';
+
+  @override
+  String get listsAdd => 'قائمة جديدة';
+
+  @override
+  String get listsEdit => 'تعديل القائمة';
+
+  @override
+  String get listsName => 'الاسم';
+
+  @override
+  String get listsType => 'النوع';
+
+  @override
+  String get listTypeSeries => 'مسلسلات';
+
+  @override
+  String get listTypeAnime => 'أنمي';
+
+  @override
+  String get listTypeFilms => 'أفلام';
+
+  @override
+  String get listTypeWatchLater => 'للمشاهدة لاحقًا';
+
+  @override
+  String get listTypeCustom => 'قائمة تحقق';
+
+  @override
+  String listsItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عنصر',
+      many: '$count عنصرًا',
+      few: '$count عناصر',
+      two: 'عنصران',
+      one: 'عنصر واحد',
+      zero: 'فارغة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listsSearchHint => 'ابحث في كل القوائم';
+
+  @override
+  String get listsNoResults => 'لا نتائج';
+
+  @override
+  String get listsPick => 'اختر لي شيئًا';
+
+  @override
+  String get listsPickNothing => 'لا شيء للاختيار. أضف أشياء لم تبدأها بعد.';
+
+  @override
+  String get listsPickAnother => 'غيره';
+
+  @override
+  String get listsOpen => 'افتح';
+
+  @override
+  String get listsStatsEpisodes => 'حلقات هذا الشهر';
+
+  @override
+  String get listsStatsHours => 'ساعات المشاهدة';
+
+  @override
+  String get listsStatsRating => 'متوسط التقييم';
+
+  @override
+  String get listsStatsNone => '–';
+
+  @override
+  String get listsDelete => 'حذف القائمة';
+
+  @override
+  String listsDeleteConfirm(String name) {
+    return 'حذف «$name» وكل ما فيها؟';
+  }
+
+  @override
+  String get listsDeleted => 'حُذفت القائمة';
+
+  @override
+  String get listsItemDeleted => 'أُزيل من القائمة';
+
+  @override
+  String get listsAddItemHint => 'أضف إلى هذه القائمة';
+
+  @override
+  String get listsListEmpty => 'لا شيء هنا بعد.';
+
+  @override
+  String get listsStatusAll => 'الكل';
+
+  @override
+  String get listsStatusPlanned => 'سأشاهده';
+
+  @override
+  String get listsStatusWatching => 'أشاهده';
+
+  @override
+  String get listsStatusCompleted => 'أنهيته';
+
+  @override
+  String get listsStatusOnHold => 'متوقف مؤقتًا';
+
+  @override
+  String get listsStatusDropped => 'تركته';
+
+  @override
+  String get listsStatus => 'الحالة';
+
+  @override
+  String get listsSort => 'الترتيب';
+
+  @override
+  String get listsSortManual => 'ترتيبي';
+
+  @override
+  String get listsSortTitle => 'العنوان';
+
+  @override
+  String get listsSortRating => 'التقييم';
+
+  @override
+  String get listsSortRecent => 'آخر تعديل';
+
+  @override
+  String listsProgress(int season, int episode) {
+    return 'م$season · ح$episode';
+  }
+
+  @override
+  String get listsPlusOne => '+1 حلقة';
+
+  @override
+  String get listsNextSeason => 'الموسم التالي';
+
+  @override
+  String get listsRating => 'التقييم';
+
+  @override
+  String listsRatingStars(String stars) {
+    return '$stars من 5 نجوم';
+  }
+
+  @override
+  String get listsNotRated => 'بلا تقييم';
+
+  @override
+  String get listsClearRating => 'امسح التقييم';
+
+  @override
+  String get listsFavourite => 'مفضّل';
+
+  @override
+  String get listsWhereToWatch => 'أين أشاهده';
+
+  @override
+  String get listsRecommendedBy => 'رشّحه';
+
+  @override
+  String get listsRewatches => 'مرات إعادة المشاهدة';
+
+  @override
+  String get listsWatchedOn => 'تاريخ المشاهدة';
+
+  @override
+  String get listsLength => 'المدة بالدقائق';
+
+  @override
+  String get listsCollection => 'السلسلة';
+
+  @override
+  String get listsPart => 'الجزء';
+
+  @override
+  String get listsNotes => 'ملاحظات';
+
+  @override
+  String get listsSeasons => 'المواسم';
+
+  @override
+  String listsSeason(int number) {
+    return 'الموسم $number';
+  }
+
+  @override
+  String listsEpisode(int number) {
+    return 'الحلقة $number';
+  }
+
+  @override
+  String listsSeasonEpisode(int season, int episode) {
+    return 'الموسم $season، الحلقة $episode';
+  }
+
+  @override
+  String get listsAddSeason => 'أضف موسمًا';
+
+  @override
+  String get listsEpisodeCount => 'عدد حلقات الموسم';
+
+  @override
+  String get listsRateEpisode => 'قيّم حلقة';
+
+  @override
+  String get listsEpisodeNumber => 'رقم الحلقة';
+
+  @override
+  String get listsContinuing => 'مسلسل مستمر';
+
+  @override
+  String get listsContinuingHelp => 'تصدر حلقات جديدة بموعد ثابت';
+
+  @override
+  String get listsNextEpisode => 'الحلقة الجديدة التالية';
+
+  @override
+  String get listsRemindMe => 'ذكّرني';
+
+  @override
+  String get listsStartWatching => 'ابدأ المشاهدة';
+
+  @override
+  String get listsStartWatchingWhere => 'إلى أي قائمة تنقله؟';
+
+  @override
+  String get listsNoWatchLists => 'أنشئ أولًا قائمة مسلسلات أو أنمي أو أفلام.';
+
+  @override
+  String get listsShowTab => 'إظهار تبويب القوائم';
+
+  @override
+  String get listsShowTabHelp => 'المسلسلات والأنمي والأفلام وقوائم أخرى';
+
+  @override
+  String get listsMoreDetails => 'تفاصيل أخرى';
+
+  @override
+  String get listsDone => 'تم';
+
+  @override
+  String get listsDecrease => 'أقل';
+
+  @override
+  String get listsIncrease => 'أكثر';
+
+  @override
+  String get listsClearDate => 'مسح التاريخ';
 }

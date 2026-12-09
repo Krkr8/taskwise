@@ -3757,6 +3757,474 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New episode: {title}'**
   String listsNewEpisode(String title);
+
+  /// No description provided for @navLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists'**
+  String get navLists;
+
+  /// No description provided for @listsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lists yet. Make one for what you watch, or anything else you keep track of.'**
+  String get listsEmpty;
+
+  /// No description provided for @listsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New list'**
+  String get listsAdd;
+
+  /// No description provided for @listsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit list'**
+  String get listsEdit;
+
+  /// No description provided for @listsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get listsName;
+
+  /// No description provided for @listsType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get listsType;
+
+  /// No description provided for @listTypeSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get listTypeSeries;
+
+  /// No description provided for @listTypeAnime.
+  ///
+  /// In en, this message translates to:
+  /// **'Anime'**
+  String get listTypeAnime;
+
+  /// No description provided for @listTypeFilms.
+  ///
+  /// In en, this message translates to:
+  /// **'Films'**
+  String get listTypeFilms;
+
+  /// No description provided for @listTypeWatchLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch later'**
+  String get listTypeWatchLater;
+
+  /// No description provided for @listTypeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get listTypeCustom;
+
+  /// No description provided for @listsItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Empty} =1{1 item} other{{count} items}}'**
+  String listsItemCount(int count);
+
+  /// No description provided for @listsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search all lists'**
+  String get listsSearchHint;
+
+  /// No description provided for @listsNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get listsNoResults;
+
+  /// No description provided for @listsPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick something for me'**
+  String get listsPick;
+
+  /// No description provided for @listsPickNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to pick. Add things you haven\'t started yet.'**
+  String get listsPickNothing;
+
+  /// No description provided for @listsPickAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Another'**
+  String get listsPickAnother;
+
+  /// No description provided for @listsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get listsOpen;
+
+  /// No description provided for @listsStatsEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes this month'**
+  String get listsStatsEpisodes;
+
+  /// No description provided for @listsStatsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours watched'**
+  String get listsStatsHours;
+
+  /// No description provided for @listsStatsRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Average rating'**
+  String get listsStatsRating;
+
+  /// No description provided for @listsStatsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'–'**
+  String get listsStatsNone;
+
+  /// No description provided for @listsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete list'**
+  String get listsDelete;
+
+  /// No description provided for @listsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}” and everything in it?'**
+  String listsDeleteConfirm(String name);
+
+  /// No description provided for @listsDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'List deleted'**
+  String get listsDeleted;
+
+  /// No description provided for @listsItemDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from the list'**
+  String get listsItemDeleted;
+
+  /// No description provided for @listsAddItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to this list'**
+  String get listsAddItemHint;
+
+  /// No description provided for @listsListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get listsListEmpty;
+
+  /// No description provided for @listsStatusAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get listsStatusAll;
+
+  /// No description provided for @listsStatusPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan to watch'**
+  String get listsStatusPlanned;
+
+  /// No description provided for @listsStatusWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get listsStatusWatching;
+
+  /// No description provided for @listsStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get listsStatusCompleted;
+
+  /// No description provided for @listsStatusOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get listsStatusOnHold;
+
+  /// No description provided for @listsStatusDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Dropped'**
+  String get listsStatusDropped;
+
+  /// No description provided for @listsStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get listsStatus;
+
+  /// No description provided for @listsSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get listsSort;
+
+  /// No description provided for @listsSortManual.
+  ///
+  /// In en, this message translates to:
+  /// **'My order'**
+  String get listsSortManual;
+
+  /// No description provided for @listsSortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get listsSortTitle;
+
+  /// No description provided for @listsSortRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get listsSortRating;
+
+  /// No description provided for @listsSortRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last changed'**
+  String get listsSortRecent;
+
+  /// No description provided for @listsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} · E{episode}'**
+  String listsProgress(int season, int episode);
+
+  /// No description provided for @listsPlusOne.
+  ///
+  /// In en, this message translates to:
+  /// **'+1 episode'**
+  String get listsPlusOne;
+
+  /// No description provided for @listsNextSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Next season'**
+  String get listsNextSeason;
+
+  /// No description provided for @listsRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get listsRating;
+
+  /// No description provided for @listsRatingStars.
+  ///
+  /// In en, this message translates to:
+  /// **'{stars} of 5 stars'**
+  String listsRatingStars(String stars);
+
+  /// No description provided for @listsNotRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not rated'**
+  String get listsNotRated;
+
+  /// No description provided for @listsClearRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear rating'**
+  String get listsClearRating;
+
+  /// No description provided for @listsFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get listsFavourite;
+
+  /// No description provided for @listsWhereToWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to watch'**
+  String get listsWhereToWatch;
+
+  /// No description provided for @listsRecommendedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended by'**
+  String get listsRecommendedBy;
+
+  /// No description provided for @listsRewatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Times rewatched'**
+  String get listsRewatches;
+
+  /// No description provided for @listsWatchedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Date watched'**
+  String get listsWatchedOn;
+
+  /// No description provided for @listsLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length in minutes'**
+  String get listsLength;
+
+  /// No description provided for @listsCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get listsCollection;
+
+  /// No description provided for @listsPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part'**
+  String get listsPart;
+
+  /// No description provided for @listsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get listsNotes;
+
+  /// No description provided for @listsSeasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Seasons'**
+  String get listsSeasons;
+
+  /// No description provided for @listsSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {number}'**
+  String listsSeason(int number);
+
+  /// No description provided for @listsEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {number}'**
+  String listsEpisode(int number);
+
+  /// No description provided for @listsSeasonEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {season}, episode {episode}'**
+  String listsSeasonEpisode(int season, int episode);
+
+  /// No description provided for @listsAddSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a season'**
+  String get listsAddSeason;
+
+  /// No description provided for @listsEpisodeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes in the season'**
+  String get listsEpisodeCount;
+
+  /// No description provided for @listsRateEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate an episode'**
+  String get listsRateEpisode;
+
+  /// No description provided for @listsEpisodeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode number'**
+  String get listsEpisodeNumber;
+
+  /// No description provided for @listsContinuing.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuing series'**
+  String get listsContinuing;
+
+  /// No description provided for @listsContinuingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'New episodes come out on a schedule'**
+  String get listsContinuingHelp;
+
+  /// No description provided for @listsNextEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Next new episode'**
+  String get listsNextEpisode;
+
+  /// No description provided for @listsRemindMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get listsRemindMe;
+
+  /// No description provided for @listsStartWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Start watching'**
+  String get listsStartWatching;
+
+  /// No description provided for @listsStartWatchingWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Move it to which list?'**
+  String get listsStartWatchingWhere;
+
+  /// No description provided for @listsNoWatchLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Series, Anime or Films list first.'**
+  String get listsNoWatchLists;
+
+  /// No description provided for @listsShowTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the Lists tab'**
+  String get listsShowTab;
+
+  /// No description provided for @listsShowTabHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Series, anime, films and other lists'**
+  String get listsShowTabHelp;
+
+  /// No description provided for @listsMoreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get listsMoreDetails;
+
+  /// No description provided for @listsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get listsDone;
+
+  /// No description provided for @listsDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get listsDecrease;
+
+  /// No description provided for @listsIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get listsIncrease;
+
+  /// No description provided for @listsClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get listsClearDate;
 }
 
 class _AppLocalizationsDelegate
