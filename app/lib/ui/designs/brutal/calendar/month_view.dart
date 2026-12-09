@@ -221,9 +221,7 @@ class _DayCell extends ConsumerWidget {
                         children: [
                           for (final item in items.take(6))
                             Opacity(
-                              opacity: item.projected || item.task.done
-                                  ? 0.5
-                                  : 1,
+                              opacity: item.dimmed ? 0.5 : 1,
                               child: Container(
                                 width: 7,
                                 height: 7,

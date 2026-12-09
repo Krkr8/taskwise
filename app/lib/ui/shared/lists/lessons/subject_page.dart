@@ -282,7 +282,7 @@ class _SubjectPageState extends ConsumerState<SubjectPage> {
                   done: false,
                   favourite: false,
                   subtitle: [
-                    l10n.classTimeText(at.slot, format),
+                    l10n.timeRange(at.slot, format),
                     ?at.slot.room,
                   ].join(' · '),
                   leading: null,

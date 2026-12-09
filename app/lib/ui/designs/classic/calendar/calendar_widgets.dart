@@ -64,10 +64,12 @@ class CalendarChip extends ConsumerWidget {
 
     return Semantics(
       button: true,
-      label: item.projected ? l10n.upcomingOccurrence(task.title) : label,
+      label: item.projected && !item.isLesson
+          ? l10n.upcomingOccurrence(task.title)
+          : label,
       excludeSemantics: true,
       child: Opacity(
-        opacity: item.projected || task.done ? 0.55 : 1,
+        opacity: item.dimmed ? 0.55 : 1,
         child: Material(
           color: Color.alphaBlend(
             color.withValues(alpha: 0.22),
@@ -111,7 +113,8 @@ class CalendarChip extends ConsumerWidget {
                               color: scheme.error,
                             ),
                           ),
-                        if (item.projected || task.recurrenceRule != null)
+                        if (!item.isLesson &&
+                            (item.projected || task.recurrenceRule != null))
                           Padding(
                             padding: const EdgeInsetsDirectional.only(end: 2),
                             child: Icon(
@@ -146,7 +149,8 @@ class CalendarChip extends ConsumerWidget {
     required bool hasReminders,
   }) {
     final theme = Theme.of(context);
-    final repeats = item.projected || item.task.recurrenceRule != null;
+    final repeats =
+        !item.isLesson && (item.projected || item.task.recurrenceRule != null);
     final metaStyle = theme.textTheme.labelSmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
       height: 1.2,

@@ -196,6 +196,13 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.settingsShowLessonsInTasks),
+                  subtitle: Text(l10n.settingsShowLessonsInTasksHelp),
+                  value: settings.showLessonsInTasks,
+                  onChanged: repo.setShowLessonsInTasks,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: Text(l10n.listsShowTab),
                   subtitle: Text(l10n.listsShowTabHelp),
                   value: settings.showListsTab,

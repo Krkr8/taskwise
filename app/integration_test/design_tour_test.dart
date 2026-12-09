@@ -84,6 +84,7 @@ void main() {
     final container = containerOf(tester);
     await seed(container);
     await _seedLists(container);
+    await _seedLessons(container);
     await settle(tester);
 
     final richId = (await (db.select(
@@ -200,6 +201,32 @@ void main() {
         await shot(tester, n('12-list-item'));
         await popTop(tester);
         await popTop(tester);
+
+        // 13. Lessons, 14. a semester, 15. a subject (M20).
+        await tester.tap(labelled(l10n.lessonsTitle));
+        await settle(tester);
+        await shot(tester, n('13-lessons'));
+        await tester.tap(labelled(_semesterName));
+        await settle(tester);
+        await shot(tester, n('14-semester'));
+        await tester.tap(labelled(_subjectName));
+        await settle(tester);
+        await shot(tester, n('15-subject'));
+        await popTop(tester);
+        await popTop(tester);
+        await popTop(tester);
+
+        // 16. The task list with the Today strip on.
+        await container
+            .read(settingsRepositoryProvider)
+            .setShowLessonsInTasks(true);
+        container.read(shellTabProvider.notifier).select(ShellTab.tasks);
+        await settle(tester);
+        await shot(tester, n('16-tasks-today-strip'));
+        await container
+            .read(settingsRepositoryProvider)
+            .setShowLessonsInTasks(false);
+        await settle(tester);
       }
     }
 
@@ -481,4 +508,136 @@ Future<void> _seedLists(ProviderContainer container) async {
   final books = await lists.createList('Books', ListType.custom, 0xFF43A047);
   await add(books, 'Piranesi', done: true);
   await add(books, 'The Left Hand of Darkness');
+}
+
+const _semesterName = 'Autumn 2026';
+const _subjectName = 'Calculus II';
+
+/// A semester for the Lessons screens: three subjects with classes, marks,
+/// lectures and grades, one exam coming up, and a class today.
+Future<void> _seedLessons(ProviderContainer container) async {
+  final lessons = container.read(lessonRepositoryProvider);
+  final today = container.read(todayProvider);
+  final semester = await lessons.createSemester(
+    name: _semesterName,
+    colorValue: 0xFF3949AB,
+    start: today.addDays(-56),
+    end: today.addDays(70),
+    totalCredits: 30,
+    grading: GradingScale.preset(GradingSystem.semester),
+  );
+  Future<Subject> subject(
+    String name,
+    double credits,
+    List<ClassTime> times,
+  ) async {
+    final made = await lessons.addSubject(semester.id, name, credits: credits);
+    final withTimes = made.copyWith(classTimes: times);
+    await lessons.saveSubject(withTimes);
+    return withTimes;
+  }
+
+  final calculus = await subject(_subjectName, 6, [
+    ClassTime(
+      id: 'a',
+      weekday: today.weekday,
+      start: 10 * 60,
+      end: 11 * 60 + 30,
+      room: 'B12',
+    ),
+    ClassTime(
+      id: 'b',
+      weekday: today.addDays(2).weekday,
+      start: 8 * 60 + 30,
+      end: 10 * 60,
+      room: 'B12',
+    ),
+  ]);
+  final databases = await subject('Databases', 5, [
+    ClassTime(
+      id: 'c',
+      weekday: today.addDays(1).weekday,
+      start: 12 * 60,
+      end: 13 * 60 + 30,
+    ),
+  ]);
+  await subject('Physics', 4, [
+    ClassTime(
+      id: 'd',
+      weekday: today.addDays(3).weekday,
+      start: 9 * 60,
+      end: 10 * 60 + 30,
+    ),
+  ]);
+
+  // Absent twice from Calculus; one class cancelled.
+  await lessons.markClass(
+    calculus.id,
+    today.addDays(-7),
+    'a',
+    MarkState.absent,
+  );
+  await lessons.markClass(
+    calculus.id,
+    today.addDays(-14),
+    'a',
+    MarkState.absent,
+  );
+  await lessons.markClass(
+    calculus.id,
+    today.addDays(-21),
+    'a',
+    MarkState.cancelled,
+  );
+  await lessons.markClass(
+    calculus.id,
+    today.addDays(-28),
+    'a',
+    MarkState.attended,
+  );
+
+  for (final (title, status) in [
+    ('Limits and continuity', LectureStatus.revised),
+    ('Derivatives', LectureStatus.studied),
+    ('Integration by parts', LectureStatus.attended),
+    ('Series', LectureStatus.none),
+  ]) {
+    final lecture = await lessons.addLecture(calculus.id, title);
+    await lessons.saveLecture(lecture.copyWith(status: status));
+  }
+
+  final midterm = await lessons.addGradeItem(
+    calculus.id,
+    'Midterm',
+    kind: GradeKind.midterm,
+    fullMark: 30,
+  );
+  await lessons.saveGradeItem(midterm.copyWith(score: () => 24));
+  final quiz = await lessons.addGradeItem(
+    calculus.id,
+    'Quiz 1',
+    kind: GradeKind.quiz,
+    fullMark: 10,
+  );
+  await lessons.saveGradeItem(quiz.copyWith(score: () => 8));
+  final finalExam = await lessons.addGradeItem(
+    calculus.id,
+    'Final',
+    kind: GradeKind.finalExam,
+    fullMark: 60,
+  );
+  await lessons.saveGradeItem(
+    finalExam.copyWith(
+      date: () => today.addDays(5),
+      timeMinutes: () => 9 * 60,
+      remindMinutes: () => 1440,
+    ),
+  );
+  final project = await lessons.addGradeItem(
+    databases.id,
+    'Project',
+    kind: GradeKind.assignment,
+    fullMark: 40,
+  );
+  await lessons.saveGradeItem(project.copyWith(score: () => 35));
 }

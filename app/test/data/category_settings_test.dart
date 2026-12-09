@@ -60,6 +60,8 @@ void main() {
       );
       expect(const AppSettings().openNewTaskDetails, isTrue);
       expect(const AppSettings().showListsTab, isTrue);
+      expect(const AppSettings().showLessonsInTasks, isFalse);
+      expect(const AppSettings().calendarFilter, 'all');
     });
 
     test('stores values and marks only week start as synced', () async {
@@ -72,6 +74,8 @@ void main() {
       await repo.setTaskTapAction(TaskTapAction.subtasksOnly);
       await repo.setOpenNewTaskDetails(false);
       await repo.setShowListsTab(false);
+      await repo.setShowLessonsInTasks(true);
+      await repo.setCalendarFilter('semester:s1');
 
       expect(
         await repo.loadSettings(),
@@ -83,6 +87,8 @@ void main() {
           taskTapAction: TaskTapAction.subtasksOnly,
           openNewTaskDetails: false,
           showListsTab: false,
+          showLessonsInTasks: true,
+          calendarFilter: 'semester:s1',
         ),
       );
       final synced = await (db.select(

@@ -133,8 +133,7 @@ class LessonsPage extends ConsumerWidget {
                     done: false,
                     favourite: false,
                     subtitle: [
-                      '${l10n.clockTime(c.at.slot.start, timeFormat)}–'
-                          '${l10n.clockTime(c.at.slot.end, timeFormat)}',
+                      l10n.timeRange(c.at.slot, timeFormat),
                       ?c.at.slot.room,
                     ].join(' · '),
                     leading: null,

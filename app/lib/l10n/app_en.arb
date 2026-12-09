@@ -967,5 +967,13 @@
   "lessonsLectureDeleted": "Lecture deleted",
   "lessonsGradeItemDeleted": "Grade item deleted",
   "lessonsLinkCount": "{count, plural, =1{1 link} other{{count} links}}",
-  "@lessonsLinkCount": { "placeholders": { "count": { "type": "int" } } }
+  "@lessonsLinkCount": { "placeholders": { "count": { "type": "int" } } },
+  "calendarFilterTooltip": "Show in the calendar",
+  "calendarFilterAll": "Everything",
+  "calendarFilterTasks": "Tasks only",
+  "todayClass": "Class",
+  "todayEpisode": "New episode",
+  "todayExam": "Exam",
+  "settingsShowLessonsInTasks": "Show lessons in Tasks",
+  "settingsShowLessonsInTasksHelp": "Today's classes, new episodes and exams at the top of Today. They never become tasks."
 }

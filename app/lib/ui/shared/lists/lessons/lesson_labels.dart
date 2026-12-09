@@ -53,6 +53,10 @@ extension LessonLabels on AppLocalizations {
     clockTime(slot.end, format),
   );
 
+  /// "10:00 AM–11:30 AM".
+  String timeRange(ClassTime slot, TimeFormat format) =>
+      '${clockTime(slot.start, format)}–${clockTime(slot.end, format)}';
+
   /// A reminder choice: none, at the start, or minutes, an hour or a day
   /// before.
   String remindName(int? minutes) => switch (minutes) {

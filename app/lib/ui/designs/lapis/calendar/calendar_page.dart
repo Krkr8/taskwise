@@ -5,6 +5,9 @@ import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../../../../data/app_settings.dart';
 import '../../../../state/providers.dart';
+import '../../../shared/calendar/calendar_filter_button.dart';
+import '../../../shared/lists/lessons/lesson_labels.dart';
+import '../../../shared/lists/lists_tab.dart';
 import '../../../shared/tasks/labels.dart';
 import '../../../shared/tasks/subtask_tree.dart';
 import '../../../shared/tasks/task_actions.dart';
@@ -12,6 +15,7 @@ import '../tasks/subtask_tree_style.dart';
 import '../tasks/task_detail.dart';
 import '../tasks/task_tile.dart';
 import '../theme/tokens.dart';
+import '../lists/lapis_lists_skin.dart';
 import 'calendar_widgets.dart';
 import 'month_view.dart';
 import 'week_view.dart';
@@ -76,6 +80,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             : null;
 
         void openTask(String id) {
+          // A class or an exam opens its subject, never a task's details.
+          if (openListItemRequest(context, id, const LapisListsSkin())) return;
           if (wide) {
             ref.read(calendarSelectedTaskIdProvider.notifier).select(id);
             setState(() => _agendaDay = null);
@@ -178,6 +184,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   ],
                 ),
               ),
+              const CalendarFilterButton(),
               _ModeToggle(mode: _mode, onChanged: _setMode),
               const SizedBox(width: Spacing.xs),
               IconButton(
@@ -432,7 +439,8 @@ class DayAgenda extends ConsumerWidget {
                           item.timeMinutes == null
                               ? l10n.allDay
                               : l10n.clockTime(item.timeMinutes!, timeFormat),
-                          if (item.projected) l10n.repeatingTask,
+                          if (item.projected && !item.isLesson)
+                            l10n.repeatingTask,
                         ].join(' · '),
                         // Projected repeats never unfold.
                         hasSubtasks:
@@ -475,9 +483,9 @@ class _AgendaRow extends ConsumerWidget {
       children: [
         ListTile(
           leading: item.projected
-              ? const Padding(
-                  padding: EdgeInsets.all(Spacing.sm),
-                  child: Icon(Icons.repeat),
+              ? Padding(
+                  padding: const EdgeInsets.all(Spacing.sm),
+                  child: Icon(item.isLesson ? lessonsIcon : Icons.repeat),
                 )
               : CompleteButton(task: task),
           title: Text(

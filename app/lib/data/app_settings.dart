@@ -81,6 +81,8 @@ final class AppSettings {
     this.openNewTaskDetails = true,
     this.showListsTab = true,
     this.lessonDefaults = const LessonDefaults(),
+    this.showLessonsInTasks = false,
+    this.calendarFilter = 'all',
     this.taskSort = TaskSort.dueDate,
     this.collapsedGroups = defaultCollapsedGroups,
   });
@@ -132,6 +134,14 @@ final class AppSettings {
   /// What new semesters and subjects start with (synced).
   final LessonDefaults lessonDefaults;
 
+  /// Today's classes, new episodes and exams show at the top of Today in
+  /// the task list (device-only, off by default).
+  final bool showLessonsInTasks;
+
+  /// What the calendar shows: `all`, `tasks`, or `semester:<id>`
+  /// (device-only).
+  final String calendarFilter;
+
   /// How the task list is sorted (device-only).
   final TaskSort taskSort;
 
@@ -154,6 +164,8 @@ final class AppSettings {
     bool? openNewTaskDetails,
     bool? showListsTab,
     LessonDefaults? lessonDefaults,
+    bool? showLessonsInTasks,
+    String? calendarFilter,
     TaskSort? taskSort,
     Set<TaskGroup>? collapsedGroups,
   }) => AppSettings(
@@ -173,6 +185,8 @@ final class AppSettings {
     openNewTaskDetails: openNewTaskDetails ?? this.openNewTaskDetails,
     showListsTab: showListsTab ?? this.showListsTab,
     lessonDefaults: lessonDefaults ?? this.lessonDefaults,
+    showLessonsInTasks: showLessonsInTasks ?? this.showLessonsInTasks,
+    calendarFilter: calendarFilter ?? this.calendarFilter,
     taskSort: taskSort ?? this.taskSort,
     collapsedGroups: collapsedGroups ?? this.collapsedGroups,
   );
@@ -195,6 +209,8 @@ final class AppSettings {
       other.openNewTaskDetails == openNewTaskDetails &&
       other.showListsTab == showListsTab &&
       other.lessonDefaults == lessonDefaults &&
+      other.showLessonsInTasks == showLessonsInTasks &&
+      other.calendarFilter == calendarFilter &&
       other.taskSort == taskSort &&
       setEquals(other.collapsedGroups, collapsedGroups);
 
@@ -215,6 +231,8 @@ final class AppSettings {
     openNewTaskDetails,
     showListsTab,
     lessonDefaults,
+    showLessonsInTasks,
+    calendarFilter,
     taskSort,
     Object.hashAllUnordered(collapsedGroups),
   );

@@ -834,5 +834,13 @@
   "lessonsClearMark": "مسح هذه العلامة",
   "lessonsLectureDeleted": "حُذفت المحاضرة",
   "lessonsGradeItemDeleted": "حُذف بند الدرجة",
-  "lessonsLinkCount": "{count, plural, =1{رابط واحد} =2{رابطان} few{{count} روابط} many{{count} رابطًا} other{{count} رابط}}"
+  "lessonsLinkCount": "{count, plural, =1{رابط واحد} =2{رابطان} few{{count} روابط} many{{count} رابطًا} other{{count} رابط}}",
+  "calendarFilterTooltip": "ما يظهر في التقويم",
+  "calendarFilterAll": "كل شيء",
+  "calendarFilterTasks": "المهام فقط",
+  "todayClass": "محاضرة",
+  "todayEpisode": "حلقة جديدة",
+  "todayExam": "امتحان",
+  "settingsShowLessonsInTasks": "إظهار الدروس في المهام",
+  "settingsShowLessonsInTasksHelp": "محاضرات اليوم والحلقات الجديدة والامتحانات في أعلى «اليوم». لا تصبح مهامًا أبدًا."
 }

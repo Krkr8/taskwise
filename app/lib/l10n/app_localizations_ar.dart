@@ -3034,4 +3034,29 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get calendarFilterTooltip => 'ما يظهر في التقويم';
+
+  @override
+  String get calendarFilterAll => 'كل شيء';
+
+  @override
+  String get calendarFilterTasks => 'المهام فقط';
+
+  @override
+  String get todayClass => 'محاضرة';
+
+  @override
+  String get todayEpisode => 'حلقة جديدة';
+
+  @override
+  String get todayExam => 'امتحان';
+
+  @override
+  String get settingsShowLessonsInTasks => 'إظهار الدروس في المهام';
+
+  @override
+  String get settingsShowLessonsInTasksHelp =>
+      'محاضرات اليوم والحلقات الجديدة والامتحانات في أعلى «اليوم». لا تصبح مهامًا أبدًا.';
 }

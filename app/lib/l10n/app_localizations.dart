@@ -5011,6 +5011,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 link} other{{count} links}}'**
   String lessonsLinkCount(int count);
+
+  /// No description provided for @calendarFilterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in the calendar'**
+  String get calendarFilterTooltip;
+
+  /// No description provided for @calendarFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get calendarFilterAll;
+
+  /// No description provided for @calendarFilterTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks only'**
+  String get calendarFilterTasks;
+
+  /// No description provided for @todayClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get todayClass;
+
+  /// No description provided for @todayEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'New episode'**
+  String get todayEpisode;
+
+  /// No description provided for @todayExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam'**
+  String get todayExam;
+
+  /// No description provided for @settingsShowLessonsInTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Show lessons in Tasks'**
+  String get settingsShowLessonsInTasks;
+
+  /// No description provided for @settingsShowLessonsInTasksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s classes, new episodes and exams at the top of Today. They never become tasks.'**
+  String get settingsShowLessonsInTasksHelp;
 }
 
 class _AppLocalizationsDelegate

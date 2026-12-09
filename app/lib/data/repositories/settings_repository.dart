@@ -27,6 +27,8 @@ abstract final class SettingKeys {
 
   /// What new semesters and subjects start with (synced, JSON).
   static const lessonDefaults = 'lesson_defaults';
+  static const showLessonsInTasks = 'show_lessons_in_tasks';
+  static const calendarFilter = 'calendar_filter';
   static const taskSort = 'task_sort';
   static const collapsedGroups = 'collapsed_groups';
 
@@ -120,6 +122,12 @@ class SettingsRepository extends RepositoryBase {
 
   Future<void> setLessonDefaults(LessonDefaults value) =>
       _put(SettingKeys.lessonDefaults, value.encode(), synced: true);
+
+  Future<void> setShowLessonsInTasks(bool value) =>
+      _put(SettingKeys.showLessonsInTasks, '$value', synced: false);
+
+  Future<void> setCalendarFilter(String value) =>
+      _put(SettingKeys.calendarFilter, value, synced: false);
 
   Future<void> setTaskSort(TaskSort value) =>
       _put(SettingKeys.taskSort, value.name, synced: false);
@@ -445,6 +453,8 @@ class SettingsRepository extends RepositoryBase {
       openNewTaskDetails: values[SettingKeys.openNewTaskDetails] != 'false',
       showListsTab: values[SettingKeys.showListsTab] != 'false',
       lessonDefaults: LessonDefaults.parse(values[SettingKeys.lessonDefaults]),
+      showLessonsInTasks: values[SettingKeys.showLessonsInTasks] == 'true',
+      calendarFilter: values[SettingKeys.calendarFilter] ?? 'all',
       taskSort: TaskSort.fromName(values[SettingKeys.taskSort]),
       collapsedGroups: switch (values[SettingKeys.collapsedGroups]) {
         null => AppSettings.defaultCollapsedGroups,

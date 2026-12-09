@@ -2,6 +2,7 @@ import '../models/enums.dart';
 import '../models/local_date.dart';
 import '../models/task.dart';
 import 'recurrence.dart';
+import 'lists.dart';
 import 'task_grouping.dart';
 
 /// A task shown on one calendar day.
@@ -18,6 +19,13 @@ final class CalendarItem {
   /// True for a future repeat of [task] that doesn't exist as a task yet
   /// (the next copy is only created when the current one is completed).
   final bool projected;
+
+  /// A class or an exam (Lists → Lessons), not a task.
+  bool get isLesson => isListTaskId(task.id);
+
+  /// Drawn faded: a repeat that doesn't exist yet, or a done task. A class
+  /// or an exam is projected too but drawn as itself.
+  bool get dimmed => (projected && !isLesson) || task.done;
 
   /// Minutes after midnight, or null for an all-day item.
   int? get timeMinutes => task.dueTimeMinutes;

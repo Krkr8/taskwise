@@ -2987,4 +2987,29 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get calendarFilterTooltip => 'Show in the calendar';
+
+  @override
+  String get calendarFilterAll => 'Everything';
+
+  @override
+  String get calendarFilterTasks => 'Tasks only';
+
+  @override
+  String get todayClass => 'Class';
+
+  @override
+  String get todayEpisode => 'New episode';
+
+  @override
+  String get todayExam => 'Exam';
+
+  @override
+  String get settingsShowLessonsInTasks => 'Show lessons in Tasks';
+
+  @override
+  String get settingsShowLessonsInTasksHelp =>
+      'Today\'s classes, new episodes and exams at the top of Today. They never become tasks.';
 }

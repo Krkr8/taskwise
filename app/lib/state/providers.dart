@@ -410,19 +410,151 @@ final selectedTaskIdProvider = NotifierProvider<SelectedTaskNotifier, String?>(
 /// An inclusive date range, used as a calendar query key.
 typedef DateRange = ({LocalDate from, LocalDate to});
 
-/// Calendar items (real tasks plus projected repeats) for a date range.
+/// What the calendar shows (the device setting `calendarFilter`): tasks,
+/// classes and exams, or only some of them. A semester that no longer
+/// exists falls back to everything.
+typedef CalendarFilter = ({bool tasks, bool lessons, String? semesterId});
+
+final calendarFilterProvider = Provider<CalendarFilter>((ref) {
+  final value = ref.watch(appSettingsProvider.select((s) => s.calendarFilter));
+  const all = (tasks: true, lessons: true, semesterId: null);
+  if (value == 'tasks') return (tasks: true, lessons: false, semesterId: null);
+  if (value.startsWith('semester:')) {
+    final id = value.substring('semester:'.length);
+    final semesters = ref.watch(semestersProvider).value;
+    // Until the semesters load, keep the choice rather than flash everything.
+    if (semesters == null || semesters.any((s) => s.id == id)) {
+      return (tasks: false, lessons: true, semesterId: id);
+    }
+  }
+  return all;
+});
+
+/// Calendar items for a date range: real tasks plus projected repeats, and
+/// classes and exams, as [calendarFilterProvider] allows.
 final calendarItemsProvider =
-    Provider.family<AsyncValue<Map<LocalDate, List<CalendarItem>>>, DateRange>(
-      (ref, range) => ref
-          .watch(taskEntriesProvider)
-          .whenData(
-            (entries) => calendarItems(
-              entries.map((e) => e.task),
-              from: range.from,
-              to: range.to,
-            ),
-          ),
-    );
+    Provider.family<AsyncValue<Map<LocalDate, List<CalendarItem>>>, DateRange>((
+      ref,
+      range,
+    ) {
+      final filter = ref.watch(calendarFilterProvider);
+      final tasks = filter.tasks
+          ? ref
+                .watch(taskEntriesProvider)
+                .whenData(
+                  (entries) => calendarItems(
+                    entries.map((e) => e.task),
+                    from: range.from,
+                    to: range.to,
+                  ),
+                )
+          : const AsyncData(<LocalDate, List<CalendarItem>>{});
+      if (!filter.lessons) return tasks;
+      final semesters = [
+        for (final s
+            in ref.watch(semestersProvider).value ?? const <Semester>[])
+          if (filter.semesterId == null || s.id == filter.semesterId) s,
+      ];
+      if (semesters.isEmpty) return tasks;
+      final lessons = lessonCalendarItems(
+        semesters: semesters,
+        subjects: ref.watch(allSubjectsProvider).value ?? const <Subject>[],
+        marks: ref.watch(allClassMarksProvider).value ?? const <ClassMark>[],
+        gradeItems:
+            ref.watch(allGradeItemsProvider).value ?? const <GradeItem>[],
+        from: range.from,
+        to: range.to,
+        classTitle: lessonClassTitle,
+        examTitle: lessonExamTitle,
+      );
+      if (lessons.isEmpty) return tasks;
+      return tasks.whenData((byDay) {
+        final merged = {
+          for (final MapEntry(:key, :value) in byDay.entries) key: [...value],
+        };
+        for (final MapEntry(:key, :value) in lessons.entries) {
+          (merged[key] ??= []).addAll(value);
+        }
+        for (final items in merged.values) {
+          items.sort(compareCalendarItems);
+        }
+        return merged;
+      });
+    });
+
+/// A class's title in the calendar: "Maths · Room 12". The same in both
+/// languages (`lessonsClassTitle`), so it needs no translation here.
+String lessonClassTitle(Subject subject, ClassTime slot) =>
+    slot.room == null ? subject.name : '${subject.name} · ${slot.room}';
+
+/// An exam's title in the calendar: "Final: Maths" (`lessonsExamTitle`).
+String lessonExamTitle(GradeItem item, Subject subject) =>
+    '${item.name}: ${subject.name}';
+
+/// What the Today strip of the task list can show.
+enum TodayExtraKind { lesson, episode, exam }
+
+/// One row of the Today strip: a class, a new episode or an exam today.
+/// [id] is the `list:` id that opens it; [lesson] is set for a class.
+typedef TodayExtra = ({
+  String id,
+  TodayExtraKind kind,
+  String title,
+  String? detail,
+  int? minutes,
+  ({Subject subject, ClassOccurrence at})? lesson,
+});
+
+/// Today's classes, new episodes and exams, all-day ones first, then by
+/// time. Empty while the Today strip is off.
+final todayExtrasProvider = Provider<List<TodayExtra>>((ref) {
+  if (!ref.watch(appSettingsProvider.select((s) => s.showLessonsInTasks))) {
+    return const [];
+  }
+  final today = ref.watch(todayProvider);
+  final subjects = {
+    for (final s in ref.watch(allSubjectsProvider).value ?? const <Subject>[])
+      s.id: s,
+  };
+  final out = <TodayExtra>[
+    for (final c in ref.watch(todayClassesProvider))
+      (
+        id: classTaskId(c.subject.id, c.at.slot.id),
+        kind: TodayExtraKind.lesson,
+        title: c.subject.name,
+        detail: c.at.slot.room,
+        minutes: c.at.slot.start,
+        lesson: (subject: c.subject, at: c.at),
+      ),
+    for (final item
+        in ref.watch(allListItemsProvider).value ?? const <ListItem>[])
+      if (item.schedule case final schedule?
+          when !item.deleted &&
+              RecurrenceRule.tryParse(schedule.rule)
+                      ?.nextAfter(today.addDays(-1)) ==
+                  today)
+        (
+          id: listTaskId(item.id),
+          kind: TodayExtraKind.episode,
+          title: item.title,
+          detail: null,
+          minutes: schedule.minutes,
+          lesson: null,
+        ),
+    for (final item
+        in ref.watch(allGradeItemsProvider).value ?? const <GradeItem>[])
+      if (item.date == today && subjects[item.subjectId] != null)
+        (
+          id: examTaskId(item.id),
+          kind: TodayExtraKind.exam,
+          title: lessonExamTitle(item, subjects[item.subjectId]!),
+          detail: null,
+          minutes: item.timeMinutes,
+          lesson: null,
+        ),
+  ];
+  return out..sort((a, b) => (a.minutes ?? -1).compareTo(b.minutes ?? -1));
+});
 
 /// The task open in the calendar's side panel (wide layouts). Separate from
 /// [selectedTaskIdProvider] so the two tabs don't move each other.

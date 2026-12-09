@@ -120,6 +120,32 @@ void main() {
     });
   });
 
+  group('CalendarItem', () {
+    test('a lesson is not dimmed; a projected repeat or a done task is', () {
+      final day = d(2026, 10, 20);
+      final lesson = CalendarItem(
+        task: task(classTaskId('s1', 'mon'), due: day),
+        date: day,
+        projected: true,
+      );
+      expect(lesson.isLesson, isTrue);
+      expect(lesson.dimmed, isFalse);
+      expect(
+        CalendarItem(task: task('Repeat', due: day), date: day, projected: true)
+            .dimmed,
+        isTrue,
+      );
+      expect(
+        CalendarItem(task: task('Done', due: day, done: true), date: day)
+            .dimmed,
+        isTrue,
+      );
+      final open = CalendarItem(task: task('Open', due: day), date: day);
+      expect(open.dimmed, isFalse);
+      expect(open.isLesson, isFalse);
+    });
+  });
+
   group('grids', () {
     test('weekDays follows the week start', () {
       // 2026-10-20 is a Tuesday.
