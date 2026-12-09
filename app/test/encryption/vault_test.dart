@@ -42,6 +42,11 @@ void main() {
         'listItem',
         'listPart',
         'watchLog',
+        'semester',
+        'subject',
+        'classMark',
+        'lecture',
+        'gradeItem',
       });
       for (final MapEntry(key: type, value: record) in all.entries) {
         final sealed = await vault.seal(type, record);

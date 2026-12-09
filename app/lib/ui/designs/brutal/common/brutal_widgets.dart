@@ -226,6 +226,7 @@ class Sticker extends StatelessWidget {
     this.leading,
     this.depth = 0,
     this.dense = false,
+    this.ellipsis = false,
   });
 
   final String label;
@@ -234,6 +235,10 @@ class Sticker extends StatelessWidget {
   final Widget? leading;
   final double depth;
   final bool dense;
+
+  /// Lets a long label end in "…" when the sticker sits in a bounded width
+  /// (never inside an unbounded row).
+  final bool ellipsis;
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +268,17 @@ class Sticker extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (leading != null) ...[leading!, const SizedBox(width: 4)],
-            Text(label, style: style),
+            if (ellipsis)
+              Flexible(
+                child: Text(
+                  label,
+                  style: style,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              )
+            else
+              Text(label, style: style),
           ],
         ),
       ),

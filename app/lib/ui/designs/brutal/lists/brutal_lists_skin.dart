@@ -262,6 +262,7 @@ class _Ticket extends StatelessWidget {
                   Sticker(
                     label: data.typeLabel,
                     dense: true,
+                    ellipsis: true,
                     leading: Icon(data.icon),
                   ),
                 ],
