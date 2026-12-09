@@ -32,14 +32,16 @@ A personal, self-hosted **to-do + reminders app** that runs on:
 |---|---|---|
 | Desktop | Windows 11 | App. |
 | Desktop | Linux (Fedora, GNOME on Wayland) | App. Development machine. Also an AppImage for other distributions (M9). |
-| Phone | iOS 27 (iPhone) | App. Location reminders fire on phones only. |
+| Phone | iPhone | The web app on the Home Screen. The native app left the releases in 1.6.0 (M16); its code stays in `app/ios`. |
 | Phone | Android 8.0+ (M10) | App (signed APK on GitHub Releases). Location reminders too. Tested on the emulator only. |
 | Web (M14) | Any modern browser (Chrome, Edge, Firefox, Safari, iPhone Safari) | The same app in the browser, at `/app/` of the public site (Vercel). Brutal and Lapis only. Sync works; location reminders don't fire; time reminders arrive as Web Push notifications once turned on (M15). On an iPhone, add it to the Home Screen first. |
 | Cloud | Vercel (free Hobby plan) + hosted database | Sync server. Public HTTPS, reachable from anywhere. Nothing to look after. |
 
-Single user (the maintainer). One device used at a time, so conflicts are rare. Designed so it could later be published as an open-source self-hosted app (multiple users not required now, but don't make it impossible).
+Made for the maintainer, and since M16 for the people they invite: one server, an account per person, private tasks (3.4). Each person mostly uses one device at a time, so conflicts are rare.
 
 ### No Mac
+> Since 1.6.0 the native iPhone app isn't released any more (refreshing it every 7 days was too much work). This describes how it was built, in case it returns: `ios.yml` still builds it by hand.
+
 - iOS app is built in the cloud (GitHub Actions macOS runner) as an **unsigned .ipa**, then installed with **SideStore** (or AltStore) using a free Apple ID. Free-account signing expires every 7 days and must be refreshed (SideStore can refresh on-device). A paid Apple Developer account ($99/yr) removes that limit — optional, later.
 - Because of free signing: **do not use Apple Push Notifications (APNs)**. All iPhone notifications are **local notifications** scheduled by the app itself. Sync happens when the app runs (open, background refresh, geofence wake).
 - Only use iOS capabilities that work with free provisioning: background location, local notifications, background fetch. Verify this in M2.
@@ -151,7 +153,7 @@ Two types, a task can mix both:
 - How M10 implements it on **Android** (2026-11-07): the same design in Kotlin, in a local plugin (`app/packages/taskwise_android`, so it is also registered in workmanager's background engine). `GeofenceEngine.kt` is a line-by-line port of the Swift `GeofenceEngine` (same numbers; `GeofenceEngineTest.kt` mirrors RunnerTests, `GeofenceWalkTest.kt` the walk simulator, all 8 walks 300/300). `LocationReminderManager.kt` uses Google Play services `GeofencingClient` (outer and near areas, up to 90; with more reminders a 2 km "re-pick" area around the phone re-picks the nearest) and a short foreground service (`PreciseLocationService`, type `location`, quiet "Checking your location…" notification) for the precise check. "Where am I now" for new areas comes from one fix (no initial trigger). State is saved in SharedPreferences after every event; `BootReceiver` re-adds geofences after a reboot or an app update. Notifications are posted natively in flutter_local_notifications' intent format (`SELECT_NOTIFICATION` + `notificationId`/`payload`/`actionId`), so Done/Snooze/tap reach Dart like time reminders; their buttons come from Dart (`actions` in each entry, ignored by iOS). Permission: "While using the app" (precise), then "Allow all the time" on Android's settings page. Needs Google Play services and **Location Accuracy** on (geofence error 1000 otherwise).
 
 ### 3.4 Account & devices
-- One account (username + password) on the server, created once with `POST /auth/setup` (setup page in the app). The server is public, so setup requires a long random **setup secret** set as a Vercel environment variable; without it, anyone could claim the account first. Setup is refused once an account exists.
+- **Several accounts since M16**, see 3.11. The first one (the **owner**) is created once with `POST /auth/setup` (setup page in the app). The server is public, so setup requires a long random **setup secret** set as a Vercel environment variable; without it, anyone could claim the account first. Setup is refused once an account exists.
 - Each app install = a **device**. On first launch: enter server address, log in, give the device a name (pre-filled: "Windows PC", "Fedora Laptop", "iPhone"), device type is detected.
   - Changed in M6 (maintainer's choice, 2026-11-02): **signing in is optional**. The app opens straight to the tasks; a one-time banner and **Settings → Sync → Connect to your server** open the sign-in screen (server address, username, password, device name; a "First time? Create the account" link adds the setup secret and calls `/auth/setup`). Data already on a device is uploaded and merged when it first connects. Signing out revokes the device and keeps local data.
   - **Main device** (maintainer's request, 2026-11-02): the first device to sign in is the main device and manages the account's devices. Only it can remove or rename other devices and pass the role on (Settings → Sync → Devices → ⋯ → Make main device). Any device can rename itself and sign out. If the main device signs out or is removed, the most recently seen device takes over; if it is lost, any device can take the role with the account password ("Make this the main device"). Server rules in `docs/sync-api.md`.
@@ -202,6 +204,15 @@ Two types, a task can mix both:
 - How it works: a browser turns notifications on in Settings → Notifications (permission, then a Web Push subscription with the server's public VAPID key, `GET /api/v1/push/key`). The apps (phones and desktop, and the web app itself) compute a **push plan** for each web device (the reminders in the next 60 days, at most 500, with the title and a text, only for tasks that notify on that device) and upload it (`app/lib/notifications/push_plan_uploader.dart`) when it changes. The server keeps the plans in tables and queues one Vercel Queues message per item (topic `taskwise-push`, `delaySeconds`, up to about 7 days ahead; the daily job queues the rest). The queue consumer (`server/api/push-delivery.ts`) re-checks the item (queues can't cancel), sends it with `web-push` and the service worker (`app/web/sw.js`) shows the notification; a tap opens the task. On Docker or Node there is no queue: a timer checks for due items every 30 seconds.
 - Limits: no buttons and no snooze on a web notification; location reminders don't fire on the web; the server needs three VAPID env vars (without them the server works as before and the web app says reminders aren't set up); on an iPhone only the Home Screen app can get notifications (iOS 16.4+).
 
+### 3.11 Friends' accounts (M16)
+- Plan: `docs/superpowers/plans/2026-12-09-m16-m17-friends-and-iphone-location.md`. Guides: `docs/friends.md` (people you invite), `docs/self-hosting.md` (the owner), API in `docs/sync-api.md`.
+- Maintainer's choices (2026-12-09): invite links, no open sign-up; password reset by a link; everyone's tasks are private; managed from the owner's app (Settings → Sync → **People**), not from a dashboard; optional end-to-end encryption later, as its own milestone (M18).
+- **Server:** every row has an `account_id`; account 1 is the owner; the device token alone decides the account. Usernames ignore case. `MAX_ACCOUNTS` (default 20). Links are 32 random bytes, stored as SHA-256, one use: an invite lasts 7 days, a reset 24 hours. Paused accounts get `403 account_paused` (the app keeps its token); removed ones are signed out and deleted after 30 days.
+- **Links** look like `<web app>#server=<url>&invite=<token>` (or `reset=`): the part after `#` never reaches the web host. The web app opens them; the other apps paste them (Connect → I have a link). On iPhone Safari the Home Screen guide copies the invite first, because the Home Screen app has its own storage.
+- **Signing in as someone else** on a device with another account's tasks asks first: remove them from the device, add them, or cancel (`LocalDataChoice`, device-only setting `sync_data_owner`).
+- **Fewer requests:** a sync with nothing to send is one request (`GET /sync?include=account`), every minute while visible and every 5 minutes while hidden.
+- **Backup on the owner's computer:** `cd server && npm run backup` (see `docs/self-hosting.md`).
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -223,7 +234,7 @@ Two types, a task can mix both:
 - Server keeps a monotonically increasing **change sequence number**. Clients:
   - **Push:** send all local changes since last successful push.
   - **Pull:** `GET /sync?since=<seq>` returns all changes after that sequence.
-- Conflict rule: **last write wins per record** (good enough: single user, one device at a time). Keep it simple, but structure code so field-level merge could be added later.
+- Conflict rule: **last write wins per record** (good enough: one person, one device at a time). Keep it simple, but structure code so field-level merge could be added later.
 - Tombstones: deleted records sync as `deleted=true`; a daily cron job purges tombstones older than 90 days.
 - Sync triggers: app start/resume, after any local change (debounced ~2 s), every 1–2 min while app open, iOS background refresh, iOS geofence wake (if quick), manual "Sync now".
 - After each pull, each device **rebuilds its scheduled local notifications** for tasks targeted at that device (cancel stale ones, schedule new ones; iOS has a 64 pending-notification limit — schedule the soonest 64 and refresh on sync/app open).
@@ -334,12 +345,22 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - Asked for by the maintainer on 2026-11-18 (with a sketch of the subtask tree). Four design agents made a mockup per design (`design/m13/<design>.html`), approved as they are. Design: `docs/superpowers/specs/2026-11-18-m13-subtasks-skip-repeats-design.md`; plan: `docs/superpowers/plans/2026-11-18-m13-subtasks-skip-repeats.md`. Details in 3.1 and 3.5.
 - **Done when:** tests pass (shared, server, app in every design), the design tour shows the tree and the skipped look in every design, and 1.2.0 is published as an in-app update.
 
+### M16 — Friends' accounts
+- Asked for by the maintainer on 2026-12-09: friends without a technical background should be able to make accounts. The native iPhone app leaves the releases in the same version. Details in 3.11.
+- **Done when:** tests pass (including the isolation tests and the live test with two people), the live database is migrated with its rows intact, and the maintainer has invited someone.
+
+### M17 — Location reminders on the iPhone web app
+- A website can't watch the location, so an Apple Shortcut calls a private link when the person arrives or leaves, and the server sends the notification. A guide in the app (EN + AR) shows how to set it up.
+- **Done when:** tests pass and the maintainer has followed the guide on their iPhone.
+
+### M18 — Optional encryption (later, needs its own plan)
+
 ---
 
 ## 6. Maintainer's preferences (summary)
-- Single user now; maybe public open-source self-hosted later.
+- The maintainer and people they invite; public, open source, self-hosted.
 - Sync server hosted free on Vercel, reachable from anywhere over HTTPS; the maintainer doesn't maintain or secure servers. No server on the Windows machine.
-- Location reminders only on iPhone; default radius 30 m; arrive/leave selectable.
+- Location reminders on phones; default radius 30 m; arrive/leave selectable.
 - Week starts Sunday by default, changeable in settings.
 - English + Arabic, switchable in settings.
 - Notifications on all devices by default, selectable per task.
@@ -350,7 +371,11 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-04)
+### Where we left off (2026-12-09)
+- **Status for a new chat:** **M16 (friends' accounts) is built as 1.6.0** (draft release; the maintainer publishes it). The server change (migrations 5 and 6) goes live with the push to `main`; invite links need the **published** 1.6.0, because the web site is deployed on publishing. Checked: 205 server tests, 160 shared, 522 app tests, the live test with two people, the whole invite/reset/pause/remove/undo flow in a real browser (English, Arabic, iPhone guide), an invite pasted into the Android app, and an independent review for access across accounts.
+- **Next:** M17 (the maintainer approved M16 and M17 together on 2026-12-09), then M18 with its own plan.
+
+### Earlier (2026-12-04)
 - **Status for a new chat:** **1.5.0 adds "Open details of a new task"** (Settings → Tasks, device-only, on by default; a small feature asked for by the maintainer outside the milestones). Quick add (all four designs) and the calendar's add open the new task's details; with the setting off, quick add keeps the focus as before. Tests: 474 app tests (+1 skipped), shared 155, server 151. The integration helper `startApp` keeps the setting off so the location test can add tasks in a row. Memory, measured for this release (`docs/performance.md#memory`): the Linux release build uses about 220 MB resident (about 150 MB proportional) after start, the same as 1.4.0; with 2,000 tasks about 250–270 MB, and opening the details after adding tasks doesn't grow it. v1.5.0 is published (2026-12-04) and the web site redeployed with it. Still to do by the maintainer: update the devices and try the setting, and the M15 checks below.
 - **Next:** to be chosen with the maintainer.
 
@@ -395,6 +420,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M14 Web app | ✅ Released (v1.3.0), maintainer test pending | 2026-11-27 | Taskwise in the browser (`/app/`) plus a home page (EN + AR) on Vercel, deployed by `web.yml` on a published release. `AppTarget`, conditional imports, drift on wasm/OPFS, own service worker, `DeviceType.web`, sign-in with a server address, Brutal + Lapis, iPhone Home Screen guide, CORS on the server. Local checks: 366 app tests (+1 live skipped), shared 146, server 85; browser smoke test (sign in, add a task, reload, second tab) passes in Chrome; native Linux integration tests unchanged. Web with 2,000 tasks (headless, software rendering, Fast 4G): first visit 6.0 s to the first screen (7.2 s with the list), 3.3 MB; list scroll about 30 frames a second, calendar switch one 367 ms frame (`docs/performance.md`). |
 | M15 Web reminders | ✅ Built (v1.4.0), live queue check passed, device test pending | 2026-11-28 | Reminders in the browser through Web Push: a push plan per web device uploaded by the apps, server tables, Vercel Queues (Node timer on Docker), `web-push` with VAPID keys, service worker notification that opens the task, Settings → Notifications section in the web app (Brutal + Lapis), sign-out removes the subscription. Local checks: 436 app tests (+1 skipped), shared 152 (in 3 time zones), server 143; site check, browser checks (push shows a notification, tap opens the task) and the web smoke test pass; Linux location integration tests pass. |
 | 1.5.0 Open a new task's details | ✅ Released (v1.5.0), device test pending | 2026-12-04 | Settings → Tasks → "Open details of a new task" (device-only, on by default): quick add in all four designs and the calendar's add open the new task's details. RAM measured: release build ~220 MB RSS / ~150 MB PSS at start, same as 1.4.0 (`docs/performance.md#memory`, new `integration_test/memory_test.dart`). |
+| M16 Friends' accounts | ✅ Built (v1.6.0 draft), device test pending | 2026-12-09 | Invite links, private accounts, password reset and change, the People page, the question when signing in as someone else, fewer sync requests, `npm run backup`. The native iPhone app left the releases. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.
@@ -403,6 +429,7 @@ Test steps are given to the maintainer in the chat at the end of each milestone.
 - **Tray (fixed in 1.0.0):** with tray_manager 0.7+ the menu only opens if `setContextMenuTrigger` is set (`app/lib/desktop/desktop_shell.dart`); on Linux, without it the icon reports `Menu = /NO_DBUSMENU`. Check it with D-Bus: `gdbus call --session -d <bus name> -o /StatusNotifierItem -m org.freedesktop.DBus.Properties.Get org.kde.StatusNotifierItem Menu`.
 - **Android (M10), tested on the emulator only.** Vendor battery savers (Samsung, Xiaomi …) can delay reminders and geofences; `docs/install-android.md` explains "Unrestricted" battery use. Geofencing needs Google Play services and **Location Accuracy** on (Location debug says so). Android shows at most 3 notification buttons, so with 3 snooze lengths the third is hidden. On the emulator, geofences only react while some app keeps GPS on (we used Google Maps); real phones also use Wi-Fi and cell.
 - **iPhone:** SideStore can't sign in to Apple right now (-80045/-80046, Apple-side change from 2026-10-12). Taskwise is installed and refreshed weekly with iloader over USB instead. See Troubleshooting in `docs/install-ios-sidestore.md`.
+- **Accounts (M16):** 5 wrong passwords for a username lock that username for 15 minutes, for everyone (it protects accounts, but someone who knows a username can do it on purpose). Undoing a removal doesn't sign the person's devices back in. The owner has no second owner: if the server's setup secret and the password are both lost, the database has to be edited.
 - **Please review the Arabic text** (`app/lib/l10n/app_ar.arb`). Claude Code wrote the translations, and a native speaker should check them (M3 added the repeat and calendar texts, including Arabic plural forms; M7 added the location texts and `ios/Runner/ar.lproj/InfoPlist.strings`).
 - **Location reminders:** "Leave" usually fires 150-400 m from the place on foot (after iOS reports leaving the ~100 m watched area), not at the 30 m radius. If you stand 30-50 m from the place's pin for more than 5 minutes (e.g. in the car in the driveway), "arrive" may not fire until you leave and come back. Accuracy indoors and in dense streets can be worse than 30 m; the debug screen shows the last position's accuracy. The map and address search need internet.
 - `flutter pub get` reports that some packages "have newer versions incompatible with dependency constraints". This is expected and comes from the version pins below.
@@ -435,7 +462,6 @@ Test steps are given to the maintainer in the chat at the end of each milestone.
 - **Vercel `api/` folder (M15):** with the Hono preset, an `api/` folder (the queue consumer `api/push-delivery.ts`) makes Vercel route every `/api/*` request to the filesystem functions, so `/api/v1/*` answered Vercel's NOT_FOUND on a preview. `server/vercel.json` rewrites `/api/v1/:path*` to `/_hono/api/v1/:path*`, and the Vercel entry strips `/_hono` with Hono's `getPath` (`src/vercel_path.ts`, `vercelApp` in `src/wiring.ts`). The consumer has no public address. Check any new `api/` function on a preview first; previews share the production database unless branch-only variables point elsewhere.
 - **M5 versions:** TypeScript is pinned to 6.0.3, because 7.0 (the new native compiler) was released on 2026-10-31 itself; move to 7.x once it has settled. `npm install` warns that esbuild's postinstall script (used only by the `tsx` dev runner) isn't approved; it works without it.
 - **Sync (later):** `flutter_secure_storage` is pinned to 10.0.0 because 11.x needs `win32` 6, while `launch_at_startup` 0.5.1 (start on login) still needs `win32` 5. Move up when `launch_at_startup` does. When two devices had categories or tags with the same name before connecting, both copies are kept (merge them by hand). Signing in to a different server re-uploads everything.
-- **Account (later):** changing the account password isn't possible yet (only by resetting the database). The main device would be the natural place for it.
 - **Done in M6, for reference:** follow `docs/sync-api.md`. Push only settings with `synced = true`, as `setting` records `{id: key, value, updatedAt, deleted, updatedByDevice}`. Handle `410 resync_required` by pulling from 0 and dropping local synced records the server doesn't have. Push in batches of at most 500. Devices come from `GET /devices` (revoked = `deleted: true`), not from sync. Device ids are compared as strings to break `updatedAt` ties, so use the same id the device logged in with. The account setup page calls `POST /auth/setup` (needs the setup secret).
 - **Server (later):** backups are stored in the same Turso database; an off-site copy (e.g. a GitHub Actions job downloading one) could be added. On a self-hosted server without a proxy, `X-Forwarded-For` can be spoofed, so only the per-username login limit is reliable there.
 - **M6:** every table has `id` (UUID v7), `updatedAt` (UTC ms), `deleted`, `updatedByDevice`. `settings.synced` marks shared keys (only `week_start` so far). `task_target_devices` exists for "Notify on devices". Tombstoned tasks keep their subtasks and tag links (needed for undo), and the server's 90-day purge should remove the children too. The device name is pre-filled ("Fedora Laptop") and becomes editable in M6.
