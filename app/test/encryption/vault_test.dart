@@ -74,7 +74,8 @@ void main() {
     test('of a list item hides which list it is in', () async {
       final sealed = await vault.seal(
         'listItem',
-        record({'listId': 'l1', 'title': 'Secret', 'rating': 9}),
+        // A "-" never appears in base64, so the id can't show up by chance.
+        record({'listId': 'list-1', 'title': 'Secret', 'rating': 9}),
       );
       expect(sealed.keys.toSet(), {
         'id',
@@ -83,7 +84,7 @@ void main() {
         'updatedByDevice',
         'enc',
       });
-      expect(jsonEncode(sealed), isNot(contains('l1')));
+      expect(jsonEncode(sealed), isNot(contains('list-1')));
     });
 
     test('is sealed differently every time', () async {
