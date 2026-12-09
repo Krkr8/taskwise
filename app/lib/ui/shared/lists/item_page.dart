@@ -190,11 +190,8 @@ class _ItemPageState extends ConsumerState<ItemPage> {
         const SizedBox(height: Spacing.md),
         skin.panel(
           context,
-          child: Wrap(
-            spacing: Spacing.sm,
-            runSpacing: Spacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 item.season == null
@@ -202,20 +199,26 @@ class _ItemPageState extends ConsumerState<ItemPage> {
                     : l10n.listsProgress(item.season!, item.episode ?? 0),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
-              OutlinedButton(
-                onPressed: () {
-                  _flush();
-                  _repo.nextSeason(item.id);
-                },
-                child: Text(l10n.listsNextSeason),
-              ),
-              FilledButton.icon(
-                onPressed: () {
-                  _flush();
-                  _repo.addEpisode(item.id);
-                },
-                icon: const Icon(Icons.exposure_plus_1),
-                label: Text(l10n.listsPlusOne),
+              const SizedBox(height: Spacing.md),
+              Wrap(
+                spacing: Spacing.sm,
+                runSpacing: Spacing.sm,
+                children: [
+                  FilledButton(
+                    onPressed: () {
+                      _flush();
+                      _repo.addEpisode(item.id);
+                    },
+                    child: Text(l10n.listsPlusOne),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      _flush();
+                      _repo.nextSeason(item.id);
+                    },
+                    child: Text(l10n.listsNextSeason),
+                  ),
+                ],
               ),
             ],
           ),

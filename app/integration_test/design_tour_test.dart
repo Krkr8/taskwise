@@ -83,6 +83,7 @@ void main() {
     final db = await startApp(tester);
     final container = containerOf(tester);
     await seed(container);
+    await _seedLists(container);
     await settle(tester);
 
     final richId = (await (db.select(
@@ -186,6 +187,19 @@ void main() {
         container.read(shellTabProvider.notifier).select(ShellTab.settings);
         await settle(tester);
         await shot(tester, n('08-settings'));
+
+        // 10. The Lists tab, 11. a list, 12. one of its shows (M19).
+        container.read(shellTabProvider.notifier).select(ShellTab.lists);
+        await settle(tester);
+        await shot(tester, n('10-lists'));
+        await tester.tap(labelled(_seriesList));
+        await settle(tester);
+        await shot(tester, n('11-list'));
+        await tester.tap(labelled(_seriesShow));
+        await settle(tester);
+        await shot(tester, n('12-list-item'));
+        await popTop(tester);
+        await popTop(tester);
       }
     }
 
@@ -353,4 +367,118 @@ Future<void> seed(ProviderContainer container) async {
     category: home,
     rule: 'DTSTART=${ymd(today.addDays(-2))};FREQ=DAILY',
   );
+}
+
+const _seriesList = 'TV nights';
+const _seriesShow = 'Dark';
+
+/// Sample lists for the Lists screens: a few of every type, some watched.
+Future<void> _seedLists(ProviderContainer container) async {
+  final lists = container.read(listRepositoryProvider);
+  final today = container.read(todayProvider);
+
+  Future<ListItem> add(
+    TaskList list,
+    String title, {
+    ItemStatus status = ItemStatus.planned,
+    int? rating,
+    int episodes = 0,
+    bool favourite = false,
+    bool done = false,
+    ContinuingSchedule? schedule,
+    String collection = '',
+    int? part,
+  }) async {
+    final item = await lists.addItem(list.id, title, status: status);
+    for (var i = 0; i < episodes; i++) {
+      await lists.addEpisode(item.id);
+    }
+    final now = (await lists.getItem(item.id))!;
+    final saved = now.copyWith(
+      status: status,
+      rating: () => rating,
+      favourite: favourite,
+      done: done,
+      schedule: () => schedule,
+      collection: collection,
+      part: () => part,
+    );
+    await lists.saveItem(saved);
+    return saved;
+  }
+
+  final weekly = RecurrenceRule(
+    frequency: Frequency.weekly,
+    start: today.addDays(2),
+  ).toString();
+
+  final tv = await lists.createList(_seriesList, ListType.series, 0xFF3949AB);
+  final dark = await add(
+    tv,
+    _seriesShow,
+    status: ItemStatus.watching,
+    rating: 9,
+    episodes: 5,
+    favourite: true,
+  );
+  await lists.savePart(dark.id, season: 1, rating: () => 10);
+  await lists.savePart(dark.id, season: 1, episode: 8, rating: () => 10);
+  await lists.savePart(dark.id, season: 2, rating: () => 8);
+  await add(
+    tv,
+    'Severance',
+    status: ItemStatus.watching,
+    episodes: 3,
+    rating: 8,
+    schedule: ContinuingSchedule(rule: weekly, minutes: 21 * 60, remind: true),
+  );
+  await add(tv, 'The Bear', status: ItemStatus.completed, rating: 7);
+  await add(tv, 'Slow Horses');
+
+  final anime = await lists.createList(
+    'Anime club',
+    ListType.anime,
+    0xFFD81B60,
+  );
+  await add(
+    anime,
+    'Frieren',
+    status: ItemStatus.watching,
+    rating: 10,
+    episodes: 12,
+  );
+  await add(
+    anime,
+    'One Piece',
+    status: ItemStatus.watching,
+    episodes: 2,
+    schedule: ContinuingSchedule(rule: weekly, minutes: 18 * 60),
+  );
+
+  final films = await lists.createList(
+    'Film diary',
+    ListType.films,
+    0xFFF4511E,
+  );
+  await add(
+    films,
+    'Dune: Part Two',
+    status: ItemStatus.completed,
+    rating: 9,
+    collection: 'Dune',
+    part: 2,
+  );
+  await add(films, 'Past Lives', status: ItemStatus.completed, rating: 8);
+
+  final later = await lists.createList(
+    'Someday',
+    ListType.watchLater,
+    0xFFFFB300,
+  );
+  await add(later, 'Perfect Days');
+  await add(later, 'Shōgun');
+
+  final books = await lists.createList('Books', ListType.custom, 0xFF43A047);
+  await add(books, 'Piranesi', done: true);
+  await add(books, 'The Left Hand of Darkness');
 }

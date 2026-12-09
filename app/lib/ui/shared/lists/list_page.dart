@@ -163,8 +163,8 @@ class _ListPageState extends ConsumerState<ListPage> {
       const EdgeInsets.symmetric(horizontal: Spacing.md),
     );
 
-    final header = Padding(
-      padding: padding,
+    final headerContent = Padding(
+      padding: const EdgeInsets.only(top: Spacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -208,6 +208,7 @@ class _ListPageState extends ConsumerState<ListPage> {
         ],
       ),
     );
+    final header = Padding(padding: padding, child: headerContent);
 
     Widget body;
     if (shown.isEmpty) {
@@ -223,7 +224,7 @@ class _ListPageState extends ConsumerState<ListPage> {
       );
     } else if (reorderable) {
       body = ReorderableListView.builder(
-        header: header,
+        header: headerContent,
         padding: padding.copyWith(bottom: Spacing.xl),
         buildDefaultDragHandles: false,
         itemCount: shown.length,

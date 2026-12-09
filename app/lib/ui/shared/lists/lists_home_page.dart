@@ -46,7 +46,6 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
     final lists = ref.watch(listsProvider).value ?? const <TaskList>[];
     final items = ref.watch(allListItemsProvider).value ?? const <ListItem>[];
     final stats = ref.watch(listStatsProvider).value;
-    final width = MediaQuery.sizeOf(context).width;
     final counts = <String, int>{};
     for (final item in items) {
       counts[item.listId] = (counts[item.listId] ?? 0) + 1;
@@ -88,113 +87,129 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
         label: Text(l10n.listsAdd),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: centeredPadding(
-            width,
-            const EdgeInsets.fromLTRB(Spacing.lg, Spacing.lg, Spacing.lg, 96),
-          ),
-          children: [
-            skin.pageTitle(context, l10n.navLists),
-            const SizedBox(height: Spacing.md),
-            TextField(
-              controller: _search,
-              decoration: InputDecoration(
-                labelText: l10n.listsSearchHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: searching
-                    ? IconButton(
-                        tooltip: l10n.close,
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(() {
-                          _search.clear();
-                          _query = '';
-                        }),
-                      )
-                    : null,
-              ),
-              onChanged: (text) => setState(() => _query = text),
-            ),
-            const SizedBox(height: Spacing.md),
-            if (searching) ...[
-              if (results.isEmpty)
-                skin.emptyState(
-                  context,
-                  icon: Icons.search_off,
-                  text: l10n.listsNoResults,
+        // The tab's own width (a desktop shell has a rail beside it).
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            return ListView(
+              padding: centeredPadding(
+                width,
+                const EdgeInsets.fromLTRB(
+                  Spacing.lg,
+                  Spacing.lg,
+                  Spacing.lg,
+                  96,
                 ),
-              for (final item in results)
-                skin.itemRow(context, (
-                  item: item,
-                  subtitle: listById[item.listId]?.name ?? '',
-                  leading: Icon(
-                    listTypeIcon(
-                      listById[item.listId]?.type ?? ListType.custom,
-                    ),
+              ),
+              children: [
+                skin.pageTitle(context, l10n.navLists),
+                const SizedBox(height: Spacing.md),
+                TextField(
+                  controller: _search,
+                  decoration: InputDecoration(
+                    labelText: l10n.listsSearchHint,
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: searching
+                        ? IconButton(
+                            tooltip: l10n.close,
+                            icon: const Icon(Icons.close),
+                            onPressed: () => setState(() {
+                              _search.clear();
+                              _query = '';
+                            }),
+                          )
+                        : null,
                   ),
-                  trailing: null,
-                  rating: null,
-                  onTap: () =>
-                      pushListsPage<void>(context, ItemPage(itemId: item.id)),
-                )),
-            ] else ...[
-              Row(
-                children: [
-                  for (final (i, (key, label, value)) in statTiles.indexed) ...[
-                    if (i > 0) const SizedBox(width: Spacing.sm),
-                    Expanded(
-                      child: KeyedSubtree(
-                        key: ValueKey(key),
-                        child: skin.statTile(
-                          context,
-                          label: label,
-                          value: value,
+                  onChanged: (text) => setState(() => _query = text),
+                ),
+                const SizedBox(height: Spacing.md),
+                if (searching) ...[
+                  if (results.isEmpty)
+                    skin.emptyState(
+                      context,
+                      icon: Icons.search_off,
+                      text: l10n.listsNoResults,
+                    ),
+                  for (final item in results)
+                    skin.itemRow(context, (
+                      item: item,
+                      subtitle: listById[item.listId]?.name ?? '',
+                      leading: Icon(
+                        listTypeIcon(
+                          listById[item.listId]?.type ?? ListType.custom,
                         ),
                       ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: Spacing.md),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
-                  onPressed: () => showPickDialog(context, ref),
-                  icon: const Icon(Icons.casino_outlined),
-                  label: Text(l10n.listsPick),
-                ),
-              ),
-              const SizedBox(height: Spacing.md),
-              if (lists.isEmpty)
-                skin.emptyState(
-                  context,
-                  icon: Icons.playlist_add_rounded,
-                  text: l10n.listsEmpty,
-                )
-              else
-                Wrap(
-                  spacing: Spacing.md,
-                  runSpacing: Spacing.md,
-                  children: [
-                    for (final list in lists)
-                      SizedBox(
-                        width: width < Breakpoints.compact
-                            ? double.infinity
-                            : skin.cardExtent,
-                        child: skin.listCard(context, (
-                          list: list,
-                          typeLabel: l10n.listTypeName(list.type),
-                          icon: listTypeIcon(list.type),
-                          countLabel: l10n.listsItemCount(counts[list.id] ?? 0),
-                          onTap: () => pushListsPage<void>(
-                            context,
-                            ListPage(listId: list.id),
-                          ),
-                        )),
+                      trailing: null,
+                      rating: null,
+                      onTap: () => pushListsPage<void>(
+                        context,
+                        ItemPage(itemId: item.id),
                       ),
-                  ],
-                ),
-            ],
-          ],
+                    )),
+                ] else ...[
+                  Row(
+                    children: [
+                      for (final (i, (key, label, value))
+                          in statTiles.indexed) ...[
+                        if (i > 0) const SizedBox(width: Spacing.sm),
+                        Expanded(
+                          child: KeyedSubtree(
+                            key: ValueKey(key),
+                            child: skin.statTile(
+                              context,
+                              label: label,
+                              value: value,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: Spacing.md),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      onPressed: () => showPickDialog(context, ref),
+                      icon: const Icon(Icons.casino_outlined),
+                      label: Text(l10n.listsPick),
+                    ),
+                  ),
+                  const SizedBox(height: Spacing.md),
+                  if (lists.isEmpty)
+                    skin.emptyState(
+                      context,
+                      icon: Icons.playlist_add_rounded,
+                      text: l10n.listsEmpty,
+                    )
+                  else
+                    Wrap(
+                      spacing: Spacing.md,
+                      runSpacing: Spacing.md,
+                      children: [
+                        for (final list in lists)
+                          SizedBox(
+                            width: width < Breakpoints.compact
+                                ? double.infinity
+                                : skin.cardExtent,
+                            child: skin.listCard(context, (
+                              list: list,
+                              typeLabel: l10n.listTypeName(list.type),
+                              icon: listTypeIcon(list.type),
+                              countLabel: l10n.listsItemCount(
+                                counts[list.id] ?? 0,
+                              ),
+                              onTap: () => pushListsPage<void>(
+                                context,
+                                ListPage(listId: list.id),
+                              ),
+                            )),
+                          ),
+                      ],
+                    ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
