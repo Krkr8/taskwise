@@ -32,6 +32,7 @@ Future<AppDatabase> startApp(
   String deviceId = 'laptop',
   AppDatabase? database,
   bool openNewTaskDetails = false,
+  ReminderNotifier? notifier,
 }) async {
   configureIntl();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -50,8 +51,8 @@ Future<AppDatabase> startApp(
             openNewTaskDetails: openNewTaskDetails,
           ),
         ),
-        // No desktop pop-ups from the test.
-        reminderNotifierProvider.overrideWithValue(NoopNotifier()),
+        // No desktop pop-ups from the test, unless it asks for them.
+        reminderNotifierProvider.overrideWithValue(notifier ?? NoopNotifier()),
         ...overrides,
       ],
       child: const TaskwiseApp(),
