@@ -5,6 +5,8 @@ import { bearerToken, secretsEqual } from '../auth/tokens.js';
 import type { AppDeps, AppEnv } from '../context.js';
 import { ApiError } from '../errors.js';
 import { LinkStore } from '../links.js';
+import { photoIdsOf } from '../photos/store.js';
+import { removeAccountPhotos } from './photos.js';
 import { log } from '../log.js';
 import { queueDueItems } from '../push/schedule.js';
 import { purgePushItems } from '../push/store.js';
@@ -31,7 +33,10 @@ export function cronRoutes(deps: AppDeps) {
     }
     const db = c.get('db');
     const now = deps.now();
-    const deletedAccounts = await new AccountStore(db, deps.now).deleteExpired();
+    const deletedAccounts = await new AccountStore(db, deps.now).deleteExpired(
+      async (accountId) =>
+        removeAccountPhotos(deps, accountId, await photoIdsOf(db, accountId)),
+    );
     await new LinkStore(db, deps.now).purge();
     const purged = await purge(db, now);
     const saved = await backup(db, now);

@@ -32,16 +32,20 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 404 | `link_invalid` | An invite or reset link that was used, cancelled, is too old or never existed |
 | 404 | `not_found` | Unknown endpoint or device; a push plan for a device that isn't an active web device |
 | 404 | `push_not_configured` | Any `/push/…` endpoint when the server has no VAPID keys (see [Web reminders](#web-reminders-push)) |
+| 404 | `photos_not_configured` | Any `/photos…` endpoint when the server has no photo storage (see [Photos](#photos)) |
 | 409 | `conflict` | `/auth/setup` when the account already exists; a reset link for a removed account; `/encryption…` when encryption is on, off or not finished already |
 | 409 | `encryption_key` | The `Taskwise-Key` header isn't the key the account is encrypted with (see [Encryption](#encryption)) |
+| 409 | `quota_full` | `POST /photos` when the account's photos would pass its quota |
 | 409 | `username_taken` | `/auth/invite` with a name someone has |
 | 410 | `resync_required` | `GET /sync` with a `since` older than purged deletions (see [Tombstones](#tombstones-and-purging)) |
 | 413 | `payload_too_large` | Body over 1 MiB |
+| 413 | `photo_too_large` | `POST /photos` with a `size` over `maxBytes` (1 MiB) |
 | 429 | `rate_limited` | Too many wrong passwords or setup secrets; the `Retry-After` header holds the seconds to wait |
 | 500 | `not_configured` | `DATABASE_URL` is not set on the server |
 | 500 | `internal` | Anything else (details only in the server log) |
 | 503 | `not_configured` | `/cron/daily` when `CRON_SECRET` is not set |
 | 503 | `setup_disabled` | `/auth/setup` and `/auth/owner-reset` when `SETUP_SECRET` is not set |
+| 502 | `storage_failed` | `DELETE /photos/{id}` when the photo storage didn't answer; the photo stays counted, try again later |
 | 503 | `push_failed` | `/place/…` when no reminder could be sent |
 
 ## Health
@@ -319,6 +323,21 @@ Since v1.7.0. A web page can't watch the location. Instead, an Apple Shortcut on
 - `GET` or `POST /place/{token}` is what the Shortcut calls. **No device token.** It answers `200` with the text `OK`, `404` when the link was replaced or removed, or `503 push_failed` when nothing could be sent. `HEAD` does nothing.
 
 A call sends the reminders uploaded for that place and trigger, at most 10, and at most once every 30 minutes per link (a Shortcut can fire several times at the edge of a place). A call with nothing to send doesn't start the 30 minutes. A paused account gets nothing. Signing a device out removes its links. Whoever has a link can make those reminders appear on that device, and nothing else.
+
+## Photos
+
+Since v1.11.0. A list item's own photo (a poster, a cover) is stored in S3 storage (Cloudflare R2 for the maintainer's server, any S3 service for a self-hoster; see [photos.md](photos.md)). The server keeps the storage keys and counts each account's photos against its quota; devices get links that work for 15 minutes. The item record says which photo it has (`photoId`); the bytes never go through the sync.
+
+Without the settings `PHOTOS_S3_ENDPOINT`, `PHOTOS_S3_BUCKET`, `PHOTOS_S3_ACCESS_KEY_ID` and `PHOTOS_S3_SECRET_ACCESS_KEY` every endpoint answers `404 photos_not_configured`; a server older than v1.11.0 answers `404 not_found`. Apps treat both as "no photos here" and hide the photo button. `PHOTOS_S3_REGION` (default `auto`) and `PHOTO_QUOTA_MB` (default 250) are optional.
+
+All these endpoints need a device token. Photo ids are the app's UUIDs (letters, digits and `-`, at most 64).
+
+- `GET /photos` → `{"quotaBytes": 262144000, "usedBytes": 1234567, "maxBytes": 1048576}`.
+- `POST /photos` with `{"id": "<uuid>", "size": <bytes>}` counts the photo (asking again for the same id replaces its size) and answers `201 {"url", "headers", "expiresAt"}`: `PUT` exactly `size` bytes to `url` with `headers` (the length is signed; browsers set it themselves). `409 quota_full` when it doesn't fit, `413 photo_too_large` over `maxBytes`. Needs the `Taskwise-Key` header when the account is encrypted, like a push, so that a device that doesn't know yet can't upload a plain photo. A sealed photo is `TWP1`, one byte with the key id's length, the key id, and the AES-GCM box of the JPEG (nonce, ciphertext, tag) with the associated data `taskwise photo 1:<id>`; see [encryption.md](encryption.md).
+- `GET /photos/{id}` → `{"url", "expiresAt"}`: `GET` the bytes from `url`. `404 not_found` for a photo this account doesn't have.
+- `DELETE /photos/{id}` deletes it from the storage and frees its space: `204`, also when it was gone already. `502 storage_failed` when the storage didn't answer.
+
+A photo that was counted but never uploaded stays counted until the app deletes it. When the daily job deletes a removed account, its photos go too.
 
 ## Daily job: `GET /cron/daily`
 

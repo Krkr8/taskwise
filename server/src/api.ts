@@ -14,6 +14,7 @@ import { encryptionRoutes } from './routes/encryption.js';
 import { healthRoutes } from './routes/health.js';
 import { linkRoutes } from './routes/links.js';
 import { passwordRoutes, peopleRoutes } from './routes/people.js';
+import { photoRoutes } from './routes/photos.js';
 import { placeCallRoutes, placeRoutes } from './routes/places.js';
 import { pushRoutes } from './routes/push.js';
 import { syncRoutes } from './routes/sync.js';
@@ -61,6 +62,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     .route('/', pushRoutes(deps))
     .route('/', placeRoutes(deps))
     .route('/', encryptionRoutes(deps))
+    .route('/', photoRoutes(deps))
     .route('/', syncRoutes(deps));
 
   // The web app runs on another origin. Auth is a bearer token in the

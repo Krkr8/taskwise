@@ -7,6 +7,7 @@ import type { Database } from './db/client.js';
 import type { PushScheduler } from './push/schedule.js';
 import { vercelPath } from './vercel_path.js';
 import { WebPushSender } from './push/web_push_sender.js';
+import { S3PhotoStorage } from './photos/storage.js';
 
 /**
  * The dependencies of the app, from the configuration. [scheduler] differs by
@@ -30,6 +31,14 @@ export function appFromConfig(
             publicKey: config.vapid.publicKey,
             scheduler,
             sender: new WebPushSender(config.vapid),
+          },
+        }
+      : {}),
+    ...(config.photos
+      ? {
+          photos: {
+            storage: new S3PhotoStorage(config.photos),
+            quotaBytes: config.photos.quotaBytes,
           },
         }
       : {}),

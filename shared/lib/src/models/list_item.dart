@@ -87,6 +87,7 @@ final class ListItem implements SyncRecord {
     this.done = false,
     this.sortOrder = 0,
     this.schedule,
+    this.photoId,
     required this.createdAt,
     required this.updatedAt,
     this.deleted = false,
@@ -129,6 +130,10 @@ final class ListItem implements SyncRecord {
       final Map<String, Object?> s => ContinuingSchedule.fromJson(s),
       _ => null,
     },
+    photoId: switch (json['photoId']) {
+      final String id when id.isNotEmpty => id,
+      _ => null,
+    },
     createdAt: JsonFields.parseRequiredDateTime(json['createdAt']),
     updatedAt: JsonFields.parseRequiredDateTime(json['updatedAt']),
     deleted: json['deleted'] as bool? ?? false,
@@ -169,6 +174,9 @@ final class ListItem implements SyncRecord {
 
   /// Set for a continuing series.
   final ContinuingSchedule? schedule;
+
+  /// The item's own photo (a poster, a cover) on the server (M21), or null.
+  final String? photoId;
   final DateTime createdAt;
   @override
   final DateTime updatedAt;
@@ -197,6 +205,7 @@ final class ListItem implements SyncRecord {
     bool? done,
     int? sortOrder,
     ContinuingSchedule? Function()? schedule,
+    String? Function()? photoId,
     DateTime? updatedAt,
     bool? deleted,
     String? Function()? updatedByDevice,
@@ -221,6 +230,7 @@ final class ListItem implements SyncRecord {
     done: done ?? this.done,
     sortOrder: sortOrder ?? this.sortOrder,
     schedule: schedule != null ? schedule() : this.schedule,
+    photoId: photoId != null ? photoId() : this.photoId,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,
@@ -250,6 +260,7 @@ final class ListItem implements SyncRecord {
     'done': done,
     'sortOrder': sortOrder,
     'schedule': schedule?.toJson(),
+    'photoId': photoId,
     'createdAt': JsonFields.dateTime(createdAt),
     'updatedAt': JsonFields.dateTime(updatedAt),
     'deleted': deleted,
@@ -279,6 +290,7 @@ final class ListItem implements SyncRecord {
       other.done == done &&
       other.sortOrder == sortOrder &&
       other.schedule == schedule &&
+      other.photoId == photoId &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt &&
       other.deleted == deleted &&
@@ -306,6 +318,7 @@ final class ListItem implements SyncRecord {
     done,
     sortOrder,
     schedule,
+    photoId,
     createdAt,
     updatedAt,
     deleted,

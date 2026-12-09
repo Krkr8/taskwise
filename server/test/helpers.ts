@@ -3,7 +3,7 @@ import { createClient, type Client } from '@libsql/client';
 import { usernameKey } from '../src/accounts.js';
 import { createApp } from '../src/api.js';
 import { hashPassword } from '../src/auth/password.js';
-import type { PushDeps } from '../src/context.js';
+import type { PhotoDeps, PushDeps } from '../src/context.js';
 import { migrate } from '../src/db/migrations.js';
 
 export const setupSecret = 'test-setup-secret-0123456789';
@@ -13,7 +13,11 @@ export const password = 'a long password';
 /** A fresh app on an in-memory database with a controllable clock. */
 export async function testApp(
   start = Date.parse('2026-10-31T12:00:00.000Z'),
-  { push, maxAccounts }: { push?: PushDeps; maxAccounts?: number } = {},
+  {
+    push,
+    maxAccounts,
+    photos,
+  }: { push?: PushDeps; maxAccounts?: number; photos?: PhotoDeps } = {},
 ) {
   const db: Client = createClient({ url: ':memory:' });
   await migrate(db);
@@ -24,6 +28,7 @@ export async function testApp(
     cronSecret,
     now: () => clock.now,
     ...(push ? { push } : {}),
+    ...(photos ? { photos } : {}),
     ...(maxAccounts === undefined ? {} : { maxAccounts }),
   });
 

@@ -255,6 +255,17 @@ export const migrations: readonly (readonly string[])[] = [
   // 9: how often the person started over (POST /encryption/reset), so that a
   // device that was away uploads what it has again.
   ['ALTER TABLE accounts ADD COLUMN enc_resets INTEGER NOT NULL DEFAULT 0'],
+  // 10: photos (M21). The bytes are in S3 storage (R2); this counts each
+  // account's photos for its quota.
+  [
+    `CREATE TABLE photos (
+       account_id INTEGER NOT NULL,
+       id TEXT NOT NULL,
+       size INTEGER NOT NULL,
+       created_at INTEGER NOT NULL,
+       PRIMARY KEY (account_id, id)
+     )`,
+  ],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */

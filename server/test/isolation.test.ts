@@ -38,7 +38,7 @@ async function twoPeople() {
   /** Every row of an account, to check it didn't change. */
   const rowsOf = async (accountId: number) => {
     const out: Record<string, unknown> = {};
-    for (const table of ['devices', 'records', 'push_subscriptions', 'push_items', 'place_links', 'place_items', 'backups']) {
+    for (const table of ['devices', 'records', 'push_subscriptions', 'push_items', 'place_links', 'place_items', 'backups', 'photos']) {
       out[table] = (
         await t.db.execute({
           sql: `SELECT * FROM ${table} WHERE account_id = ? ORDER BY 1, 2, 3`,

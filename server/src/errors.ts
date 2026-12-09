@@ -21,6 +21,10 @@ export type ErrorCode =
   | 'not_configured'
   | 'push_not_configured'
   | 'push_failed'
+  | 'photos_not_configured'
+  | 'photo_too_large'
+  | 'quota_full'
+  | 'storage_failed'
   | 'internal';
 
 /** An error that becomes a JSON response `{error: {code, message}}`. */

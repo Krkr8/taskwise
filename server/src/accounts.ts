@@ -51,6 +51,7 @@ const accountTables = [
   'account_links',
   'place_links',
   'place_items',
+  'photos',
 ] as const;
 
 function fromRow(row: Row): AccountRow {
@@ -198,13 +199,16 @@ export class AccountStore {
   }
 
   /** Deletes the accounts removed more than [removedKeptMs] ago, with all their data. */
-  async deleteExpired(): Promise<number> {
+  async deleteExpired(
+    beforeDelete: (accountId: number) => Promise<void> = async () => {},
+  ): Promise<number> {
     const result = await this.db.execute({
       sql: `SELECT id FROM accounts WHERE removed_at <= ? AND id <> ${ownerId}`,
       args: [this.now() - removedKeptMs],
     });
     for (const row of result.rows) {
       const id = Number(row['id']);
+      await beforeDelete(id);
       await this.db.batch(
         [
           ...accountTables.map((table) => ({

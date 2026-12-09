@@ -4,6 +4,7 @@ import type { Context } from 'hono';
 import type { DeviceRow } from './devices.js';
 import { badRequest, encryptionKey } from './errors.js';
 import type { PushSender } from './push/deliver.js';
+import type { PhotoStorage } from './photos/storage.js';
 import type { PushScheduler } from './push/schedule.js';
 
 /** Web Push (reminders on web devices); set when the VAPID keys are. */
@@ -12,6 +13,13 @@ export interface PushDeps {
   publicKey: string;
   scheduler: PushScheduler;
   sender: PushSender;
+}
+
+/** Photos (M21); set when the S3 settings are. */
+export interface PhotoDeps {
+  storage: PhotoStorage;
+  /** Bytes each account may use. */
+  quotaBytes: number;
 }
 
 /** Everything [createApp] needs; tests pass their own. */
@@ -26,6 +34,8 @@ export interface AppDeps {
   readonly now: () => number;
   /** Without it, /push/* answers 404 `push_not_configured`. */
   readonly push?: PushDeps;
+  /** Without it, /photos* answers 404 `photos_not_configured`. */
+  readonly photos?: PhotoDeps;
 }
 
 export interface AppEnv {

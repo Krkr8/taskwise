@@ -65,6 +65,7 @@ void main() {
           minutes: 20 * 60,
           remind: true,
         ),
+        photoId: 'p1',
         createdAt: _t,
         updatedAt: _t,
         updatedByDevice: 'd1',
@@ -89,6 +90,21 @@ void main() {
       expect(item.schedule, isNull);
       expect(item.priority, Priority.none);
       expect(item.done, isFalse);
+      expect(item.photoId, isNull);
+    });
+
+    test('a photo can be taken off an item', () {
+      final item = ListItem(
+        id: 'i1',
+        listId: 'l1',
+        title: 'X',
+        photoId: 'p1',
+        createdAt: _t,
+        updatedAt: _t,
+      );
+      expect(item.copyWith(photoId: () => null).photoId, isNull);
+      expect(item.copyWith(title: 'Y').photoId, 'p1');
+      expect(item.toJson()['photoId'], 'p1');
     });
 
     test('lists, parts and watch logs keep every field through JSON', () {

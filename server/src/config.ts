@@ -1,3 +1,5 @@
+import type { S3Settings } from './photos/storage.js';
+
 /** Server configuration. It comes only from environment variables (SPEC.md §0 rule 8). */
 export interface Config {
   /** libSQL URL: `libsql://…turso.io` on Turso, `file:taskwise.db` locally. */
@@ -11,6 +13,13 @@ export interface Config {
   readonly maxAccounts: number | undefined;
   /** Web Push (VAPID) keys; set only when all three variables are. */
   readonly vapid: VapidConfig | undefined;
+  /** Photo storage (S3, e.g. Cloudflare R2); set only when the endpoint, bucket and keys are. */
+  readonly photos: PhotoConfig | undefined;
+}
+
+export interface PhotoConfig extends S3Settings {
+  /** Bytes each account may use (PHOTO_QUOTA_MB, 250 MB by default). */
+  readonly quotaBytes: number;
 }
 
 export interface VapidConfig {
@@ -32,7 +41,24 @@ export function configFromEnv(
   const privateKey = value('VAPID_PRIVATE_KEY');
   const subject = value('VAPID_SUBJECT');
   const maxAccounts = value('MAX_ACCOUNTS');
+  const endpoint = value('PHOTOS_S3_ENDPOINT');
+  const bucket = value('PHOTOS_S3_BUCKET');
+  const accessKeyId = value('PHOTOS_S3_ACCESS_KEY_ID');
+  const secretAccessKey = value('PHOTOS_S3_SECRET_ACCESS_KEY');
+  const quotaMb = value('PHOTO_QUOTA_MB');
   return {
+    photos:
+      endpoint && bucket && accessKeyId && secretAccessKey
+        ? {
+            endpoint: endpoint.replace(/\/+$/, ''),
+            bucket,
+            accessKeyId,
+            secretAccessKey,
+            region: value('PHOTOS_S3_REGION') ?? 'auto',
+            quotaBytes:
+              (quotaMb && /^[1-9]\d{0,6}$/.test(quotaMb) ? Number(quotaMb) : 250) * 1024 * 1024,
+          }
+        : undefined,
     vapid:
       publicKey && privateKey && subject
         ? { publicKey, privateKey, subject }
