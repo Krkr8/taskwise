@@ -246,6 +246,10 @@
   "@notifDue": { "placeholders": { "when": { "type": "String" } } },
   "notifEpisodeOut": "Comes out: {when}",
   "@notifEpisodeOut": { "description": "Under a continuing series' notification: when the new episode comes out.", "placeholders": { "when": { "type": "String" } } },
+  "notifClassAt": "Class: {when}",
+  "@notifClassAt": { "placeholders": { "when": { "type": "String" } } },
+  "notifExamAt": "Exam: {when}",
+  "@notifExamAt": { "placeholders": { "when": { "type": "String" } } },
   "notifSnoozed": "Snoozed · Due: {when}",
   "@notifSnoozed": { "placeholders": { "when": { "type": "String" } } },
 
@@ -734,6 +738,10 @@
 
   "listsNewEpisode": "New episode: {title}",
   "@listsNewEpisode": {"placeholders": {"title": {"type": "String"}}},
+  "lessonsClassTitle": "{subject} · {room}",
+  "@lessonsClassTitle": { "description": "A class in a notification and the calendar: the subject and its room.", "placeholders": { "subject": { "type": "String" }, "room": { "type": "String" } } },
+  "lessonsExamTitle": "{exam}: {subject}",
+  "@lessonsExamTitle": { "placeholders": { "exam": { "type": "String" }, "subject": { "type": "String" } } },
 
   "navLists": "Lists",
   "listsEmpty": "No lists yet. Make one for what you watch, or anything else you keep track of.",

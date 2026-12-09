@@ -750,6 +750,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notifClassAt(String when) {
+    return 'Class: $when';
+  }
+
+  @override
+  String notifExamAt(String when) {
+    return 'Exam: $when';
+  }
+
+  @override
   String notifSnoozed(String when) {
     return 'Snoozed · Due: $when';
   }
@@ -2286,6 +2296,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String listsNewEpisode(String title) {
     return 'New episode: $title';
+  }
+
+  @override
+  String lessonsClassTitle(String subject, String room) {
+    return '$subject · $room';
+  }
+
+  @override
+  String lessonsExamTitle(String exam, String subject) {
+    return '$exam: $subject';
   }
 
   @override

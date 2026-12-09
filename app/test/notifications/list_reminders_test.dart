@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/background/background_sync.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/lesson_repository.dart';
 import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/location/location_platform.dart';
 import 'package:taskwise/location/location_reminder_sync.dart';
@@ -112,5 +113,109 @@ void main() {
     );
     expect(container.read(openTaskRequestProvider), 'list:${item.id}');
     expect(await db.select(db.tasks).get(), isEmpty);
+  });
+
+  group('lessons', () {
+    late LessonRepository lessons;
+    late Subject subject;
+    // Wednesday 9 December: Thursday classes at 10:00, room 12.
+    const thursdays = ClassTime(
+      id: 'th',
+      weekday: 4,
+      start: 600,
+      end: 690,
+      room: '12',
+    );
+
+    setUp(() async {
+      lessons = LessonRepository(db, deviceId: 'phone', clock: () => now);
+      final semester = await lessons.createSemester(
+        name: 'Autumn',
+        colorValue: 1,
+        start: LocalDate(2026, 10, 1),
+        end: LocalDate(2026, 12, 24),
+        grading: GradingScale.preset(GradingSystem.semester),
+      );
+      subject = await lessons.addSubject(
+        semester.id,
+        'Maths',
+        remindMinutes: 10,
+      );
+      await lessons.saveSubject(subject.copyWith(classTimes: [thursdays]));
+    });
+
+    List<PlannedNotification> classes() => [
+      for (final p in notifier.lastPlan)
+        if (p.taskId == classTaskId(subject.id, 'th')) p,
+    ];
+
+    test('a class rings before it starts, every week (14 days ahead '
+        'here)', () async {
+      await refreshReminders(container);
+      expect(classes().map((p) => p.fireAt), [
+        DateTime(2026, 12, 10, 9, 50),
+        DateTime(2026, 12, 17, 9, 50),
+      ]);
+      expect(classes().first.title, 'Maths · 12');
+      expect(classes().every((p) => p.projected), isTrue);
+    });
+
+    test('a cancelled class does not ring', () async {
+      await lessons.markClass(
+        subject.id,
+        LocalDate(2026, 12, 17),
+        'th',
+        MarkState.cancelled,
+      );
+      await refreshReminders(container);
+      expect(classes().map((p) => p.occurrence), [LocalDate(2026, 12, 10)]);
+    });
+
+    test('an exam rings, and its text says so', () async {
+      final exam = await lessons.addGradeItem(
+        subject.id,
+        'Midterm',
+        kind: GradeKind.midterm,
+        fullMark: 30,
+      );
+      await lessons.saveGradeItem(
+        exam.copyWith(
+          date: () => LocalDate(2026, 12, 11),
+          timeMinutes: () => 9 * 60,
+          remindMinutes: () => 24 * 60,
+        ),
+      );
+      await refreshReminders(container);
+      final planned = notifier.lastPlan.singleWhere(
+        (p) => p.taskId == examTaskId(exam.id),
+      );
+      expect(planned.title, 'Midterm: Maths');
+      expect(planned.fireAt, DateTime(2026, 12, 10, 9));
+    });
+
+    test('Done or a tap on a class opens it and touches no task', () async {
+      await refreshReminders(container);
+      final scheduler = container.read(reminderSchedulerProvider);
+      final id = classTaskId(subject.id, 'th');
+      await scheduler.handleAction(DoneAction(id, LocalDate(2026, 12, 10)));
+      expect(container.read(openTaskRequestProvider), id);
+      expect(await db.select(db.tasks).get(), isEmpty);
+    });
+
+    test('no reminder when it is off, or the subject is deleted', () async {
+      await lessons.saveSubject(
+        (await lessons.getSubject(subject.id))!
+            .copyWith(remindMinutes: () => null),
+      );
+      await refreshReminders(container);
+      expect(classes(), isEmpty);
+      await lessons.saveSubject(
+        (await lessons.getSubject(subject.id))!
+            .copyWith(remindMinutes: () => 10),
+      );
+      await lessons.deleteSubject(subject.id);
+      await refreshReminders(container);
+      expect(classes(), isEmpty);
+    });
   });
 }

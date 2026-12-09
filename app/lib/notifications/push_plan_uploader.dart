@@ -48,7 +48,7 @@ final ownPushPlanEndProvider = Provider<DateTime?>((ref) {
   final deviceId = ref.watch(deviceIdProvider);
   final now = ref.read(clockProvider)();
   final lists = listReminderPlan(
-    ref.watch(allListItemsProvider).value,
+    ref.watch(listReminderDataProvider),
     lookupAppLocalizations(resolvedLocale(settings)),
     now,
   );
@@ -60,6 +60,7 @@ final ownPushPlanEndProvider = Provider<DateTime?>((ref) {
     allDayMinutes: settings.allDayReminderMinutes,
     // Only the times matter here.
     body: (_) => '',
+    skip: lists.skip,
   );
   // A plan keeps the last hour's items; only one still ahead counts.
   final end = items.isEmpty ? null : items.last.fireAt;
@@ -117,7 +118,7 @@ class PushPlanUploader {
       ..listen(taskTargetsProvider, (_, _) => _schedule())
       ..listen(devicesProvider, (_, _) => _schedule())
       ..listen(appSettingsProvider, (_, _) => _schedule())
-      ..listen(allListItemsProvider, (_, _) => _schedule())
+      ..listen(listReminderDataProvider, (_, _) => _schedule())
       // After each successful sync.
       ..listen(
         syncControllerProvider.select((s) => s.lastSyncedAt),
@@ -288,7 +289,7 @@ class PushPlanUploader {
     final taskTargets = _ref.read(taskTargetsProvider).value ?? const {};
     // Continuing series ring on every device.
     final lists = listReminderPlan(
-      _ref.read(allListItemsProvider).value,
+      _ref.read(listReminderDataProvider),
       l10n,
       now,
     );
@@ -312,6 +313,7 @@ class PushPlanUploader {
           settings.timeFormat,
           extra: lists.tasks,
         ),
+        skip: lists.skip,
       );
       final hash = pushPlanHash(items);
       if (!force && hashes[device.id] == hash) continue;

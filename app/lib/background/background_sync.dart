@@ -6,6 +6,7 @@ import 'package:workmanager/workmanager.dart';
 import '../assistant/assistant_sync.dart';
 import '../bootstrap.dart';
 import '../location/location_reminder_sync.dart';
+import '../notifications/list_reminders.dart';
 import '../notifications/reminder_scheduler.dart';
 import '../state/providers.dart';
 import '../sync/sync_api.dart';
@@ -134,7 +135,7 @@ Future<void> refreshReminders(ProviderContainer container) async {
   // the background run uses them.
   final subscriptions = [
     container.listen(reminderSchedulerProvider, (_, _) {}),
-    container.listen(allListItemsProvider, (_, _) {}),
+    container.listen(listReminderDataProvider, (_, _) {}),
     container.listen(locationReminderSyncProvider, (_, _) {}),
     container.listen(assistantSyncProvider, (_, _) {}),
   ];
@@ -148,14 +149,14 @@ Future<void> refreshReminders(ProviderContainer container) async {
 }
 
 Future<void> _refresh(ProviderContainer container) async {
-  await Future.wait([
+  await Future.wait<Object?>([
     container.read(taskEntriesProvider.future),
     container.read(timeRemindersProvider.future),
     container.read(locationRemindersProvider.future),
     container.read(placesProvider.future),
     container.read(taskTargetsProvider.future),
     container.read(snoozesProvider.future),
-    container.read(allListItemsProvider.future),
+    loadListReminderData(container.read),
   ]);
   await container.read(reminderSchedulerProvider).replanNow();
   await container.read(locationReminderSyncProvider).apply();

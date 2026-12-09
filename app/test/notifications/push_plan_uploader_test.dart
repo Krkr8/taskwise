@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/lesson_repository.dart';
 import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/place_repository.dart';
 import 'package:taskwise/data/repositories/reminder_repository.dart';
@@ -13,6 +14,7 @@ import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
 import 'package:taskwise/encryption/vault.dart';
 import 'package:taskwise/notifications/device_time_zone.dart';
+import 'package:taskwise/notifications/list_reminders.dart';
 import 'package:taskwise/notifications/push_plan_uploader.dart';
 import 'package:taskwise/state/providers.dart';
 import 'package:taskwise/sync/sync_controller.dart';
@@ -305,6 +307,65 @@ void main() {
       DateTime(2026, 11, 29, 20).toUtc().millisecondsSinceEpoch,
     );
     expect(episode['body'], isNotEmpty);
+  });
+
+  test('classes and exams are in the plan, minus a cancelled class', () async {
+    addWebDevice('web1');
+    final lessons = LessonRepository(db, deviceId: deviceId);
+    final semester = await lessons.createSemester(
+      name: 'Autumn',
+      colorValue: 1,
+      start: LocalDate(2026, 11, 1),
+      end: LocalDate(2026, 12, 31),
+      grading: GradingScale.preset(GradingSystem.custom),
+    );
+    final subject = await lessons.addSubject(
+      semester.id,
+      'Maths',
+      remindMinutes: 15,
+    );
+    await lessons.saveSubject(
+      subject.copyWith(
+        classTimes: const [
+          ClassTime(id: 'su', weekday: 7, start: 600, end: 690, room: '12'),
+        ],
+      ),
+    );
+    // Sunday 29 November is a holiday.
+    await lessons.markClass(
+      subject.id,
+      LocalDate(2026, 11, 29),
+      'su',
+      MarkState.cancelled,
+    );
+    final exam = await lessons.addGradeItem(subject.id, 'Final', fullMark: 60);
+    await lessons.saveGradeItem(
+      exam.copyWith(
+        date: () => LocalDate(2026, 12, 3),
+        timeMinutes: () => 540,
+        remindMinutes: () => 60,
+      ),
+    );
+    container.listen(listReminderDataProvider, (_, _) {});
+    await loadListReminderData(container.read);
+    await signInAndStart();
+    await uploader().uploadNow();
+    final items = server.pushPlans['web1']!;
+    final classes = [
+      for (final i in items)
+        if (i['taskId'] == classTaskId(subject.id, 'su')) i,
+    ];
+    expect(classes.first['title'], 'Maths · 12');
+    expect(
+      classes.first['fireAt'],
+      DateTime(2026, 12, 6, 9, 45).toUtc().millisecondsSinceEpoch,
+    );
+    final final_ = items.singleWhere((i) => i['taskId'] == examTaskId(exam.id));
+    expect(final_['title'], 'Final: Maths');
+    expect(
+      final_['fireAt'],
+      DateTime(2026, 12, 3, 8).toUtc().millisecondsSinceEpoch,
+    );
   });
 
   test('a web device without push, or in another zone, gets nothing', () async {

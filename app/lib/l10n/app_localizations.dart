@@ -1220,6 +1220,18 @@ abstract class AppLocalizations {
   /// **'Comes out: {when}'**
   String notifEpisodeOut(String when);
 
+  /// No description provided for @notifClassAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Class: {when}'**
+  String notifClassAt(String when);
+
+  /// No description provided for @notifExamAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam: {when}'**
+  String notifExamAt(String when);
+
   /// No description provided for @notifSnoozed.
   ///
   /// In en, this message translates to:
@@ -3763,6 +3775,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New episode: {title}'**
   String listsNewEpisode(String title);
+
+  /// A class in a notification and the calendar: the subject and its room.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} · {room}'**
+  String lessonsClassTitle(String subject, String room);
+
+  /// No description provided for @lessonsExamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{exam}: {subject}'**
+  String lessonsExamTitle(String exam, String subject);
 
   /// No description provided for @navLists.
   ///

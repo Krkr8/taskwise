@@ -194,6 +194,8 @@
   "notifChannel": "التذكيرات",
   "notifDue": "الموعد: {when}",
   "notifEpisodeOut": "موعد الحلقة: {when}",
+  "notifClassAt": "المحاضرة: {when}",
+  "notifExamAt": "الامتحان: {when}",
   "notifSnoozed": "مؤجلة · الموعد: {when}",
 
   "settingsNotifications": "الإشعارات",
@@ -624,6 +626,8 @@
   "newVersionReload": "أعد التحميل",
 
   "listsNewEpisode": "حلقة جديدة: {title}",
+  "lessonsClassTitle": "{subject} · {room}",
+  "lessonsExamTitle": "{exam}: {subject}",
 
   "navLists": "القوائم",
   "listsEmpty": "لا قوائم بعد. أنشئ قائمة لما تشاهده، أو لأي شيء آخر تتابعه.",

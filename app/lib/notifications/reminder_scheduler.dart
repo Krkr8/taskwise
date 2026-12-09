@@ -53,7 +53,7 @@ class ReminderScheduler {
       ..listen(appSettingsProvider, (_, _) => schedule())
       ..listen(snoozesProvider, (_, _) => schedule())
       ..listen(taskTargetsProvider, (_, _) => schedule())
-      ..listen(allListItemsProvider, (_, _) => schedule());
+      ..listen(listReminderDataProvider, (_, _) => schedule());
     _ready = _init();
     // The horizon slides and "today" changes: re-plan now and then, and
     // when the app comes back to the foreground.
@@ -126,7 +126,7 @@ class ReminderScheduler {
     // Only tasks that notify on this device (SPEC.md section 3.1).
     final targets = _ref.read(taskTargetsProvider).value ?? const {};
     final deviceId = _ref.read(deviceIdProvider);
-    // Continuing series ring on every device.
+    // Continuing series, classes and exams ring on every device.
     final lists = _listPlan(settings, now);
     final plan = planNotifications(
       tasks: [
@@ -140,6 +140,7 @@ class ReminderScheduler {
       allDayMinutes: settings.allDayReminderMinutes,
       snoozes: _ref.read(snoozesProvider).value ?? const [],
       limit: _notifier.limit,
+      skip: lists.skip,
     );
     await _notifier.apply(plan, _texts(settings), onShown: _markChecked);
   }
@@ -156,19 +157,18 @@ class ReminderScheduler {
     }
   }
 
-  ({List<Task> tasks, List<Reminder> reminders}) _listPlan(
-    AppSettings settings,
-    DateTime now,
-  ) => listReminderPlan(
-    _ref.read(allListItemsProvider).value,
-    lookupAppLocalizations(resolvedLocale(settings)),
-    now,
-  );
+  ListReminderPlan _listPlan(AppSettings settings, DateTime now) =>
+      listReminderPlan(
+        _ref.read(listReminderDataProvider),
+        lookupAppLocalizations(resolvedLocale(settings)),
+        now,
+      );
 
   /// Runs what the user picked on a notification (public for tests).
   Future<void> handleAction(NotificationAction action) async {
     if (_disposed) return;
-    // A continuing series: there's no task to tick off, so Done opens it
+    // A continuing series, a class or an exam: there's no task to tick
+    // off, so Done opens it
     // (Snooze works as for tasks).
     if (isListTaskId(action.taskId) && action is! SnoozeAction) {
       _ref.read(openTaskRequestProvider.notifier).request(action.taskId);
@@ -279,7 +279,10 @@ String notificationBody(
       ? day
       : '$day, ${l10n.clockTime(minutes, timeFormat)}';
   if (p.snoozed) return l10n.notifSnoozed(when);
-  return isListTaskId(p.taskId)
-      ? l10n.notifEpisodeOut(when)
-      : l10n.notifDue(when);
+  return switch (parseListTarget(p.taskId)) {
+    ItemTarget() => l10n.notifEpisodeOut(when),
+    ClassTarget() => l10n.notifClassAt(when),
+    ExamTarget() => l10n.notifExamAt(when),
+    null => l10n.notifDue(when),
+  };
 }

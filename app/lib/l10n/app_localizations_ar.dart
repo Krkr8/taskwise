@@ -786,6 +786,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String notifClassAt(String when) {
+    return 'المحاضرة: $when';
+  }
+
+  @override
+  String notifExamAt(String when) {
+    return 'الامتحان: $when';
+  }
+
+  @override
   String notifSnoozed(String when) {
     return 'مؤجلة · الموعد: $when';
   }
@@ -2323,6 +2333,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String listsNewEpisode(String title) {
     return 'حلقة جديدة: $title';
+  }
+
+  @override
+  String lessonsClassTitle(String subject, String room) {
+    return '$subject · $room';
+  }
+
+  @override
+  String lessonsExamTitle(String exam, String subject) {
+    return '$exam: $subject';
   }
 
   @override

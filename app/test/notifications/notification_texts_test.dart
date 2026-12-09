@@ -110,6 +110,34 @@ void main() {
       final ar = text(lookupAppLocalizations(const Locale('ar')));
       expect(ar, startsWith('موعد الحلقة: '));
     });
+
+    test('a class and an exam say what they are', () {
+      String text(String taskId) => notificationBody(
+        l10n,
+        PlannedNotification(
+          id: 3,
+          taskId: taskId,
+          occurrence: LocalDate(2026, 12, 9),
+          fireAt: DateTime(2026, 12, 9, 9, 50),
+          title: 'Maths',
+          projected: true,
+        ),
+        const [],
+        TimeFormat.h12,
+        extra: [
+          Task(
+            id: taskId,
+            title: 'Maths',
+            dueDate: LocalDate(2026, 12, 9),
+            dueTimeMinutes: 10 * 60,
+            createdAt: stamp,
+            updatedAt: stamp,
+          ),
+        ],
+      );
+      expect(text(classTaskId('s', 'th')), 'Class: Today, 10:00 AM');
+      expect(text(examTaskId('g')), 'Exam: Today, 10:00 AM');
+    });
   });
 
   test('snooze buttons are short enough for Windows', () {
