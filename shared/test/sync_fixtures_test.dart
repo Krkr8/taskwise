@@ -19,6 +19,10 @@ final _models = <String, _Json Function(_Json)>{
   'reminder': (json) => Reminder.fromJson(json).toJson(),
   'place': (json) => Place.fromJson(json).toJson(),
   'taskTargetDevice': (json) => TaskTargetDevice.fromJson(json).toJson(),
+  'list': (json) => TaskList.fromJson(json).toJson(),
+  'listItem': (json) => ListItem.fromJson(json).toJson(),
+  'listPart': (json) => ListPart.fromJson(json).toJson(),
+  'watchLog': (json) => WatchLog.fromJson(json).toJson(),
   // Settings are key/value rows in the app database, without a model.
   'setting': (json) => json,
 };

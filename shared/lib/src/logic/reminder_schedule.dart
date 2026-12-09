@@ -4,6 +4,7 @@ import '../models/enums.dart';
 import '../models/local_date.dart';
 import '../models/reminder.dart';
 import '../models/task.dart';
+import 'lists.dart';
 import 'recurrence.dart';
 
 /// A reminder the user snoozed: it fires again at [until].
@@ -173,7 +174,8 @@ List<PlannedNotification> planNotifications({
           dueMinutes - before,
         ),
         reminderId: reminder.id,
-        projected: projected,
+        // A list item's reminder has no task to tick off.
+        projected: projected || isListTaskId(task.id),
       ),
     );
 
@@ -204,7 +206,7 @@ List<PlannedNotification> planNotifications({
         title: task.title,
         occurrence: snooze.occurrence,
         fireAt: snooze.until.toLocal(),
-        projected: snooze.occurrence != task.dueDate,
+        projected: snooze.occurrence != task.dueDate || isListTaskId(task.id),
         snoozed: true,
       ),
     );

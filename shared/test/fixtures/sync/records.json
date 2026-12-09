@@ -93,6 +93,69 @@
       "updatedAt": "2026-10-30T09:00:00.000Z",
       "deleted": false,
       "updatedByDevice": null
+    },
+    "list": {
+      "id": "0199a3c0-0000-7000-8000-000000000101",
+      "name": "Anime",
+      "type": "anime",
+      "colorValue": 4281236786,
+      "sortOrder": 0,
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
+    },
+    "listItem": {
+      "id": "0199a3c0-0000-7000-8000-000000000102",
+      "listId": "0199a3c0-0000-7000-8000-000000000101",
+      "title": "Frieren",
+      "notes": "",
+      "status": "watching",
+      "rating": 9,
+      "season": 2,
+      "episode": 5,
+      "lengthMinutes": null,
+      "whereToWatch": "",
+      "recommendedBy": "",
+      "rewatchCount": 0,
+      "watchedOn": null,
+      "favourite": true,
+      "priority": "none",
+      "collection": "",
+      "part": null,
+      "done": false,
+      "sortOrder": 0,
+      "schedule": {
+        "rule": "DTSTART=20261204;FREQ=WEEKLY;INTERVAL=1;BYDAY=FR",
+        "minutes": 1200,
+        "remind": true
+      },
+      "createdAt": "2026-12-09T10:00:00.000Z",
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
+    },
+    "listPart": {
+      "id": "0199a3c0-0000-7000-8000-000000000103",
+      "itemId": "0199a3c0-0000-7000-8000-000000000102",
+      "kind": "season",
+      "season": 2,
+      "episode": null,
+      "title": "",
+      "rating": 8,
+      "notes": "",
+      "episodeCount": 28,
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
+    },
+    "watchLog": {
+      "id": "0199a3c0-0000-7000-8000-000000000104",
+      "itemId": "0199a3c0-0000-7000-8000-000000000102",
+      "day": "2026-12-09",
+      "episodes": 2,
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
     }
   }
 }
