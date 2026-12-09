@@ -366,6 +366,8 @@ class SyncController extends Notifier<SyncState> {
       // The server may not have this device's data yet (first connect, or a
       // different server): offer all of it; what it has comes back stale.
       await db.queueAllForSync();
+      // The photos are in the old account's storage: upload this device's.
+      if (!remove) await db.queueCachedPhotosForUpload();
     });
     await tokens.write(login.token);
     state = state.copyWith(

@@ -164,4 +164,55 @@ void main() {
       expect(await photos.cached('nope'), isNull);
     },
   );
+
+  test('signing in as someone else removes every synced table and the '
+      'photos, not only tasks and lists', () async {
+    final rawTables = [
+      for (final (table, _, where) in AppDatabase.syncedTables)
+        if (where == null) table,
+      'photo_cache',
+      'photo_ops',
+    ];
+    for (final table in rawTables) {
+      // A row with every column that needs a value.
+      final columns = await db.customSelect('PRAGMA table_info($table)').get();
+      final names = [for (final c in columns) c.read<String>('name')];
+      final values = [
+        for (final c in columns)
+          c.read<String>('type').toUpperCase().contains('INT')
+              ? '0'
+              : c.read<String>('type').toUpperCase().contains('BLOB')
+              ? "x'01'"
+              : "'x'",
+      ];
+      await db.customStatement(
+        'INSERT INTO $table (${names.join(', ')}) VALUES (${values.join(', ')})',
+      );
+    }
+    await db.deleteSyncedData(deviceId: 'dev');
+    for (final table in rawTables) {
+      final rows = await db.customSelect('SELECT * FROM $table').get();
+      expect(rows, isEmpty, reason: table);
+    }
+  });
+
+  test('a semester alone counts as someone\'s data', () async {
+    expect(await db.hasUserData(), isFalse);
+    await db.customStatement(
+      "INSERT INTO semesters (id, updated_at, deleted, data) VALUES ('s', 0, 0, '{}')",
+    );
+    expect(await db.hasUserData(), isTrue);
+  });
+
+  test('merging into another account uploads the photos this device has '
+      'again', () async {
+    final item = await itemWithPhoto('p1');
+    await itemWithPhoto('p2'); // Not here: nothing to upload.
+    await photos.store('p1', Uint8List.fromList([1]), sealedKey: '');
+    await photos.store('old', Uint8List.fromList([2]), sealedKey: '');
+    await db.queueCachedPhotosForUpload();
+    expect(await ops(), {'p1': ('upload', DateTime.utc(1970))});
+    expect((await photos.cached('p1'))!.sealedKey, isNull);
+    expect(item.photoId, 'p1');
+  });
 }

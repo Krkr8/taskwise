@@ -219,6 +219,7 @@ class AppDatabase extends _$AppDatabase {
       'places',
       'task_lists',
       'list_items',
+      'semesters',
     ]) {
       final found = await customSelect(
         'SELECT 1 FROM $table WHERE deleted = 0 LIMIT 1',
@@ -227,6 +228,21 @@ class AppDatabase extends _$AppDatabase {
     }
     return false;
   }
+
+  /// Queues an upload of every photo this device has that an item shows,
+  /// for an account that gets this device's data (signing in, merging).
+  Future<void> queueCachedPhotosForUpload() => transaction(() async {
+    await customStatement(
+      'INSERT OR REPLACE INTO photo_ops (photo_id, op, not_before, attempts) '
+      "SELECT c.id, 'upload', 0, 0 FROM photo_cache c WHERE EXISTS ("
+      'SELECT 1 FROM list_items i WHERE i.deleted = 0 '
+      "AND json_extract(i.data, '\$.photoId') = c.id)",
+    );
+    await customStatement(
+      'UPDATE photo_cache SET sealed_key = NULL WHERE id IN '
+      "(SELECT photo_id FROM photo_ops WHERE op = 'upload')",
+    );
+  });
 
   /// Deletes everything that belongs to the signed-in account, for signing in
   /// as someone else. This device's own settings and its id stay.
@@ -245,6 +261,13 @@ class AppDatabase extends _$AppDatabase {
           listItems,
           listParts,
           watchLogs,
+          semesters,
+          subjects,
+          classMarks,
+          lectures,
+          gradeItems,
+          photoCache,
+          photoOps,
           syncOutbox,
         ]) {
           await delete(table).go();
