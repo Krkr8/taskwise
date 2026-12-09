@@ -2277,4 +2277,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newVersionReload => 'Reload';
+
+  @override
+  String listsNewEpisode(String title) {
+    return 'New episode: $title';
+  }
 }

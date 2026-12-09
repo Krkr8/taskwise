@@ -8,6 +8,7 @@ import '../data/app_settings.dart';
 import '../l10n/app_localizations.dart';
 import '../state/providers.dart';
 import '../ui/shared/tasks/labels.dart';
+import 'list_reminders.dart';
 import 'notifier.dart';
 
 /// The platform notifier. Overridden in `main()`; tests keep the no-op.
@@ -51,7 +52,8 @@ class ReminderScheduler {
       ..listen(timeRemindersProvider, (_, _) => schedule())
       ..listen(appSettingsProvider, (_, _) => schedule())
       ..listen(snoozesProvider, (_, _) => schedule())
-      ..listen(taskTargetsProvider, (_, _) => schedule());
+      ..listen(taskTargetsProvider, (_, _) => schedule())
+      ..listen(allListItemsProvider, (_, _) => schedule());
     _ready = _init();
     // The horizon slides and "today" changes: re-plan now and then, and
     // when the app comes back to the foreground.
@@ -124,12 +126,15 @@ class ReminderScheduler {
     // Only tasks that notify on this device (SPEC.md section 3.1).
     final targets = _ref.read(taskTargetsProvider).value ?? const {};
     final deviceId = _ref.read(deviceIdProvider);
+    // Continuing series ring on every device.
+    final lists = _listPlan(settings, now);
     final plan = planNotifications(
       tasks: [
         for (final e in entries)
           if (notifiesHere(e.task, targets, deviceId)) e.task,
+        ...lists.tasks,
       ],
-      reminders: reminders,
+      reminders: [...reminders, ...lists.reminders],
       now: now,
       after: after,
       allDayMinutes: settings.allDayReminderMinutes,
@@ -151,9 +156,24 @@ class ReminderScheduler {
     }
   }
 
+  ({List<Task> tasks, List<Reminder> reminders}) _listPlan(
+    AppSettings settings,
+    DateTime now,
+  ) => listReminderPlan(
+    _ref.read(allListItemsProvider).value,
+    lookupAppLocalizations(resolvedLocale(settings)),
+    now,
+  );
+
   /// Runs what the user picked on a notification (public for tests).
   Future<void> handleAction(NotificationAction action) async {
     if (_disposed) return;
+    // A continuing series: there's no task to tick off, so Done opens it
+    // (Snooze works as for tasks).
+    if (isListTaskId(action.taskId) && action is! SnoozeAction) {
+      _ref.read(openTaskRequestProvider.notifier).request(action.taskId);
+      return;
+    }
     final tasks = _ref.read(taskRepositoryProvider);
     switch (action) {
       case DoneAction(:final taskId, :final occurrence, :final fromLocation):
@@ -214,6 +234,7 @@ class ReminderScheduler {
         p,
         _ref.read(taskEntriesProvider).value ?? const [],
         settings.timeFormat,
+        extra: _listPlan(settings, _ref.read(clockProvider)()).tasks,
       ),
     );
   }
@@ -242,12 +263,13 @@ String notificationBody(
   AppLocalizations l10n,
   PlannedNotification p,
   List<TaskEntry> entries,
-  TimeFormat timeFormat,
-) {
-  final task = entries
-      .map((e) => e.task)
-      .where((t) => t.id == p.taskId)
-      .firstOrNull;
+  TimeFormat timeFormat, {
+  Iterable<Task> extra = const [],
+}) {
+  final task = [
+    ...entries.map((e) => e.task),
+    ...extra,
+  ].where((t) => t.id == p.taskId).firstOrNull;
   final day = l10n.relativeDate(p.occurrence, LocalDate.fromDateTime(p.fireAt));
   if (task != null && task.dueDate == null) {
     return p.snoozed ? l10n.notifSnoozedNoDate : l10n.notifReminder;

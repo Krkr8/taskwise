@@ -2314,4 +2314,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get newVersionReload => 'أعد التحميل';
+
+  @override
+  String listsNewEpisode(String title) {
+    return 'حلقة جديدة: $title';
+  }
 }

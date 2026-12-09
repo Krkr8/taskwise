@@ -728,5 +728,8 @@
   "homeScreenInvitePaste": "Open Taskwise from your Home Screen. Tap Connect, then “I have a link”, and paste your invite.",
   "homeScreenGuideContinue": "Continue in the browser anyway",
   "newVersionReady": "A new version of Taskwise is ready.",
-  "newVersionReload": "Reload"
+  "newVersionReload": "Reload",
+
+  "listsNewEpisode": "New episode: {title}",
+  "@listsNewEpisode": {"placeholders": {"title": {"type": "String"}}}
 }

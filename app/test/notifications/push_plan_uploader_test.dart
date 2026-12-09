@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/place_repository.dart';
 import 'package:taskwise/data/repositories/reminder_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
@@ -276,6 +277,34 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(server.pushPlanUploads, 2);
     expect(server.pushPlans['web1']!.single['title'], 'Pay rent today');
+  });
+
+  test('a continuing series with its reminder on is in the plan', () async {
+    addWebDevice('web1');
+    final lists = ListRepository(db, deviceId: deviceId);
+    final anime = await lists.createList('Anime', ListType.anime, 1);
+    final show = await lists.addItem(anime.id, 'Frieren');
+    await lists.saveItem(
+      show.copyWith(
+        schedule: () => const ContinuingSchedule(
+          rule: 'DTSTART=20261129;FREQ=WEEKLY;INTERVAL=1;BYDAY=SU',
+          minutes: 20 * 60,
+          remind: true,
+        ),
+      ),
+    );
+    container.listen(allListItemsProvider, (_, _) {});
+    await container.read(allListItemsProvider.future);
+    await signInAndStart();
+    await uploader().uploadNow();
+    final items = server.pushPlans['web1']!;
+    final episode = items.firstWhere((i) => i['taskId'] == 'list:${show.id}');
+    expect(episode['title'], 'New episode: Frieren');
+    expect(
+      episode['fireAt'],
+      DateTime(2026, 11, 29, 20).toUtc().millisecondsSinceEpoch,
+    );
+    expect(episode['body'], isNotEmpty);
   });
 
   test('a web device without push, or in another zone, gets nothing', () async {

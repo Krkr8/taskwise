@@ -127,6 +127,7 @@ Future<void> refreshReminders(ProviderContainer container) async {
   // the background run uses them.
   final subscriptions = [
     container.listen(reminderSchedulerProvider, (_, _) {}),
+    container.listen(allListItemsProvider, (_, _) {}),
     container.listen(locationReminderSyncProvider, (_, _) {}),
     container.listen(assistantSyncProvider, (_, _) {}),
   ];
@@ -147,6 +148,7 @@ Future<void> _refresh(ProviderContainer container) async {
     container.read(placesProvider.future),
     container.read(taskTargetsProvider.future),
     container.read(snoozesProvider.future),
+    container.read(allListItemsProvider.future),
   ]);
   await container.read(reminderSchedulerProvider).replanNow();
   await container.read(locationReminderSyncProvider).apply();

@@ -10,6 +10,7 @@ import '../state/providers.dart';
 import '../sync/sync_api.dart';
 import '../sync/sync_controller.dart';
 import 'device_time_zone.dart';
+import 'list_reminders.dart';
 import 'reminder_scheduler.dart';
 import 'time_zones.dart';
 
@@ -46,9 +47,14 @@ final ownPushPlanEndProvider = Provider<DateTime?>((ref) {
   final settings = ref.watch(appSettingsProvider);
   final deviceId = ref.watch(deviceIdProvider);
   final now = ref.read(clockProvider)();
+  final lists = listReminderPlan(
+    ref.watch(allListItemsProvider).value,
+    lookupAppLocalizations(resolvedLocale(settings)),
+    now,
+  );
   final items = buildPushPlan(
-    tasks: [for (final e in entries) e.task],
-    reminders: reminders,
+    tasks: [for (final e in entries) e.task, ...lists.tasks],
+    reminders: [...reminders, ...lists.reminders],
     notifiesDevice: (t) => notifiesHere(t, taskTargets, deviceId),
     now: now,
     allDayMinutes: settings.allDayReminderMinutes,
@@ -111,6 +117,7 @@ class PushPlanUploader {
       ..listen(taskTargetsProvider, (_, _) => _schedule())
       ..listen(devicesProvider, (_, _) => _schedule())
       ..listen(appSettingsProvider, (_, _) => _schedule())
+      ..listen(allListItemsProvider, (_, _) => _schedule())
       // After each successful sync.
       ..listen(
         syncControllerProvider.select((s) => s.lastSyncedAt),
@@ -279,7 +286,14 @@ class PushPlanUploader {
 
     final l10n = lookupAppLocalizations(resolvedLocale(settings));
     final taskTargets = _ref.read(taskTargetsProvider).value ?? const {};
-    final tasks = [for (final e in entries) e.task];
+    // Continuing series ring on every device.
+    final lists = listReminderPlan(
+      _ref.read(allListItemsProvider).value,
+      l10n,
+      now,
+    );
+    final tasks = [for (final e in entries) e.task, ...lists.tasks];
+    final allReminders = [...reminders, ...lists.reminders];
 
     final vault = context.vault;
     var offline = false;
@@ -287,11 +301,17 @@ class PushPlanUploader {
       final own = device.id == myId;
       final items = buildPushPlan(
         tasks: tasks,
-        reminders: reminders,
+        reminders: allReminders,
         notifiesDevice: (t) => notifiesHere(t, taskTargets, device.id),
         now: now,
         allDayMinutes: allDayOf(device)!,
-        body: (p) => notificationBody(l10n, p, entries, settings.timeFormat),
+        body: (p) => notificationBody(
+          l10n,
+          p,
+          entries,
+          settings.timeFormat,
+          extra: lists.tasks,
+        ),
       );
       final hash = pushPlanHash(items);
       if (!force && hashes[device.id] == hash) continue;

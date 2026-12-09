@@ -3751,6 +3751,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reload'**
   String get newVersionReload;
+
+  /// No description provided for @listsNewEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'New episode: {title}'**
+  String listsNewEpisode(String title);
 }
 
 class _AppLocalizationsDelegate

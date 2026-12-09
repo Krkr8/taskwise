@@ -620,5 +620,7 @@
   "homeScreenInvitePaste": "افتح Taskwise من الشاشة الرئيسية. اضغط «اتصال» ثم «لدي رابط» والصق دعوتك.",
   "homeScreenGuideContinue": "المتابعة في المتصفح على أي حال",
   "newVersionReady": "إصدار جديد من Taskwise جاهز.",
-  "newVersionReload": "أعد التحميل"
+  "newVersionReload": "أعد التحميل",
+
+  "listsNewEpisode": "حلقة جديدة: {title}"
 }
