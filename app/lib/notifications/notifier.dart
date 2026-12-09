@@ -78,6 +78,20 @@ abstract final class ActionIds {
 
   static String snooze(int minutes) => '$snoozePrefix$minutes';
 
+  /// What a button of a Windows notification carries. A press there reports
+  /// this and nothing else, so it's the action and the payload in one.
+  static String forWindows(String actionId, NotificationPayload payload) =>
+      '$actionId ${payload.encode(withTitle: false)}';
+
+  /// Turns what Windows reports (see [forWindows], or the payload of the
+  /// notification itself) into an action.
+  static NotificationAction? parseWindows(String? text) {
+    final brace = text?.indexOf('{') ?? -1;
+    if (brace < 0) return null;
+    final actionId = text!.substring(0, brace).trim();
+    return parse(actionId.isEmpty ? null : actionId, text.substring(brace));
+  }
+
   /// Turns a platform response (action id + payload) into an action.
   static NotificationAction? parse(String? actionId, String? payload) {
     final data = NotificationPayload.decode(payload);
@@ -150,12 +164,12 @@ final class NotificationPayload {
   /// From a location reminder.
   final bool location;
 
-  String encode() => jsonEncode({
+  String encode({bool withTitle = true}) => jsonEncode({
     't': taskId,
     'o': occurrence.toIso(),
     'p': projected,
     'f': fireAt.millisecondsSinceEpoch,
-    'n': title,
+    if (withTitle) 'n': title,
     if (location) 'l': true,
   });
 

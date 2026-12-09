@@ -10,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 import '../data/app_settings.dart';
 import '../l10n/app_localizations.dart';
 import '../logging/app_log.dart';
+import 'window_hidden.dart';
 
 /// Windows and Linux: keeps Taskwise running in the background so
 /// reminders fire with the window closed.
@@ -57,7 +58,7 @@ class DesktopShell with WindowListener {
     await windowManager.ensureInitialized();
     windowManager.addListener(shell);
     await windowManager.setPreventClose(true);
-    if (hidden) await windowManager.hide();
+    if (hidden) await shell._hideWindow();
 
     LaunchAtStartup.instance.setup(
       appName: 'Taskwise',
@@ -189,7 +190,13 @@ class DesktopShell with WindowListener {
     }
   }
 
+  Future<void> _hideWindow() async {
+    await windowManager.hide();
+    windowHidden.value = true;
+  }
+
   Future<void> showWindow() async {
+    windowHidden.value = false;
     await windowManager.show();
     await windowManager.focus();
   }
@@ -216,6 +223,6 @@ class DesktopShell with WindowListener {
 
   @override
   void onWindowClose() {
-    unawaited(_keepRunning ? windowManager.hide() : quit());
+    unawaited(_keepRunning ? _hideWindow() : quit());
   }
 }

@@ -97,6 +97,17 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Drift doesn't see what triggers write: this tells it that a change in a
+  /// synced table changes [SyncOutbox], so queries watching it run again.
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => StreamQueryUpdateRules([
+    for (final (table, _, _) in syncedTables)
+      WritePropagation(
+        on: TableUpdateQuery.onTableName(table),
+        result: [TableUpdate.onTable(syncOutbox)],
+      ),
+  ]);
+
   /// Queues every synced row for upload, e.g. when signing in to a server
   /// that may not have them yet. Rows it already has come back `stale`.
   Future<void> queueAllForSync() async {

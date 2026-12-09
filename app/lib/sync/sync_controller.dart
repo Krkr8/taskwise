@@ -13,6 +13,7 @@ import '../state/providers.dart';
 import 'sync_api.dart';
 import 'sync_engine.dart';
 import 'token_store.dart';
+import '../desktop/window_hidden.dart';
 import '../logging/app_log.dart';
 import '../notifications/device_time_zone.dart';
 import '../platform/app_target.dart';
@@ -138,7 +139,11 @@ final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
 
 /// How often to sync: less often while nobody can see Taskwise, to spare the
 /// server's free plan. Changes made here are sent at once either way.
-Duration syncIntervalFor(AppLifecycleState? state) => switch (state) {
+Duration syncIntervalFor(
+  AppLifecycleState? state, {
+  bool windowHidden = false,
+}) => switch (state) {
+  _ when windowHidden => const Duration(minutes: 5),
   null ||
   AppLifecycleState.resumed ||
   AppLifecycleState.inactive => const Duration(minutes: 1),
@@ -154,7 +159,7 @@ class SyncController extends Notifier<SyncState> {
   Timer? _periodic;
   Duration? _interval;
   Timer? _pending;
-  StreamSubscription<int>? _outbox;
+  StreamSubscription<void>? _outbox;
   AppLifecycleListener? _lifecycle;
   Future<void>? _running;
   bool _again = false;
@@ -568,9 +573,10 @@ class SyncController extends Notifier<SyncState> {
       if (_disposed || _engine != engine) return;
       state = state.copyWith(account: () => account);
     };
-    _setInterval(syncIntervalFor(WidgetsBinding.instance.lifecycleState));
+    _updateInterval();
+    windowHidden.addListener(_updateInterval);
     _lifecycle = AppLifecycleListener(
-      onStateChange: (state) => _setInterval(syncIntervalFor(state)),
+      onStateChange: _updateInterval,
       onResume: () {
         // The user may have travelled: read the time zone again.
         ref.invalidate(deviceTimeZoneProvider);
@@ -580,18 +586,26 @@ class SyncController extends Notifier<SyncState> {
     // A moment after local changes are queued (pulls leave the queue
     // empty, so they don't trigger this).
     final count = db.syncOutbox.recordId.count();
-    _outbox = (db.selectOnly(db.syncOutbox)..addColumns([count]))
-        .map((row) => row.read(count) ?? 0)
+    final newest = db.syncOutbox.updatedAt.max();
+    _outbox = (db.selectOnly(db.syncOutbox)..addColumns([count, newest]))
+        .map((row) => (queued: row.read(count) ?? 0, newest: row.read(newest)))
         .watchSingle()
-        .listen((queued) {
-          if (queued == 0) return;
+        // The query runs again for any write in a synced table. Only a change
+        // of the queue counts, so one that can't be sent isn't tried forever.
+        .distinct()
+        .listen((outbox) {
+          if (outbox.queued == 0) return;
           _pending?.cancel();
           _pending = Timer(_debounce, () => unawaited(syncNow()));
         });
     unawaited(syncNow());
   }
 
-  void _setInterval(Duration interval) {
+  void _updateInterval([AppLifecycleState? now]) {
+    final interval = syncIntervalFor(
+      now ?? WidgetsBinding.instance.lifecycleState,
+      windowHidden: windowHidden.value,
+    );
     if (interval == _interval) return;
     _interval = interval;
     _periodic?.cancel();
@@ -607,6 +621,7 @@ class SyncController extends Notifier<SyncState> {
     _outbox = null;
     _lifecycle?.dispose();
     _lifecycle = null;
+    windowHidden.removeListener(_updateInterval);
     _allDayChanges?.close();
     _allDayChanges = null;
   }

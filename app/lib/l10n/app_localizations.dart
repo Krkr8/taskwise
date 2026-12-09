@@ -1178,6 +1178,18 @@ abstract class AppLocalizations {
   /// **'Snooze {duration}'**
   String notifSnooze(String duration);
 
+  /// No description provided for @snoozeMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String snoozeMinutesShort(int count);
+
+  /// No description provided for @notifReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get notifReminder;
+
   /// No description provided for @notifOpen.
   ///
   /// In en, this message translates to:

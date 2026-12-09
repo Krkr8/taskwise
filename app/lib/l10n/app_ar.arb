@@ -187,6 +187,8 @@
   "notificationsDenied": "الإشعارات متوقفة لتطبيق Taskwise. فعّلها من إعدادات الهاتف لتصلك التذكيرات.",
   "notifDone": "تمت",
   "notifSnooze": "تأجيل {duration}",
+  "snoozeMinutesShort": "{count, plural, =1{دقيقة واحدة} =2{دقيقتين} few{{count} دقائق} other{{count} دقيقة}}",
+  "notifReminder": "تذكير",
   "notifOpen": "فتح",
   "notifChannel": "التذكيرات",
   "notifDue": "الموعد: {when}",

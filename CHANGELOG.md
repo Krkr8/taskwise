@@ -6,6 +6,16 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-09
+
+### Fixed
+
+- **Your changes reach your other devices within seconds again.** They were only sent once a minute, or every 5 minutes with Taskwise out of sight.
+- **Windows: Done and Snooze on a reminder work.** They did nothing.
+- **Windows: "Start on login" starts Taskwise in the tray.** It opened the window.
+- **Windows: the snooze buttons' text fits,** and Taskwise in the tray asks the server less often, as on Linux.
+- A reminder of a task without a due date no longer says "Due: Today".
+
 ## [1.7.0] - 2026-12-09
 
 ### Added

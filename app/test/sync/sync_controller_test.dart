@@ -11,6 +11,7 @@ import 'package:taskwise/data/repositories/place_repository.dart';
 import 'package:taskwise/data/repositories/reminder_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
+import 'package:taskwise/desktop/window_hidden.dart';
 import 'package:taskwise/logging/app_log.dart';
 import 'package:taskwise/platform/app_target.dart';
 import 'package:taskwise/platform/page_reload.dart';
@@ -247,6 +248,11 @@ void main() {
     ]) {
       expect(syncIntervalFor(state), minute * 5);
     }
+    // In the tray: Windows doesn't report that as hidden.
+    expect(
+      syncIntervalFor(AppLifecycleState.inactive, windowHidden: true),
+      minute * 5,
+    );
   });
 
   testWidgets('hidden for 10 minutes: 2 syncs, and one on coming back', (
@@ -289,6 +295,54 @@ void main() {
       await pass(const Duration(minutes: 1));
     }
     expect(syncs() - before, 3);
+
+    // Closed to the tray on Windows, which Flutter doesn't report.
+    addTearDown(() => windowHidden.value = false);
+    windowHidden.value = true;
+    before = syncs();
+    for (var i = 0; i < 10; i++) {
+      await pass(const Duration(minutes: 1));
+    }
+    expect(syncs() - before, 2);
+    container.dispose();
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a change here goes to the server after 2 seconds', (
+    tester,
+  ) async {
+    Future<void> pass([Duration time = Duration.zero]) async {
+      await tester.pump(time);
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+    }
+
+    unawaited(signIn());
+    await pass();
+    await pass(const Duration(seconds: 3));
+    final tasks = TaskRepository(db, deviceId: deviceId);
+    final task = (await tester.runAsync(
+      () => tasks.createTask(title: 'Buy bread'),
+    ))!;
+    await pass();
+    expect(server.record('task', task.id), isNull);
+    await pass(const Duration(seconds: 2));
+    expect(server.record('task', task.id)!['title'], 'Buy bread');
+
+    // Once is enough: what the server has isn't sent again.
+    await pass(const Duration(seconds: 3));
+    server.requests.clear();
+    await pass(const Duration(seconds: 10));
+    expect(server.requests, isEmpty);
+
+    // A second change of the same task goes too.
+    await tester.runAsync(() => tasks.setDone(task.id, done: true));
+    await pass(const Duration(seconds: 2));
+    expect(server.record('task', task.id)!['done'], isTrue);
     container.dispose();
     await tester.pump(const Duration(seconds: 3));
   });

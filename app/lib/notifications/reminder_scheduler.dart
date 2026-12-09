@@ -233,7 +233,7 @@ String snoozeLabel(AppLocalizations l10n, int minutes) => l10n.notifSnooze(
       ? l10n.durationDays(minutes ~/ (24 * 60))
       : minutes % 60 == 0
       ? l10n.durationHours(minutes ~/ 60)
-      : l10n.durationMinutes(minutes),
+      : l10n.snoozeMinutesShort(minutes),
 );
 
 /// The text under a reminder's title, relative to the day it fires:
@@ -249,8 +249,8 @@ String notificationBody(
       .where((t) => t.id == p.taskId)
       .firstOrNull;
   final day = l10n.relativeDate(p.occurrence, LocalDate.fromDateTime(p.fireAt));
-  if (p.snoozed && task != null && task.dueDate == null) {
-    return l10n.notifSnoozedNoDate;
+  if (task != null && task.dueDate == null) {
+    return p.snoozed ? l10n.notifSnoozedNoDate : l10n.notifReminder;
   }
   final minutes = task?.dueTimeMinutes;
   final when = minutes == null

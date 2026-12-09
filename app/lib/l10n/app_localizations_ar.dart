@@ -749,6 +749,22 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String snoozeMinutesShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقيقة',
+      few: '$count دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifReminder => 'تذكير';
+
+  @override
   String get notifOpen => 'فتح';
 
   @override

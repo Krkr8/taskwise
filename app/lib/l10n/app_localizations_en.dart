@@ -721,6 +721,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String snoozeMinutesShort(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get notifReminder => 'Reminder';
+
+  @override
   String get notifOpen => 'Open';
 
   @override

@@ -41,7 +41,9 @@ class DesktopNotifier extends ReminderNotifier {
         ),
       ),
       onDidReceiveNotificationResponse: (response) {
-        final action = ActionIds.parse(response.actionId, response.payload);
+        final action = appTarget == AppTarget.windows
+            ? ActionIds.parseWindows(response.payload)
+            : ActionIds.parse(response.actionId, response.payload);
         if (action != null) onAction(action);
       },
     );
@@ -93,13 +95,13 @@ class DesktopNotifier extends ReminderNotifier {
       );
 
   Future<void> _show(PlannedNotification p) {
-    final payload = NotificationPayload.of(p).encode();
+    final payload = NotificationPayload.of(p);
     final snoozes = _texts.snoozeMinutes;
     return _plugin.show(
       id: p.id,
       title: p.title,
       body: _texts.body(p),
-      payload: payload,
+      payload: payload.encode(),
       notificationDetails: NotificationDetails(
         linux: LinuxNotificationDetails(
           defaultActionName: _texts.open,
@@ -119,12 +121,15 @@ class DesktopNotifier extends ReminderNotifier {
                   if (!p.projected)
                     WindowsAction(
                       content: _texts.done,
-                      arguments: ActionIds.done,
+                      arguments: ActionIds.forWindows(ActionIds.done, payload),
                     ),
                   for (final m in snoozes)
                     WindowsAction(
                       content: _texts.snoozeLabel(m),
-                      arguments: ActionIds.snooze(m),
+                      arguments: ActionIds.forWindows(
+                        ActionIds.snooze(m),
+                        payload,
+                      ),
                     ),
                 ],
               )
