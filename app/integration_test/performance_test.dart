@@ -148,6 +148,7 @@ void main() {
     // ignore: avoid_print
     print('Seeded $taskCount tasks in ${seedWatch.elapsedMilliseconds} ms');
     await seedLists(container);
+    await seedLessons(container, container.read(todayProvider));
     await settle(tester);
 
     // Show every design once first, so loading its fonts the first time
@@ -638,6 +639,70 @@ Future<void> seedLists(ProviderContainer container) async {
     final list = await lists.createList(name, type, 0xFFD81B60);
     for (var i = 0; i < 50; i++) {
       await lists.addItem(list.id, '$name $i');
+    }
+  }
+}
+
+/// Two semesters of 8 subjects, each with two classes a week, some marks
+/// and an exam, so the calendar and Today carry a student's timetable.
+Future<void> seedLessons(ProviderContainer container, LocalDate today) async {
+  final lessons = container.read(lessonRepositoryProvider);
+  for (var s = 0; s < 2; s++) {
+    final semester = await lessons.createSemester(
+      name: 'Perf semester $s',
+      colorValue: 0xFF00897B,
+      start: today.addDays(-60 - s * 30),
+      end: today.addDays(90 + s * 30),
+      totalCredits: 30,
+      grading: GradingScale.preset(GradingSystem.semester),
+    );
+    for (var i = 0; i < 8; i++) {
+      final subject = await lessons.addSubject(
+        semester.id,
+        'Perf subject $s$i',
+        credits: 4,
+        remindMinutes: 15,
+      );
+      await lessons.saveSubject(
+        subject.copyWith(
+          classTimes: [
+            ClassTime(
+              id: 'a',
+              weekday: 1 + i % 5,
+              start: 480 + (i + s * 4) * 45,
+              end: 570 + (i + s * 4) * 45,
+              room: 'R$i',
+            ),
+            ClassTime(
+              id: 'b',
+              weekday: 1 + (i + 2) % 5,
+              start: 600 + i * 30,
+              end: 690 + i * 30,
+            ),
+          ],
+        ),
+      );
+      for (var w = 1; w <= 4; w++) {
+        await lessons.markClass(
+          subject.id,
+          today.addDays(-7 * w),
+          'a',
+          w == 2 ? MarkState.absent : MarkState.attended,
+        );
+      }
+      final exam = await lessons.addGradeItem(
+        subject.id,
+        'Final',
+        kind: GradeKind.finalExam,
+        fullMark: 60,
+      );
+      await lessons.saveGradeItem(
+        exam.copyWith(
+          date: () => today.addDays(10 + i),
+          timeMinutes: () => 540,
+          remindMinutes: () => 60,
+        ),
+      );
     }
   }
 }

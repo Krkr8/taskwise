@@ -201,6 +201,19 @@ Profile build, 2,000 tasks and 500 list items, Brutal, Fedora laptop, 2026-12-09
 
 The Lists tab shows in about 20 ms, the 300-item list in under 50 ms, and no list frame took more than 16 ms. The 500 items didn't slow the task screens either.
 
+## Lessons (1.10.0)
+
+Since 1.10.0 the test also adds two semesters of 8 subjects (two classes a week each, with reminders, four marks and an exam), so the calendar's week and month views carry a full timetable next to the 2,000 tasks.
+
+Profile build, 2,000 tasks, 500 list items and 16 subjects, Brutal, Fedora laptop, 2026-12-09:
+
+| design | look | design→list | tab→list | scroll frame p50/p90/max | scroll frames >16ms | open task | tick done | search | month view | next month | lists tab | open 300-item list | list scroll p50/p90/max | list frames >16ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| brutal | desktop | 27 (7.7) | 18 (1.3) | 0.2/0.8/2.8 | 0/805 | 45 (10.1) | 305 (19.4) | 134 (6.7) | 52 (28.5) | 35 (15.7) | 22 (5.2) | 42 (7.8) | 0.2/0.6/2.6 | 0/799 |
+| brutal | phone | 32 (12.9) | 18 (0.9) | 0.2/0.9/1.6 | 0/801 | 35 (4.3) | 306 (21.2) | 150 (9.1) | 37 (15.5) | 33 (16.2) | 25 (7.0) | 51 (12.4) | 0.2/0.7/2.6 | 0/804 |
+
+The month view on the desktop takes about 8 ms longer than without lessons (52 against 44 ms, once, when you switch to it); everything else is unchanged, and no frame while scrolling took more than 16 ms.
+
 ## Web
 
 Measured on 2026-11-27 with the release web build (`flutter build web --pwa-strategy=none`, the same files the site serves under `/app/`), in Chrome for Testing 158 on the Fedora laptop, **headless with software rendering** (no GPU). Real browsers with a GPU should do at least as well. 2,000 tasks, spread like the desktop test's, were imported with Settings → Backup → Import from a file (a file made with the same generator idea; no subtasks, tags or reminders).

@@ -16,6 +16,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/lesson_repository.dart';
 import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
@@ -46,6 +47,9 @@ class _Device {
 
   ListRepository get lists =>
       ListRepository(db, deviceId: id, clock: clock.call);
+
+  LessonRepository get lessons =>
+      LessonRepository(db, deviceId: id, clock: clock.call);
 }
 
 Future<_Device> _signIn(
@@ -221,6 +225,70 @@ void main() {
       isNot(contains(list.id)),
     );
     expect(await laptop.lists.getItem(show.id), isNull);
+
+    await laptop.db.close();
+    await phone.db.close();
+  }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
+
+  test('a semester stays in step through the real server', () async {
+    final start = DateTime.now().toUtc();
+    final laptop = await _signIn('Live laptop', start);
+    final phone = await _signIn('Live phone', start);
+
+    final today = LocalDate.fromDateTime(start);
+    final semester = await laptop.lessons.createSemester(
+      name: 'Live semester',
+      colorValue: 0xFF00897B,
+      start: today.addDays(-30),
+      end: today.addDays(60),
+      totalCredits: 30,
+      grading: GradingScale.preset(GradingSystem.bologna),
+    );
+    final subject = await laptop.lessons.addSubject(
+      semester.id,
+      'Live maths',
+      credits: 6,
+    );
+    const slot = ClassTime(id: 'a', weekday: 1, start: 600, end: 690);
+    await laptop.lessons.saveSubject(subject.copyWith(classTimes: [slot]));
+    await laptop.lessons.markClass(
+      subject.id,
+      today.addDays(-7),
+      'a',
+      MarkState.absent,
+    );
+    await laptop.lessons.addLecture(subject.id, 'Live limits');
+    await laptop.lessons.addGradeItem(subject.id, 'Live quiz', fullMark: 10);
+    await laptop.engine.sync();
+
+    await phone.engine.sync();
+    expect((await phone.lessons.getSemesters()).single.name, 'Live semester');
+    final mirrored =
+        (await phone.lessons.watchSubjects(semester.id).first).single;
+    expect((mirrored.name, mirrored.classTimes.single.id), ('Live maths', 'a'));
+    expect(
+      (await phone.lessons.watchMarks().first).single.state,
+      MarkState.absent,
+    );
+    expect(await phone.lessons.watchLectures(subject.id).first, hasLength(1));
+    expect(await phone.lessons.watchGradeItems().first, hasLength(1));
+
+    // Deleted on the phone: gone on the laptop; the phone's Undo brings it
+    // back on both.
+    phone.clock.advance(const Duration(minutes: 1));
+    final at = await phone.lessons.deleteSemester(semester.id);
+    await phone.engine.sync();
+    await laptop.engine.sync();
+    expect(await laptop.lessons.getSemesters(), isEmpty);
+    expect(await laptop.lessons.watchSubjects().first, isEmpty);
+
+    phone.clock.advance(const Duration(minutes: 1));
+    await phone.lessons.restoreSemester(semester.id, at);
+    await phone.engine.sync();
+    await laptop.engine.sync();
+    expect((await laptop.lessons.getSemesters()).single.id, semester.id);
+    expect(await laptop.lessons.watchMarks().first, hasLength(1));
+    expect(await laptop.lessons.watchGradeItems().first, hasLength(1));
 
     await laptop.db.close();
     await phone.db.close();
