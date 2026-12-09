@@ -100,6 +100,7 @@ Future<void> syncOnceInBackground(ProviderContainer container) async {
   );
   // It needs the encryption key first; the app asks for it.
   if (encryption.locked) return;
+  final sealed = await settings.getEncryptionSealed();
   final engine = SyncEngine(
     db: container.read(databaseProvider),
     api: SyncApi(
@@ -110,7 +111,7 @@ Future<void> syncOnceInBackground(ProviderContainer container) async {
     ),
     vault: encryption.vault,
     deviceId: container.read(deviceIdProvider),
-  );
+  )..trustReadable = sealed == null || sealed != encryption.keyId;
   try {
     final report = await engine.sync();
     await settings.setLastSyncedAt(container.read(clockProvider)().toUtc());

@@ -189,7 +189,9 @@ You have several safety nets. Use more than one.
   npm ci
   (set -a; . ~/taskwise-server.env; set +a; npm run backup)
   ```
-  The file holds everyone's tasks (those of people who use [encryption](encryption.md) can't be read), so keep it private. To use it, run a server on it with `DATABASE_URL=file:/path/to/the-file.db`, and sign in there.
+  The file holds everyone's tasks (those of people who use [encryption](encryption.md) can't be read), so keep it private.
+
+  Since 1.8.1 a server on a `file:` database overwrites what it deletes (SQLite's `secure_delete`). A file from an older server may still hold old bytes in its free space; `sqlite3 taskwise.db VACUUM` (with the server stopped) rewrites it without them. To use it, run a server on it with `DATABASE_URL=file:/path/to/the-file.db`, and sign in there.
 - **JSON export.** Settings → Backup in the app exports all your data to a JSON file, and imports it again.
 
 ### Update the server

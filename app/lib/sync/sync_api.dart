@@ -108,7 +108,13 @@ typedef PullPage = ({
   /// On the last page, from servers since 1.6.0.
   List<Device>? devices,
   SyncAccount? account,
+
+  /// How often the person started over (servers since 1.8.1).
+  int? resets,
 });
+
+/// A record to remove from the server: sealed in a way nobody can open.
+typedef DroppedRecord = ({String type, String id, String updatedAt});
 
 /// HTTP client for the sync API (docs/sync-api.md).
 class SyncApi {
@@ -377,6 +383,10 @@ class SyncApi {
       hasMore: body['hasMore']! as bool,
       devices: body['devices'] == null ? null : _devices(body),
       account: _account(body),
+      resets: switch (body['account']) {
+        {'resets': final int resets} => resets,
+        _ => null,
+      },
     );
   }
 
@@ -415,9 +425,12 @@ class SyncApi {
 
   /// Stores records in their other form: sealed, or readable again
   /// ([plain]). Records changed since they were pulled stay as they are.
+  /// With [plain], [drop] removes sealed records that don't open (servers
+  /// since 1.8.1).
   Future<void> swapEncryptedRecords(
     List<SyncChange> changes, {
     required bool plain,
+    List<DroppedRecord> drop = const [],
   }) => _send(
     'POST',
     '/encryption/records',
@@ -426,6 +439,11 @@ class SyncApi {
         for (final c in changes) {'type': c.type, 'record': c.record},
       ],
       'plain': plain,
+      if (drop.isNotEmpty)
+        'drop': [
+          for (final d in drop)
+            {'type': d.type, 'id': d.id, 'updatedAt': d.updatedAt},
+        ],
     },
   );
 

@@ -238,7 +238,7 @@ A device whose `since` is older than the purged tombstones would never learn abo
 
 ## Encryption
 
-Since v1.8.0 each person can turn on end-to-end encryption for their account (what it protects and how it works: [`encryption.md`](encryption.md)). It's off unless they do, and then nothing below applies. `account.encryption` in the answers of `/auth/login` and `GET /sync?include=account` is the **key id**, or `null` while it's off.
+Since v1.8.0 each person can turn on end-to-end encryption for their account (what it protects and how it works: [`encryption.md`](encryption.md)). It's off unless they do, and then nothing below applies. `account.encryption` in the answers of `/auth/login` and `GET /sync?include=account` is the **key id**, or `null` while it's off. `account.resets` (since 1.8.1) counts how often the person started over; a device that sees it go up uploads everything it has.
 
 **The gate.** `GET` and `POST /sync`, `PUT /push/plan/…` and `PUT /push/places/…` compare the `Taskwise-Key: <key id>` header with the account's key id. Without encryption the header must be absent. If they differ the answer is `409 encryption_key` and nothing is stored. So an app from before 1.8.0, a device that hasn't been unlocked and a device that missed the switch are all stopped in the same way, and keep their unsent changes.
 
@@ -256,13 +256,13 @@ Anything else in it is a `400`. (`taskId` stays readable because purging a delet
 | `GET /encryption` | `{"keyId", "wrapped", "remaining"}`. `remaining` counts the records that aren't sealed yet. Off: `{"keyId": null, "wrapped": null, "remaining": 0}` |
 | `POST /encryption` `{"keyId", "wrapped", "password"}` | Turns it on, and deletes the account's server backups and planned reminders. `409 conflict` if it's on |
 | `PUT /encryption` `{"wrapped", "password"}` | A new encryption key or recovery code; the key id stays |
-| `POST /encryption/records` `{"changes": […], "plain": false}` | At most 500 changes, as in a push. Stores records in sealed form (`plain: true`: readable again), each only if nobody changed it since (`updatedAt`, `deleted` and `updatedByDevice` match). No new sequence number. Answers `{"remaining"}` |
-| `POST /encryption/off` `{"password"}` | Turns it off. `409 conflict` while any record is sealed |
-| `POST /encryption/reset` `{"password"}` | Starts over: deletes the sealed records and turns it off |
+| `POST /encryption/records` `{"changes": […], "plain": false}` | At most 500 changes, as in a push. Stores records in sealed form (`plain: true`: readable again), each only if nobody changed it since (`updatedAt`, `deleted` and `updatedByDevice` match). No new sequence number. Answers `{"remaining"}`. With `plain: true`, a record may keep its sealed form in `encCopy`, and `"drop": [{"type", "id", "updatedAt"}]` (since 1.8.1) deletes sealed records that don't open, if they still have that `updatedAt` |
+| `POST /encryption/off` `{"password"}` | Turns it off, and removes the `encCopy` fields. `409 conflict` while any record is sealed |
+| `POST /encryption/reset` `{"password"}` | Starts over: deletes the sealed records, turns it off, and adds one to `account.resets` |
 
 `PUT`, `/records` and `/off` need the `Taskwise-Key` header. `password` is the account's password. `wrapped` is JSON of at most 4,000 characters that the server can't open.
 
-Turning it on: `POST /encryption`, then pull from 0, seal, `POST /encryption/records`, until `remaining` is 0. Any device with the key may finish that. Turning it off: the same with `plain: true`, then `/encryption/off`.
+Turning it on: `POST /encryption`, then pull from 0, seal, `POST /encryption/records`, until `remaining` is 0. Any device with the key may finish that. Turning it off: the same with `plain: true` (each record with its `encCopy`, and the ones that don't open in `drop`), then `/encryption/off`.
 
 ## Web reminders (push)
 

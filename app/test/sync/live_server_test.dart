@@ -347,10 +347,14 @@ void main() {
       laptopEngine.api.turnOffEncryption(_password),
       fails('conflict'),
     );
-    await laptopEngine.convert(plain: true);
+    expect(await laptopEngine.convert(plain: true), isEmpty);
+    // Readable, each with its sealed copy as proof until it is off.
+    expect(await onServer(laptopEngine.api), contains('encCopy'));
     await laptopEngine.api.turnOffEncryption(_password);
     await expectLater(phoneEngine.sync(), fails('encryption_key'));
     expect(await onServer(laptop.engine.api), contains('A sealed edit'));
+    expect(await onServer(laptop.engine.api), isNot(contains('encCopy')));
+    expect((await laptop.engine.api.pull(since: 0)).resets, 0);
     await phone.engine.sync();
 
     final person = (await owner.engine.api.people()).people.singleWhere(

@@ -17,7 +17,7 @@ On each of your other devices, Taskwise then asks for your encryption key, **onc
 
 - **One of your devices is still unlocked:** open **Settings → Sync → Encryption → Change the encryption key** there.
 - **You have the recovery code:** type it instead of the key. Then change the key.
-- **Neither:** choose **Forgot it? → Start over** on a locked device. This deletes the unreadable tasks on the server and turns encryption off. The tasks on that device are uploaded again. Tasks that aren't on any of your devices are lost.
+- **Neither:** choose **Forgot it? → Start over** on a locked device. This deletes the unreadable tasks on the server and turns encryption off. The tasks on that device are uploaded again, and so are those on your other devices when they next sync (since 1.8.1, even on a device that was switched off the whole time). Tasks that aren't on any of your devices are lost.
 
 A password link from the person who runs the server lets you sign in again, but it **never** opens your tasks. If you lose the key, the recovery code and all your devices, your tasks are gone for good.
 
@@ -73,4 +73,8 @@ For people who read code. The app's side is `app/lib/encryption/vault.dart` and 
 - **No silent downgrade:** a device that has seen its account encrypted never sends readable tasks because the server says encryption is off. It stops and asks.
 - **Web reminders:** the apps seal the texts with a key derived from the data key (HKDF), and the browser's service worker opens them. It never holds the data key itself.
 - **Interrupted half-way?** Any unlocked device that syncs sees that some records aren't sealed yet, and carries on.
-- **Not covered:** a malicious server can withhold changes, make up (readable) records of its own, or hand out an older version of a record it already had to a device that doesn't have a newer one. A device that has never been unlocked believes the server when it says encryption is off.
+- **Made-up records (1.8.1):** once a device has seen the whole account sealed, it refuses readable records: only the server could have made them. While encryption is being turned off, each record made readable carries its sealed form (`encCopy`) as proof, and devices open that instead of trusting the readable text. The server removes the proofs once encryption is off.
+- **A record that doesn't open** (changed on the server, or damaged) is skipped while syncing. Turning encryption off removes it from the server, and the device that turns it off uploads its own copy once it's off.
+- **Starting over** is counted on the server. A device that sees the count go up uploads everything it has, in case the server lost it.
+- **The server's database:** a self-hosted server (a `file:` database) tells SQLite to overwrite what it deletes (`secure_delete`), so the readable form of a sealed task doesn't stay in the file. Turso keeps its own history for restores (see your plan), and backups made before encryption was turned on stay readable.
+- **Not covered:** a malicious server can withhold changes, or hand out an older version of a record it already had to a device that doesn't have a newer one. A device that hasn't yet seen the account fully sealed (one just unlocked while some records aren't) takes readable records as they come, and so does everyone once encryption is off. A device that has never been unlocked believes the server when it says encryption is off.

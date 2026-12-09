@@ -12,8 +12,23 @@ import {
 } from '../context.js';
 import { ApiError, badRequest, encryptionKey } from '../errors.js';
 import { log } from '../log.js';
-import { encryptionOf, reset, rewrap, swapForm, turnOff, turnOn } from '../sync/encryption.js';
-import { parsePush } from '../sync/records.js';
+import {
+  encryptionOf,
+  reset,
+  rewrap,
+  swapForm,
+  turnOff,
+  turnOn,
+  type Dropped,
+} from '../sync/encryption.js';
+import {
+  isObject,
+  isoUtc,
+  maxChangesPerPush,
+  maxIdLength,
+  parsePush,
+  recordTypes,
+} from '../sync/records.js';
 
 const maxWrappedLength = 4000;
 
@@ -68,10 +83,16 @@ export function encryptionRoutes(deps: AppDeps) {
       const body = await readJson(c);
       const plain = booleanField(body, 'plain');
       const changes = parsePush(body, plain ? null : keyId);
+      const drop = dropField(body, plain);
       const { accountId } = c.get('device');
-      const remaining = await swapForm(c.get('db'), accountId, keyId, changes, plain);
+      const remaining = await swapForm(c.get('db'), accountId, keyId, changes, plain, drop);
       if (remaining === null) throw encryptionKey();
-      log('info', 'encryption_records', { account: accountId, records: changes.length, remaining });
+      log('info', 'encryption_records', {
+        account: accountId,
+        records: changes.length,
+        dropped: drop.length,
+        remaining,
+      });
       return c.json({ remaining });
     })
     .post('/encryption/off', async (c) => {
@@ -93,6 +114,38 @@ export function encryptionRoutes(deps: AppDeps) {
       log('info', 'encryption_reset', { account: accountId });
       return c.json({});
     });
+}
+
+/**
+ * Sealed records that don't open any more, to remove while turning off
+ * (`plain`): `[{type, id, updatedAt}]`, as the device read them.
+ */
+function dropField(body: unknown, plain: boolean): Dropped[] {
+  const drop = isObject(body) ? body['drop'] : undefined;
+  if (drop === undefined) return [];
+  if (!plain) throw badRequest('"drop" only goes with "plain": true.');
+  if (!Array.isArray(drop) || drop.length > maxChangesPerPush) {
+    throw badRequest(`"drop" must be a list of at most ${maxChangesPerPush} records.`);
+  }
+  return drop.map((item: unknown, index) => {
+    const fail = () =>
+      badRequest(`drop[${index}] must be {"type", "id", "updatedAt"} of a record.`);
+    if (!isObject(item)) throw fail();
+    const { type, id, updatedAt } = item;
+    if (
+      typeof type !== 'string' ||
+      !(recordTypes as readonly string[]).includes(type) ||
+      typeof id !== 'string' ||
+      id.length === 0 ||
+      id.length > maxIdLength ||
+      typeof updatedAt !== 'string' ||
+      !isoUtc.test(updatedAt) ||
+      Number.isNaN(Date.parse(updatedAt))
+    ) {
+      throw fail();
+    }
+    return { type, id, updatedAtMs: Date.parse(updatedAt) };
+  });
 }
 
 /** The wrapped data key: JSON the server only keeps for the person's devices. */

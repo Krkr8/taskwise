@@ -69,7 +69,12 @@ describe('turning encryption on', () => {
       remaining: 0,
     });
     const pulled = await t.call('GET', '/sync?include=account');
-    expect(pulled.body.account).toEqual({ username: 'owner', owner: true, encryption: null });
+    expect(pulled.body.account).toEqual({
+      username: 'owner',
+      owner: true,
+      encryption: null,
+      resets: 0,
+    });
   });
 
   it('needs the account password, a key id and the wrapped key', async () => {
@@ -381,6 +386,68 @@ describe('changing, turning off and starting over', () => {
     // No 410: that would make other devices delete the tasks they still have.
     expect((await t.call('GET', '/sync?since=1')).status).toBe(200);
     expect((await reset(password)).body.error.code).toBe('conflict');
+  });
+
+  it('start over is counted, for devices that were away', async () => {
+    const t = await start();
+    const resets = async () =>
+      (await t.call('GET', '/sync?include=account')).body.account.resets;
+    expect(await resets()).toBe(0);
+    await t.turnOn();
+    await t.call('POST', '/encryption/reset', { password });
+    expect(await resets()).toBe(1);
+    await t.call('POST', '/encryption/reset', { password }); // Off already.
+    expect(await resets()).toBe(1);
+  });
+
+  it('turning off removes a sealed record that no longer opens', async () => {
+    const t = await start();
+    await t.turnOn();
+    await t.push([t.task(sealed('a')), t.task(sealed('b')), t.task(sealed('c'))], keyId);
+    const swap = (body: object, key = keyId) => t.call('POST', '/encryption/records', body, key);
+    const drop = (id: string, updatedAt = at) => ({ type: 'task', id, updatedAt });
+    // Only while making records readable, and only as the device read them.
+    expect((await swap({ changes: [], plain: false, drop: [drop('a')] })).status).toBe(400);
+    expect((await swap({ changes: [], plain: true, drop: [{ type: 'task', id: 'a' }] })).status).toBe(400);
+    expect((await swap({ changes: [], plain: true, drop: [drop('a')] }, otherKey)).status).toBe(409);
+    expect((await swap({ changes: [], plain: true, drop: [drop('b', later)] })).body).toEqual({
+      remaining: 3,
+    });
+    expect((await swap({ changes: [], plain: true, drop: [drop('a')] })).body).toEqual({
+      remaining: 2,
+    });
+    // A readable record is never removed this way.
+    await t.call(
+      'POST',
+      '/encryption/records',
+      { changes: [t.task(record('b', at, { title: 'b', updatedByDevice: 'web' }))], plain: true },
+      keyId,
+    );
+    expect((await swap({ changes: [], plain: true, drop: [drop('b')] })).body).toEqual({
+      remaining: 1,
+    });
+    expect((await t.records()).map((r) => r.id)).toEqual(['b', 'c']);
+  });
+
+  it('turning off removes the sealed copies kept as proof', async () => {
+    const t = await start();
+    await t.turnOn();
+    await t.push([t.task(sealed('a'))], keyId);
+    const proof = `1.${keyId}.c2VhbGVk`;
+    await t.call(
+      'POST',
+      '/encryption/records',
+      {
+        changes: [t.task(record('a', at, { title: 'a', updatedByDevice: 'web', encCopy: proof }))],
+        plain: true,
+      },
+      keyId,
+    );
+    expect((await t.records())[0].encCopy).toBe(proof);
+    expect((await t.call('POST', '/encryption/off', { password }, keyId)).status).toBe(200);
+    const [a] = await t.records();
+    expect(a.encCopy).toBeUndefined();
+    expect(a.title).toBe('a');
   });
 
   it('a wrong password counts as a failed sign-in', async () => {

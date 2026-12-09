@@ -60,6 +60,12 @@ abstract final class SettingKeys {
   /// See [SettingsRepository.getEncryptionKeyId].
   static const encryptionKeyId = 'sync_encryption_key_id';
 
+  /// See [SettingsRepository.getEncryptionSealed].
+  static const encryptionSealed = 'sync_encryption_sealed';
+
+  /// See [SettingsRepository.getEncryptionResets].
+  static const encryptionResets = 'sync_encryption_resets';
+
   // Updates (device only, M12).
   static const updateAutoCheck = 'update_auto_check';
   static const updateCheckedAt = 'update_checked_at';
@@ -330,6 +336,32 @@ class SettingsRepository extends RepositoryBase {
           db.settings,
         )..where((s) => s.id.equals(SettingKeys.encryptionKeyId))).go()
       : _put(SettingKeys.encryptionKeyId, keyId, synced: false);
+
+  /// The key id of an account this device has seen completely sealed. From
+  /// then on, a readable record from the server is made up, unless it
+  /// carries its sealed copy (docs/encryption.md).
+  Future<String?> getEncryptionSealed() =>
+      _deviceValue(SettingKeys.encryptionSealed);
+
+  Future<void> setEncryptionSealed(String? keyId) =>
+      _setDeviceValue(SettingKeys.encryptionSealed, keyId);
+
+  /// How often the person had started over (Settings → Sync → Encryption)
+  /// when this device last looked; null: unknown. More now means this device
+  /// missed it, and the server may have lost what it holds.
+  Future<int?> getEncryptionResets() async =>
+      int.tryParse(await _deviceValue(SettingKeys.encryptionResets) ?? '');
+
+  Future<void> setEncryptionResets(int? resets) =>
+      _setDeviceValue(SettingKeys.encryptionResets, resets?.toString());
+
+  Future<String?> _deviceValue(String key) async => (await (db.select(
+    db.settings,
+  )..where((s) => s.id.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> _setDeviceValue(String key, String? value) => value == null
+      ? (db.delete(db.settings)..where((s) => s.id.equals(key))).go()
+      : _put(key, value, synced: false);
 
   /// What [getSyncDataOwner] holds for an account.
   static String syncDataOwnerOf(String serverUrl, String username) =>

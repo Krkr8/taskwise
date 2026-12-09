@@ -97,9 +97,18 @@ export async function swapForm(
   keyId: string,
   changes: readonly Change[],
   plain: boolean,
+  drop: readonly Dropped[] = [],
 ): Promise<number | null> {
   const results = await db.batch(
     [
+      // Sealed so that nobody can open it: only while turning off.
+      ...drop.map(({ type, id, updatedAtMs }) => ({
+        sql: `DELETE FROM records
+              WHERE account_id = ? AND type = ? AND id = ? AND updated_at = ?
+                AND ${isSealed(true)}
+                AND (SELECT enc_key_id FROM accounts WHERE id = ?) IS ?`,
+        args: [accountId, type, id, updatedAtMs, accountId, keyId],
+      })),
       ...changes.map(({ type, record, updatedAtMs }) => ({
         sql: `UPDATE records SET data = ?
               WHERE account_id = ? AND type = ? AND id = ? AND updated_at = ?
@@ -131,6 +140,13 @@ export async function swapForm(
   return countRecords(db, accountId, plain);
 }
 
+/** A sealed record that doesn't open, to remove while turning off. */
+export interface Dropped {
+  readonly type: string;
+  readonly id: string;
+  readonly updatedAtMs: number;
+}
+
 /** Turns encryption off; false while any record is sealed. */
 export async function turnOff(db: Client, accountId: number, keyId: string): Promise<boolean> {
   const [update] = await db.batch(
@@ -143,11 +159,21 @@ export async function turnOff(db: Client, accountId: number, keyId: string): Pro
         args: [accountId, keyId, accountId],
       },
       ...deleteIfOff(copies, accountId),
+      {
+        // The sealed copies devices kept as proof while turning off.
+        sql: `UPDATE records SET data = json_remove(data, '$.${sealedCopy}')
+              WHERE account_id = ? AND json_extract(data, '$.${sealedCopy}') IS NOT NULL
+                AND (SELECT enc_key_id FROM accounts WHERE id = ?) IS NULL`,
+        args: [accountId, accountId],
+      },
     ],
     'write',
   );
   return update!.rowsAffected > 0;
 }
+
+/** Where a record made readable keeps its sealed form (docs/encryption.md). */
+const sealedCopy = 'encCopy';
 
 /**
  * Starts over for someone who can't open their records any more: deletes
@@ -160,7 +186,8 @@ export async function reset(db: Client, accountId: number): Promise<boolean> {
   const [update] = await db.batch(
     [
       {
-        sql: `UPDATE accounts SET enc_key_id = NULL, enc_wrapped = NULL
+        sql: `UPDATE accounts SET enc_key_id = NULL, enc_wrapped = NULL,
+                enc_resets = enc_resets + 1
               WHERE id = ? AND enc_key_id IS NOT NULL`,
         args: [accountId],
       },

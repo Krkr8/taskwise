@@ -120,6 +120,22 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Queues these records for the next push, if this device has them.
+  Future<void> queueForSync(Iterable<(String type, String id)> records) async {
+    for (final (type, id) in records) {
+      for (final (table, synced, where) in syncedTables) {
+        if (synced != type) continue;
+        await customStatement(
+          'INSERT OR REPLACE INTO sync_outbox '
+          '(record_type, record_id, updated_at) '
+          "SELECT '$type', id, updated_at FROM $table "
+          '${where == null ? 'WHERE' : '$where AND'} id = ?',
+          [id],
+        );
+      }
+    }
+  }
+
   /// Deletes every row of every table: the web app's sign-out with "Also
   /// remove my tasks from this browser". The next start begins empty, as a
   /// new device.

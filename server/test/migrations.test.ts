@@ -75,7 +75,32 @@ describe('migrations', () => {
     const before = (await db.execute('SELECT * FROM accounts ORDER BY id')).rows.map((r) => ({ ...r }));
     await migrate(db);
     const after = (await db.execute('SELECT * FROM accounts ORDER BY id')).rows.map((r) => ({ ...r }));
-    expect(after).toEqual(before.map((r) => ({ ...r, enc_key_id: null, enc_wrapped: null })));
+    expect(after).toEqual(
+      before.map((r) => ({ ...r, enc_key_id: null, enc_wrapped: null, enc_resets: 0 })),
+    );
+    expect((await db.execute('SELECT * FROM records')).rows).toHaveLength(1);
+  });
+
+  it('upgrade a version 8 database: nobody has started over yet, and every row stays', async () => {
+    const db = createClient({ url: ':memory:' });
+    await db.execute(
+      'CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)',
+    );
+    await db.batch(
+      [
+        ...migrations.slice(0, 8).flat(),
+        `INSERT INTO schema_migrations VALUES ${[1, 2, 3, 4, 5, 6, 7, 8].map((v) => `(${v}, 0)`).join(', ')}`,
+        `INSERT INTO accounts (id, username, username_key, password_hash, created_at, purged_seq, enc_key_id, enc_wrapped)
+         VALUES (1, 'Owner', 'owner', 'h', 5, 2, NULL, NULL), (4, 'Sam', 'sam', 'h2', 6, 0, 'k', '{}')`,
+        `INSERT INTO records (account_id, type, id, seq, updated_at, deleted, updated_by_device, data)
+         VALUES (4, 'task', 't1', 3, 10, 0, 'pc', '{"enc":"1.k.AA=="}')`,
+      ],
+      'write',
+    );
+    const before = (await db.execute('SELECT * FROM accounts ORDER BY id')).rows.map((r) => ({ ...r }));
+    await migrate(db);
+    const after = (await db.execute('SELECT * FROM accounts ORDER BY id')).rows.map((r) => ({ ...r }));
+    expect(after).toEqual(before.map((r) => ({ ...r, enc_resets: 0 })));
     expect((await db.execute('SELECT * FROM records')).rows).toHaveLength(1);
   });
 

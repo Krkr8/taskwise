@@ -667,6 +667,160 @@ void main() {
     expect(await phone.titles(), hasLength(1));
   });
 
+  /// [enc] with one character changed: it no longer opens.
+  String tamper(String enc) {
+    final i = enc.length - 10;
+    return enc.replaceRange(i, i + 1, enc[i] == 'A' ? 'B' : 'A');
+  }
+
+  (String, String) taskAt(String title) => server.records.entries
+      .firstWhere((e) => e.key.$1 == 'task' && e.value.$2['title'] == title)
+      .key;
+
+  test('turning it off with a record that no longer opens', () async {
+    final pc = await device();
+    await pc.add('Kept');
+    await pc.add('Other');
+    await pc.settle();
+    final at = taskAt('Kept');
+    await pc.turnOn();
+    final (seq, record) = server.records[at]!;
+    server.records[at] = (
+      seq,
+      {...record, 'enc': tamper(record['enc']! as String)},
+    );
+
+    await pc.controller.turnOffEncryption(server.password);
+    await pc.settle();
+    expect(server.keyId, isNull);
+    expect(pc.state.encrypted, isFalse);
+    // This device still had it, so it goes back.
+    expect(stored(), allOf(contains('Kept'), contains('Other')));
+    final phone = await device();
+    expect(await phone.titles(), {'Kept', 'Other'});
+  });
+
+  group('readable records on an encrypted account', () {
+    test('once all is sealed, made-up ones are refused', () async {
+      final pc = await device();
+      final phone = await device();
+      await pc.add('Real');
+      await pc.settle();
+      final at = taskAt('Real');
+      final plain = server.records[at]!.$2;
+      await pc.turnOn();
+      await phone.controller.unlock(_key);
+      await phone.settle();
+      await pc.settle();
+      expect(await phone.titles(), {'Real'});
+
+      final later = DateTime.utc(2026, 12, 20).toIso8601String();
+      void makeUp(String id, String title) => server.put('task', {
+        ...plain,
+        'id': id,
+        'title': title,
+        'updatedAt': later,
+      });
+      makeUp('made-up', 'Fake');
+      makeUp(plain['id']! as String, 'Changed');
+      for (final d in [pc, phone]) {
+        await d.settle();
+        expect(d.state.phase, SyncPhase.idle);
+        expect(await d.titles(), {'Real'});
+      }
+      // Not sealed into the account either, on the next start.
+      await pc.relaunch();
+      expect(stored(), contains('Fake'));
+
+      // And in the background.
+      makeUp('made-up-2', 'Fake 2');
+      await syncOnceInBackground(phone.container);
+      expect(await phone.titles(), {'Real'});
+    });
+
+    test(
+      'another device turning it off: its records carry the proof',
+      () async {
+        final pc = await device();
+        final phone = await device();
+        await pc.add('One');
+        await pc.add('Two');
+        await pc.turnOn();
+        await phone.settle();
+        await phone.controller.unlock(_key);
+        await phone.settle();
+        await phone.settle();
+
+        // The PC's turn-off stops after making the records readable.
+        server.onSwap = () => server.password = 'changed meanwhile';
+        await expectLater(
+          pc.controller.turnOffEncryption('a long password'),
+          throwsA(isA<SyncHttpException>()),
+        );
+        server.onSwap = null;
+        server.password = 'a long password';
+        expect(stored(), contains('One'));
+
+        // A made-up one, and one whose proof was changed.
+        final two = taskAt('Two');
+        final (seq, record) = server.records[two]!;
+        server.records[two] = (
+          seq,
+          {...record, 'encCopy': tamper(record['encCopy']! as String)},
+        );
+        final later = DateTime.utc(2026, 12, 20).toIso8601String();
+        server.put(
+          'task',
+          {...record, 'id': 'made-up', 'title': 'Fake', 'updatedAt': later}
+            ..remove('encCopy'),
+        );
+
+        // The phone reads everything again.
+        await phone.db.delete(phone.db.tasks).go();
+        await phone.db.delete(phone.db.syncOutbox).go();
+        await phone.settings.setSyncSeq(0);
+        await phone.settle();
+        expect(phone.state.phase, SyncPhase.idle);
+        expect(await phone.titles(), {'One'});
+
+        // The PC sealed what it could again; on its next start, the rest.
+        server.records.remove(('task', 'made-up'));
+        server.records[two] = (seq, record);
+        await pc.relaunch();
+        expect(stored(), isNot(contains('One')));
+        expect(stored(), isNot(contains('encCopy')));
+      },
+    );
+  });
+
+  test(
+    'a device away while someone started over uploads what it has',
+    () async {
+      final phone = await device();
+      await phone.add('On the phone');
+      await phone.settle();
+      final pc = await device();
+      await pc.turnOn();
+      // The PC loses everything, and nobody knows the key.
+      await pc.controller.signOut();
+      await pc.db.delete(pc.db.tasks).go();
+      await pc.db.delete(pc.db.syncOutbox).go();
+      await pc.signIn();
+      expect(pc.state.phase, SyncPhase.locked);
+      await pc.controller.startOver(server.password);
+      await pc.settle();
+      expect(stored(), isNot(contains('On the phone')));
+
+      // The phone never knew about any of it.
+      await phone.settle();
+      await phone.settle();
+      expect(stored(), contains('On the phone'));
+      expect(await phone.queued(), 0);
+      final web = await device();
+      expect(await web.titles(), {'On the phone'});
+    },
+  );
+
   test('a big upload goes in parts the server takes', () async {
     final pc = await device();
     await pc.turnOn();

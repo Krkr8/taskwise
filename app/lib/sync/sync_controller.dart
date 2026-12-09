@@ -350,7 +350,12 @@ class SyncController extends Notifier<SyncState> {
       await settings.setSyncAccount(serverUrl: url, username: name);
       await settings.setSyncDataOwner(owner);
       // The other account's encryption says nothing about this one's.
-      if (before != owner) await settings.setEncryptionKeyId(null);
+      if (before != owner) {
+        await settings.setEncryptionKeyId(null);
+        await settings.setEncryptionSealed(null);
+      }
+      // Everything goes up below: the count of fresh starts is just noted.
+      await settings.setEncryptionResets(null);
       // Plans uploaded to another account or server don't count here.
       await settings.setPushPlanHashes(const {});
       await (db.update(db.devices)..where((d) => d.id.equals(deviceId))).write(
@@ -608,15 +613,20 @@ class SyncController extends Notifier<SyncState> {
   /// next sync seals it all again.
   Future<void> turnOffEncryption(String password) => _alone((engine) async {
     await engine.sync();
+    var dropped = const <DroppedRecord>[];
     try {
       // First, to find out whether the password is right.
       await engine.api.turnOffEncryption(password);
     } on SyncHttpException catch (e) {
       if (e.code != 'conflict') rethrow;
-      await engine.convert(plain: true);
+      dropped = await engine.convert(plain: true);
       await engine.api.turnOffEncryption(password);
     }
     await _forgetKey(upload: false);
+    // Removed because they didn't open: this device's copies go back.
+    await ref.read(databaseProvider).queueForSync([
+      for (final d in dropped) (d.type, d.id),
+    ]);
   });
 
   /// Gives up on what's sealed on the server: it's deleted, encryption is
@@ -675,8 +685,27 @@ class SyncController extends Notifier<SyncState> {
 
   /// The server may have lost what this device has (someone started over).
   Future<void> _uploadEverything() async {
-    await ref.read(settingsRepositoryProvider).setSyncSeq(0);
+    final settings = ref.read(settingsRepositoryProvider);
+    await settings.setSyncSeq(0);
+    // Everything goes up anyway: the next count is just noted.
+    await settings.setEncryptionResets(null);
     await ref.read(databaseProvider).queueAllForSync();
+  }
+
+  /// Someone started over while this device wasn't looking: the server
+  /// may have lost what this device holds.
+  Future<void> _checkResets(SyncEngine engine) async {
+    final resets = engine.lastResets;
+    if (resets == null || _disposed || _engine != engine) return;
+    final settings = ref.read(settingsRepositoryProvider);
+    final before = await settings.getEncryptionResets();
+    if (before == resets || _disposed || _engine != engine) return;
+    if (before != null && resets > before) {
+      appLog.info('sync', 'Someone started over: uploading everything');
+      await ref.read(databaseProvider).transaction(_uploadEverything);
+      _again = true;
+    }
+    await settings.setEncryptionResets(resets);
   }
 
   /// The account isn't encrypted the way this device thinks: finds out why.
@@ -733,10 +762,20 @@ class SyncController extends Notifier<SyncState> {
   /// Seals what turning encryption on left readable on the server (the app
   /// was closed half-way, say). Looks once per start.
   Future<void> _sealRest(SyncEngine engine) async {
-    if (engine.vault == null || identical(_sealed, engine)) return;
+    final vault = engine.vault;
+    if (vault == null || identical(_sealed, engine)) return;
     try {
-      if ((await engine.api.encryption()).remaining > 0) {
+      var remaining = (await engine.api.encryption()).remaining;
+      if (remaining > 0) {
         await engine.convert(plain: false);
+        remaining = (await engine.api.encryption()).remaining;
+      }
+      if (_disposed || _engine != engine) return;
+      if (remaining == 0 && engine.trustReadable) {
+        await ref
+            .read(settingsRepositoryProvider)
+            .setEncryptionSealed(vault.keyId);
+        engine.trustReadable = false;
       }
     } on SyncHttpException catch (e) {
       if (e.status != 404) rethrow; // A server from before 1.8.0.
@@ -792,6 +831,7 @@ class SyncController extends Notifier<SyncState> {
         return await _resolveKey(engine);
       }
       appLog.info('sync', 'Synced: $report');
+      await _checkResets(engine);
       await _sealRest(engine);
       if (_disposed || _engine != engine) return;
       await _syncTimeZone(engine);
@@ -843,6 +883,9 @@ class SyncController extends Notifier<SyncState> {
   Future<void> _start(String serverUrl, String token) async {
     final stops = _stops;
     final encryption = await _savedEncryption();
+    final sealed = await ref
+        .read(settingsRepositoryProvider)
+        .getEncryptionSealed();
     if (_disposed || _engine != null || _stops != stops) return;
     final db = ref.read(databaseProvider);
     _engine = SyncEngine(
@@ -855,7 +898,7 @@ class SyncController extends Notifier<SyncState> {
       ),
       vault: encryption.vault,
       deviceId: ref.read(deviceIdProvider),
-    );
+    )..trustReadable = sealed == null || sealed != encryption.keyId;
     final engine = _engine!;
     _keyId = encryption.keyId;
     unawaited(_sharePushKey(encryption.vault));

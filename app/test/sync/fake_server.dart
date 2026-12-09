@@ -51,6 +51,14 @@ class FakeSyncServer {
   String? keyId;
   Map<String, Object?>? wrapped;
 
+  /// How often someone started over (since 1.8.1).
+  int resets = 0;
+
+  /// Stores [record] as the server would after a push (a new seq): what a
+  /// server that makes things up could do.
+  void put(String type, Map<String, Object?> record) =>
+      records[(type, record['id']! as String)] = (++seq, record);
+
   /// Runs before `POST /encryption/records` answers (to cut it short).
   void Function()? onSwap;
 
@@ -454,6 +462,7 @@ class FakeSyncServer {
     'username': claimedName ?? username,
     'owner': owner,
     'encryption': keyId,
+    'resets': resets,
   };
 
   static void _checkForm(Map<Object?, Object?> record, {required bool sealed}) {
@@ -507,6 +516,17 @@ class FakeSyncServer {
           records[at] = (seq, record);
         }
       }
+      for (final drop
+          in (body['drop'] as List? ?? const []).cast<Map<String, Object?>>()) {
+        if (!plain) return _error(400, 'bad_request');
+        final at = (drop['type']! as String, drop['id']! as String);
+        final current = records[at]?.$2;
+        if (current != null &&
+            current.containsKey('enc') &&
+            current['updatedAt'] == drop['updatedAt']) {
+          records.remove(at);
+        }
+      }
       return _json({'remaining': _remaining(sealed: plain)});
     }
     if (body!['password'] != password) return _error(403, 'wrong_password');
@@ -531,10 +551,15 @@ class FakeSyncServer {
         if (_remaining(sealed: true) > 0) return _error(409, 'conflict');
         keyId = null;
         wrapped = null;
+        for (final at in [...records.keys]) {
+          final (seq, record) = records[at]!;
+          records[at] = (seq, {...record}..remove('encCopy'));
+        }
         return _json({});
       case ('POST', '/encryption/reset'):
         if (keyId == null) return _error(409, 'conflict');
         records.removeWhere((_, r) => r.$2.containsKey('enc'));
+        resets++;
         keyId = null;
         wrapped = null;
         return _json({});

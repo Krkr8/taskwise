@@ -58,6 +58,15 @@ class SyncEngine {
   /// What the last page of the running pull said besides the records.
   ({List<Device>? devices, SyncAccount? account})? _lastPage;
 
+  /// How often the person started over, as the last pull said (servers
+  /// since 1.8.1).
+  int? lastResets;
+
+  /// False once this device has seen the account completely sealed: then a
+  /// readable record without its sealed copy can only be made up by the
+  /// server, and is left out (docs/encryption.md).
+  bool trustReadable = true;
+
   /// Changes per push request, and per pull page.
   final int pushBatch;
   final int pullLimit;
@@ -187,6 +196,7 @@ class SyncEngine {
       cursor = page.nextSince;
       if (!page.hasMore) {
         _lastPage = (devices: page.devices, account: page.account);
+        lastResets = page.resets ?? lastResets;
         return applied;
       }
     }
@@ -199,11 +209,22 @@ class SyncEngine {
   ) async {
     final opened = <SyncChange>[];
     var unreadable = 0;
+    var refused = 0;
     for (final (:type, seq: _, :record) in changes) {
       final sealed = record.containsKey('enc');
       if (vault case final vault?) {
+        final open = sealed ? record : Vault.sealedCopyOf(record);
+        if (open == null) {
+          // Readable: from before encryption was turned on, or made up.
+          if (trustReadable) {
+            opened.add((type: type, record: record));
+          } else {
+            refused++;
+          }
+          continue;
+        }
         try {
-          opened.add((type: type, record: await vault.open(type, record)));
+          opened.add((type: type, record: await vault.open(type, open)));
         } on VaultException {
           unreadable++;
         }
@@ -211,11 +232,17 @@ class SyncEngine {
         // The server never sends these to a device without the key.
         throw const SyncHttpException(409, 'encryption_key', 'Sealed record');
       } else {
-        opened.add((type: type, record: record));
+        opened.add((
+          type: type,
+          record: {...record}..remove(Vault.sealedCopyField),
+        ));
       }
     }
     if (unreadable > 0) {
       appLog.warning('sync', '$unreadable records could not be decrypted');
+    }
+    if (refused > 0) {
+      appLog.warning('sync', '$refused readable records refused');
     }
     return opened;
   }
@@ -265,26 +292,57 @@ class SyncEngine {
 
   /// Seals every record on the server that isn't sealed yet, or opens all of
   /// them again ([plain]). Safe to repeat and to interrupt.
-  Future<void> convert({required bool plain}) async {
+  ///
+  /// Made readable, a record keeps its sealed form as proof
+  /// ([Vault.sealedCopyField]). One that doesn't open any more is removed
+  /// from the server instead; they are returned, for this device to upload
+  /// its own copy once encryption is off. Sealing again, a readable record
+  /// that [trustReadable] doesn't allow stays as it is.
+  Future<List<DroppedRecord>> convert({required bool plain}) async {
     final vault = this.vault!;
+    final dropped = <DroppedRecord>[];
     var since = 0;
     while (true) {
       final page = await api.pull(since: since, limit: pullLimit);
-      final changes = <SyncChange>[
-        for (final (:type, seq: _, :record) in page.changes)
-          if (record.containsKey('enc') == plain)
-            (
+      final changes = <SyncChange>[];
+      final drop = <DroppedRecord>[];
+      for (final (:type, seq: _, :record) in page.changes) {
+        if (record.containsKey('enc') != plain) continue;
+        try {
+          if (plain) {
+            changes.add((
               type: type,
-              record: plain
-                  ? await vault.open(type, record)
-                  : await vault.seal(type, record),
-            ),
-      ];
+              record: Vault.withSealedCopy(
+                await vault.open(type, record),
+                record,
+              ),
+            ));
+          } else if (Vault.sealedCopyOf(record) case final copy?) {
+            final opened = await vault.open(type, copy);
+            changes.add((type: type, record: await vault.seal(type, opened)));
+          } else if (trustReadable) {
+            changes.add((type: type, record: await vault.seal(type, record)));
+          }
+        } on VaultException {
+          if (plain) {
+            drop.add((
+              type: type,
+              id: record['id']! as String,
+              updatedAt: record['updatedAt']! as String,
+            ));
+          }
+        }
+      }
+      if (drop.isNotEmpty) {
+        appLog.warning('sync', '${drop.length} records could not be decrypted');
+        await api.swapEncryptedRecords(const [], plain: true, drop: drop);
+        dropped.addAll(drop);
+      }
       for (final part in _parts(changes, (c) => c)) {
         await api.swapEncryptedRecords(part, plain: plain);
       }
       since = page.nextSince;
-      if (!page.hasMore) return;
+      if (!page.hasMore) return dropped;
     }
   }
 

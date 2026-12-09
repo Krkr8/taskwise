@@ -54,6 +54,8 @@ Off unless a person turns it on for their account. What it does and how: `docs/e
 - The screens are `ui/shared/settings/encryption_page.dart` and `unlock_page.dart`.
 - **A new field in a record type** is sealed by itself. A field the *server* must read has to be added to `Vault._visible`, to the authenticated data, and to the server's check in `server/src/sync/records.ts`.
 - **A new endpoint that takes people's texts** must call `requireKey` (`server/src/context.ts`).
+- **Readable records (1.8.1).** Once a device has seen its account fully sealed (`SettingsRepository.getEncryptionSealed`, set in `SyncController._sealRest`), `SyncEngine.trustReadable` is false and readable records are refused unless they carry their sealed copy (`Vault.sealedCopyField`). Anything that builds a `SyncEngine` (the controller, `background/background_sync.dart`) must set it.
+- **Starting over** adds one to `accounts.enc_resets` (migration 9). `SyncController._checkResets` compares it with `getEncryptionResets` after each sync and uploads everything when it went up.
 
 ## Web reminders (push)
 

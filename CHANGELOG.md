@@ -6,6 +6,19 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-09
+
+### Fixed
+
+- **Encryption: a server can't slip in tasks of its own.** Once your device has seen all your tasks encrypted, it ignores readable tasks the server sends, because only the server could have made them.
+- **Encryption: turning it off works even if a task on the server was damaged.** The damaged copy is removed, and your device uploads its own.
+- **Start over: a device that was off the whole time uploads its tasks again** when it next syncs, in case the server lost them.
+- **Self-hosted servers no longer keep deleted text in the database file** (SQLite's `secure_delete`). An older file can be cleaned once with `sqlite3 taskwise.db VACUUM`.
+
+### Changed
+
+- **Update the server too** if you run your own: the first request after the update adds a column to its database. If you use encryption, update all your devices before you turn it off.
+
 ## [1.8.0] - 2026-12-09
 
 ### Added

@@ -23,6 +23,7 @@ export interface AccountRow {
   readonly removedAt: number | null;
   /** Names the key this account's records are sealed with; null: not encrypted. */
   readonly encKeyId: string | null;
+  readonly encResets: number;
 }
 
 /** Usernames are compared like this: "Sam", "sam" and " SAM " are one name. */
@@ -36,6 +37,7 @@ export function accountToJson(account: AccountRow) {
     username: account.username,
     owner: account.id === ownerId,
     encryption: account.encKeyId,
+    resets: account.encResets,
   };
 }
 
@@ -62,11 +64,12 @@ function fromRow(row: Row): AccountRow {
     pausedAt: nullable(row['paused_at']),
     removedAt: nullable(row['removed_at']),
     encKeyId: row['enc_key_id'] === null ? null : String(row['enc_key_id']),
+    encResets: Number(row['enc_resets'] ?? 0),
   };
 }
 
 const columns =
-  'id, username, password_hash, created_at, paused_at, removed_at, enc_key_id';
+  'id, username, password_hash, created_at, paused_at, removed_at, enc_key_id, enc_resets';
 
 export class AccountStore {
   constructor(

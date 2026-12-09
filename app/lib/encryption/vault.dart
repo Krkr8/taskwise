@@ -90,6 +90,28 @@ class Vault {
     'taskId',
   };
 
+  /// While encryption is being turned off, a record made readable keeps its
+  /// sealed form in `encCopy`: proof that it comes from the person, not from
+  /// the server.
+  static const sealedCopyField = 'encCopy';
+
+  /// [sealed] made readable again: [opened] with the proof.
+  static Map<String, Object?> withSealedCopy(
+    Map<String, Object?> opened,
+    Map<String, Object?> sealed,
+  ) => {...opened, sealedCopyField: sealed['enc']};
+
+  /// The sealed form a readable [record] carries; null if it has none.
+  static Map<String, Object?>? sealedCopyOf(Map<String, Object?> record) =>
+      switch (record[sealedCopyField]) {
+        final String enc => {
+          for (final name in _visible)
+            if (record.containsKey(name)) name: record[name],
+          'enc': enc,
+        },
+        _ => null,
+      };
+
   /// [record] with everything but [_visible] sealed in `enc`.
   Future<Map<String, Object?>> seal(
     String type,

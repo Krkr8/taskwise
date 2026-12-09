@@ -252,6 +252,9 @@ export const migrations: readonly (readonly string[])[] = [
     'ALTER TABLE accounts ADD COLUMN enc_key_id TEXT',
     'ALTER TABLE accounts ADD COLUMN enc_wrapped TEXT',
   ],
+  // 9: how often the person started over (POST /encryption/reset), so that a
+  // device that was away uploads what it has again.
+  ['ALTER TABLE accounts ADD COLUMN enc_resets INTEGER NOT NULL DEFAULT 0'],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */
