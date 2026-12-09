@@ -3012,4 +3012,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsShowLessonsInTasksHelp =>
       'Today\'s classes, new episodes and exams at the top of Today. They never become tasks.';
+
+  @override
+  String get photoAdd => 'Add a photo';
+
+  @override
+  String get photoChange => 'Change photo';
+
+  @override
+  String get photoRemove => 'Remove photo';
+
+  @override
+  String get photoAdding => 'Adding the photo…';
+
+  @override
+  String get photoLabel => 'Photo';
+
+  @override
+  String get photoNotPicture =>
+      'That file isn\'t a picture Taskwise can read. Try a JPEG or PNG.';
+
+  @override
+  String get photoFull =>
+      'Your photo space is full. Remove some photos to add more.';
+
+  @override
+  String get photoTooLarge => 'That photo is too large.';
+
+  @override
+  String get photoMissing => 'The photo isn\'t here yet.';
+
+  @override
+  String get photoLocked =>
+      'This photo is locked. Unlock encryption on this device to see it.';
+
+  @override
+  String photoSpace(String used, String quota) {
+    return '$used of $quota used';
+  }
+
+  @override
+  String photoMegabytes(String count) {
+    return '$count MB';
+  }
 }

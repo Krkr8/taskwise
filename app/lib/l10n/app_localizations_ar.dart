@@ -3059,4 +3059,46 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsShowLessonsInTasksHelp =>
       'محاضرات اليوم والحلقات الجديدة والامتحانات في أعلى «اليوم». لا تصبح مهامًا أبدًا.';
+
+  @override
+  String get photoAdd => 'أضف صورة';
+
+  @override
+  String get photoChange => 'غيّر الصورة';
+
+  @override
+  String get photoRemove => 'احذف الصورة';
+
+  @override
+  String get photoAdding => 'جارٍ إضافة الصورة…';
+
+  @override
+  String get photoLabel => 'الصورة';
+
+  @override
+  String get photoNotPicture =>
+      'هذا الملف ليس صورة يستطيع Taskwise قراءتها. جرّب صورة JPEG أو PNG.';
+
+  @override
+  String get photoFull => 'مساحة صورك ممتلئة. احذف بعض الصور لتضيف غيرها.';
+
+  @override
+  String get photoTooLarge => 'هذه الصورة كبيرة جدًا.';
+
+  @override
+  String get photoMissing => 'الصورة لم تصل بعد.';
+
+  @override
+  String get photoLocked =>
+      'هذه الصورة مقفلة. افتح التشفير على هذا الجهاز لتراها.';
+
+  @override
+  String photoSpace(String used, String quota) {
+    return '$used من $quota مستخدمة';
+  }
+
+  @override
+  String photoMegabytes(String count) {
+    return '$count ميغابايت';
+  }
 }

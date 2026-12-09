@@ -842,5 +842,18 @@
   "todayEpisode": "حلقة جديدة",
   "todayExam": "امتحان",
   "settingsShowLessonsInTasks": "إظهار الدروس في المهام",
-  "settingsShowLessonsInTasksHelp": "محاضرات اليوم والحلقات الجديدة والامتحانات في أعلى «اليوم». لا تصبح مهامًا أبدًا."
+  "settingsShowLessonsInTasksHelp": "محاضرات اليوم والحلقات الجديدة والامتحانات في أعلى «اليوم». لا تصبح مهامًا أبدًا.",
+
+  "photoAdd": "أضف صورة",
+  "photoChange": "غيّر الصورة",
+  "photoRemove": "احذف الصورة",
+  "photoAdding": "جارٍ إضافة الصورة…",
+  "photoLabel": "الصورة",
+  "photoNotPicture": "هذا الملف ليس صورة يستطيع Taskwise قراءتها. جرّب صورة JPEG أو PNG.",
+  "photoFull": "مساحة صورك ممتلئة. احذف بعض الصور لتضيف غيرها.",
+  "photoTooLarge": "هذه الصورة كبيرة جدًا.",
+  "photoMissing": "الصورة لم تصل بعد.",
+  "photoLocked": "هذه الصورة مقفلة. افتح التشفير على هذا الجهاز لتراها.",
+  "photoSpace": "{used} من {quota} مستخدمة",
+  "photoMegabytes": "{count} ميغابايت"
 }

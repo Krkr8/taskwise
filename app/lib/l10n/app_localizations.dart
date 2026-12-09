@@ -5059,6 +5059,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today\'s classes, new episodes and exams at the top of Today. They never become tasks.'**
   String get settingsShowLessonsInTasksHelp;
+
+  /// No description provided for @photoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo'**
+  String get photoAdd;
+
+  /// No description provided for @photoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get photoChange;
+
+  /// No description provided for @photoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get photoRemove;
+
+  /// No description provided for @photoAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding the photo…'**
+  String get photoAdding;
+
+  /// No description provided for @photoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get photoLabel;
+
+  /// No description provided for @photoNotPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a picture Taskwise can read. Try a JPEG or PNG.'**
+  String get photoNotPicture;
+
+  /// No description provided for @photoFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photo space is full. Remove some photos to add more.'**
+  String get photoFull;
+
+  /// No description provided for @photoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo is too large.'**
+  String get photoTooLarge;
+
+  /// No description provided for @photoMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo isn\'t here yet.'**
+  String get photoMissing;
+
+  /// No description provided for @photoLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is locked. Unlock encryption on this device to see it.'**
+  String get photoLocked;
+
+  /// No description provided for @photoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {quota} used'**
+  String photoSpace(String used, String quota);
+
+  /// No description provided for @photoMegabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} MB'**
+  String photoMegabytes(String count);
 }
 
 class _AppLocalizationsDelegate

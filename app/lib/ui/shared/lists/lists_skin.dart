@@ -57,6 +57,14 @@ abstract class ListsSkin {
   /// The card around a group of controls on an item's page.
   Widget panel(BuildContext context, {required Widget child});
 
+  /// An item's photo (a poster) in this design's frame; [small] in a list
+  /// row.
+  Widget photoFrame(BuildContext context, Widget image, {bool small = false}) =>
+      ClipRRect(
+        borderRadius: BorderRadius.circular(small ? 6 : 12),
+        child: image,
+      );
+
   /// Width of a list card in the grid on wide screens.
   double get cardExtent => 360;
 

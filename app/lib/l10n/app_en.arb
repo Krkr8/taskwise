@@ -975,5 +975,20 @@
   "todayEpisode": "New episode",
   "todayExam": "Exam",
   "settingsShowLessonsInTasks": "Show lessons in Tasks",
-  "settingsShowLessonsInTasksHelp": "Today's classes, new episodes and exams at the top of Today. They never become tasks."
+  "settingsShowLessonsInTasksHelp": "Today's classes, new episodes and exams at the top of Today. They never become tasks.",
+
+  "photoAdd": "Add a photo",
+  "photoChange": "Change photo",
+  "photoRemove": "Remove photo",
+  "photoAdding": "Adding the photo…",
+  "photoLabel": "Photo",
+  "photoNotPicture": "That file isn't a picture Taskwise can read. Try a JPEG or PNG.",
+  "photoFull": "Your photo space is full. Remove some photos to add more.",
+  "photoTooLarge": "That photo is too large.",
+  "photoMissing": "The photo isn't here yet.",
+  "photoLocked": "This photo is locked. Unlock encryption on this device to see it.",
+  "photoSpace": "{used} of {quota} used",
+  "@photoSpace": {"placeholders": {"used": {"type": "String"}, "quota": {"type": "String"}}},
+  "photoMegabytes": "{count} MB",
+  "@photoMegabytes": {"placeholders": {"count": {"type": "String"}}}
 }

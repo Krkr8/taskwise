@@ -109,6 +109,27 @@ class BrutalListsSkin extends ListsSkin {
     );
   }
 
+  /// A poster pinned on the page: an ink frame with a hard shadow, square
+  /// corners like the rest of Brutal's blocks.
+  @override
+  Widget photoFrame(BuildContext context, Widget image, {bool small = false}) {
+    final b = BrutalTheme.of(context);
+    final depth = small ? 2.0 : BrutalTheme.depth;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(end: depth, bottom: depth),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: b.card,
+          shape: b.border(depth: depth, radius: 2),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(BrutalTheme.line),
+          child: ClipRect(child: image),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget itemRow(BuildContext context, ItemRowData data) {
     final b = BrutalTheme.of(context);

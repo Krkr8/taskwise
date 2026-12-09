@@ -6,6 +6,7 @@ import '../../../state/providers.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'item_page.dart';
+import 'item_photo.dart';
 import 'list_editor.dart';
 import 'list_labels.dart';
 import 'lists_skin.dart';
@@ -126,6 +127,9 @@ class _ListPageState extends ConsumerState<ListPage> {
     final shown = _sorted(items);
     final reorderable = _sort == ListSort.manual && _status == null;
 
+    // Rows without a photo keep the photo's place when others have one.
+    final anyPhoto = shown.any((item) => item.photoId != null);
+
     Widget row(ListItem item) {
       final Widget? leading = type == ListType.custom
           ? Checkbox(
@@ -134,7 +138,11 @@ class _ListPageState extends ConsumerState<ListPage> {
                   .read(listRepositoryProvider)
                   .saveItem(item.copyWith(done: done ?? false)),
             )
-          : null;
+          : switch (item.photoId) {
+              final String photo => ItemPhotoThumb(photoId: photo),
+              null when anyPhoto => const ItemPhotoThumb.gap(),
+              null => null,
+            };
       final Widget? trailing = type.hasEpisodes
           ? IconButton(
               tooltip: l10n.listsPlusOne,

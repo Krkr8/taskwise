@@ -6,6 +6,7 @@ import '../../../state/providers.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'item_page.dart';
+import 'item_photo.dart';
 import 'lessons/lesson_labels.dart';
 import 'lessons/lessons_page.dart';
 import 'list_editor.dart';
@@ -139,11 +140,14 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                       done: item.done,
                       favourite: item.favourite,
                       subtitle: listById[item.listId]?.name ?? '',
-                      leading: Icon(
-                        listTypeIcon(
-                          listById[item.listId]?.type ?? ListType.custom,
+                      leading: switch (item.photoId) {
+                        final String photo => ItemPhotoThumb(photoId: photo),
+                        null => Icon(
+                          listTypeIcon(
+                            listById[item.listId]?.type ?? ListType.custom,
+                          ),
                         ),
-                      ),
+                      },
                       trailing: null,
                       rating: null,
                       onTap: () => pushListsPage<void>(

@@ -12,6 +12,7 @@ import '../../../state/providers.dart';
 import '../tasks/labels.dart';
 import '../tasks/repeat_editor.dart';
 import '../theme/tokens.dart';
+import 'item_photo.dart';
 import 'list_labels.dart';
 import 'lists_skin.dart';
 import 'rating_stars.dart';
@@ -140,6 +141,8 @@ class _ItemPageState extends ConsumerState<ItemPage> {
         ref.watch(listPartsProvider(widget.itemId)).value ?? const <ListPart>[];
 
     final children = <Widget>[
+      // --------------------------------------------------------- photo
+      ItemPhotoPanel(item: item, beforeChange: _flush),
       // ------------------------------------------------- rating & status
       skin.panel(
         context,

@@ -15,7 +15,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:integration_test/integration_test.dart';
+import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/l10n/app_localizations.dart';
 import 'package:taskwise/state/providers.dart';
@@ -399,6 +401,25 @@ Future<void> seed(ProviderContainer container) async {
 const _seriesList = 'TV nights';
 const _seriesShow = 'Dark';
 
+/// A made-up poster (two colours, a sun and a bar) as [itemId]'s photo, kept
+/// on this device as if it came from the server.
+Future<void> _poster(
+  ListRepository lists,
+  String itemId,
+  int back,
+  int fore,
+) async {
+  final c1 = img.ColorRgb8((back >> 16) & 255, (back >> 8) & 255, back & 255);
+  final c2 = img.ColorRgb8((fore >> 16) & 255, (fore >> 8) & 255, fore & 255);
+  final poster = img.Image(width: 400, height: 600)..clear(c1);
+  img.fillCircle(poster, x: 200, y: 230, radius: 110, color: c2);
+  img.fillRect(poster, x1: 60, y1: 430, x2: 340, y2: 470, color: c2);
+  img.fillRect(poster, x1: 110, y1: 500, x2: 290, y2: 520, color: c2);
+  final id = 'tour-$itemId';
+  await lists.photos.store(id, img.encodeJpg(poster), sealedKey: '');
+  await lists.setPhoto(itemId, id);
+}
+
 /// Sample lists for the Lists screens: a few of every type, some watched.
 Future<void> _seedLists(ProviderContainer container) async {
   final lists = container.read(listRepositoryProvider);
@@ -448,10 +469,11 @@ Future<void> _seedLists(ProviderContainer container) async {
     episodes: 5,
     favourite: true,
   );
+  await _poster(lists, dark.id, 0xFF263238, 0xFFFFB300);
   await lists.savePart(dark.id, season: 1, rating: () => 10);
   await lists.savePart(dark.id, season: 1, episode: 8, rating: () => 10);
   await lists.savePart(dark.id, season: 2, rating: () => 8);
-  await add(
+  final severance = await add(
     tv,
     'Severance',
     status: ItemStatus.watching,
@@ -459,7 +481,14 @@ Future<void> _seedLists(ProviderContainer container) async {
     rating: 8,
     schedule: ContinuingSchedule(rule: weekly, minutes: 21 * 60, remind: true),
   );
-  await add(tv, 'The Bear', status: ItemStatus.completed, rating: 7);
+  await _poster(lists, severance.id, 0xFF0D47A1, 0xFFE3F2FD);
+  final bear = await add(
+    tv,
+    'The Bear',
+    status: ItemStatus.completed,
+    rating: 7,
+  );
+  await _poster(lists, bear.id, 0xFFB71C1C, 0xFFFFF3E0);
   await add(tv, 'Slow Horses');
 
   final anime = await lists.createList(

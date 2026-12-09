@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/db/app_database.dart';
 import 'package:taskwise/data/repositories/lesson_repository.dart';
@@ -32,6 +33,7 @@ class ListsTestApp {
     WidgetTester tester, {
     String locale = 'en',
     Size size = const Size(390, 844),
+    List<Override> overrides = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -46,6 +48,7 @@ class ListsTestApp {
           databaseProvider.overrideWithValue(db),
           deviceIdProvider.overrideWithValue('dev'),
           clockProvider.overrideWithValue(clock.call),
+          ...overrides,
         ],
         child: MaterialApp(
           locale: Locale(locale),
@@ -89,6 +92,14 @@ class ListsTestApp {
     await tester.enterText(field, text);
     if (submit) await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle();
+  }
+
+  /// Settles until [finder] finds something (work off the fake clock, like
+  /// shrinking a photo, takes a while).
+  Future<void> waitFor(Finder finder) async {
+    for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+      await settle();
+    }
   }
 
   /// Runs database work for a test's setup or checks.
