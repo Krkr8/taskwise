@@ -735,6 +735,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Saved places'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Saved places'));
     await tester.pumpAndSettle();
     expect(find.text('No saved places yet.'), findsOneWidget);

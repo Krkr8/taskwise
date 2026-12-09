@@ -55,7 +55,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
 
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || !mounted) return false;
-    if (ref.read(shellTabProvider) != ShellTabNotifier.tasks) return false;
+    if (ref.read(shellTabProvider) != ShellTab.tasks) return false;
     // Not while a dialog, menu or another page is on top.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     final keys = HardwareKeyboard.instance;
@@ -188,7 +188,7 @@ class _TaskListPane extends ConsumerWidget {
                   SyncStatusIcon(
                     onOpenSettings: () => ref
                         .read(shellTabProvider.notifier)
-                        .select(ShellTabNotifier.settings),
+                        .select(ShellTab.settings),
                   ),
               ],
             ),

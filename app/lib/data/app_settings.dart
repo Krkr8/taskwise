@@ -61,7 +61,7 @@ enum DefaultReminder {
 ///
 /// Device-only: theme, design, language, time format, snooze options, all-day
 /// reminder time, the desktop background options, the task tap and new-task
-/// options, and the list's sort order and collapsed sections. Synced (shared across
+/// options, the Lists tab, and the list's sort order and collapsed sections. Synced (shared across
 /// the owner's devices once sync lands in M6): week start and the default
 /// reminder.
 final class AppSettings {
@@ -79,6 +79,7 @@ final class AppSettings {
     this.startOnLogin = false,
     this.taskTapAction = TaskTapAction.detailsAndSubtasks,
     this.openNewTaskDetails = true,
+    this.showListsTab = true,
     this.taskSort = TaskSort.dueDate,
     this.collapsedGroups = defaultCollapsedGroups,
   });
@@ -124,6 +125,9 @@ final class AppSettings {
   /// right away (device-only, on by default).
   final bool openNewTaskDetails;
 
+  /// The Lists tab shows in the navigation (device-only, on by default).
+  final bool showListsTab;
+
   /// How the task list is sorted (device-only).
   final TaskSort taskSort;
 
@@ -144,6 +148,7 @@ final class AppSettings {
     bool? startOnLogin,
     TaskTapAction? taskTapAction,
     bool? openNewTaskDetails,
+    bool? showListsTab,
     TaskSort? taskSort,
     Set<TaskGroup>? collapsedGroups,
   }) => AppSettings(
@@ -161,6 +166,7 @@ final class AppSettings {
     startOnLogin: startOnLogin ?? this.startOnLogin,
     taskTapAction: taskTapAction ?? this.taskTapAction,
     openNewTaskDetails: openNewTaskDetails ?? this.openNewTaskDetails,
+    showListsTab: showListsTab ?? this.showListsTab,
     taskSort: taskSort ?? this.taskSort,
     collapsedGroups: collapsedGroups ?? this.collapsedGroups,
   );
@@ -181,6 +187,7 @@ final class AppSettings {
       other.startOnLogin == startOnLogin &&
       other.taskTapAction == taskTapAction &&
       other.openNewTaskDetails == openNewTaskDetails &&
+      other.showListsTab == showListsTab &&
       other.taskSort == taskSort &&
       setEquals(other.collapsedGroups, collapsedGroups);
 
@@ -199,6 +206,7 @@ final class AppSettings {
     startOnLogin,
     taskTapAction,
     openNewTaskDetails,
+    showListsTab,
     taskSort,
     Object.hashAllUnordered(collapsedGroups),
   );

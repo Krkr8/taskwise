@@ -394,18 +394,35 @@ final snoozesProvider = StreamProvider<List<Snooze>>(
   (ref) => ref.watch(settingsRepositoryProvider).watchSnoozes(),
 );
 
-/// The shell's selected destination: 0 Tasks, 1 Calendar, 2 Settings.
-class ShellTabNotifier extends Notifier<int> {
-  static const tasks = 0;
-  static const settings = 2;
+/// The shell's destinations, in navigation order.
+enum ShellTab { tasks, calendar, lists, settings }
 
+/// The destinations this device shows: Lists can be hidden in Settings.
+final visibleShellTabsProvider = Provider<List<ShellTab>>((ref) {
+  final showLists = ref.watch(
+    appSettingsProvider.select((s) => s.showListsTab),
+  );
+  return [
+    for (final tab in ShellTab.values)
+      if (tab != ShellTab.lists || showLists) tab,
+  ];
+});
+
+/// The shell's selected destination. Hiding the tab that is open goes back
+/// to Tasks.
+class ShellTabNotifier extends Notifier<ShellTab> {
   @override
-  int build() => tasks;
+  ShellTab build() {
+    ref.listen(visibleShellTabsProvider, (_, tabs) {
+      if (!tabs.contains(state)) state = ShellTab.tasks;
+    });
+    return ShellTab.tasks;
+  }
 
-  void select(int index) => state = index;
+  void select(ShellTab tab) => state = tab;
 }
 
-final shellTabProvider = NotifierProvider<ShellTabNotifier, int>(
+final shellTabProvider = NotifierProvider<ShellTabNotifier, ShellTab>(
   ShellTabNotifier.new,
 );
 

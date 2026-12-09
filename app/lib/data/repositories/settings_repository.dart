@@ -23,6 +23,7 @@ abstract final class SettingKeys {
   static const startOnLogin = 'start_on_login';
   static const taskTapAction = 'task_tap';
   static const openNewTaskDetails = 'open_new_task_details';
+  static const showListsTab = 'show_lists_tab';
   static const taskSort = 'task_sort';
   static const collapsedGroups = 'collapsed_groups';
 
@@ -110,6 +111,9 @@ class SettingsRepository extends RepositoryBase {
 
   Future<void> setOpenNewTaskDetails(bool value) =>
       _put(SettingKeys.openNewTaskDetails, '$value', synced: false);
+
+  Future<void> setShowListsTab(bool value) =>
+      _put(SettingKeys.showListsTab, '$value', synced: false);
 
   Future<void> setTaskSort(TaskSort value) =>
       _put(SettingKeys.taskSort, value.name, synced: false);
@@ -433,6 +437,7 @@ class SettingsRepository extends RepositoryBase {
           TaskTapAction.values.asNameMap()[values[SettingKeys.taskTapAction]] ??
           TaskTapAction.detailsAndSubtasks,
       openNewTaskDetails: values[SettingKeys.openNewTaskDetails] != 'false',
+      showListsTab: values[SettingKeys.showListsTab] != 'false',
       taskSort: TaskSort.fromName(values[SettingKeys.taskSort]),
       collapsedGroups: switch (values[SettingKeys.collapsedGroups]) {
         null => AppSettings.defaultCollapsedGroups,

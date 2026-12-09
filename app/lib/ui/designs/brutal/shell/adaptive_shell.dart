@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../desktop/desktop_shell.dart';
 import '../../../../state/providers.dart';
 import '../calendar/calendar_page.dart';
+import '../lists/brutal_lists_skin.dart';
 import '../settings/settings_page.dart';
 import '../../../shared/common/lazy_indexed_stack.dart';
+import '../../../shared/lists/lists_skin.dart';
+import '../../../shared/lists/lists_tab.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../../../shared/tasks/labels.dart';
 import '../tasks/task_detail.dart';
@@ -28,12 +31,16 @@ class AdaptiveShell extends ConsumerStatefulWidget {
 }
 
 class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
-  void _select(int index) => ref.read(shellTabProvider.notifier).select(index);
+  void _select(ShellTab tab) => ref.read(shellTabProvider.notifier).select(tab);
+
+  void _selectIndex(int index) =>
+      _select(ref.read(visibleShellTabsProvider)[index]);
 
   void _openRequested(String taskId) {
     ref.read(openTaskRequestProvider.notifier).clear();
     unawaited(DesktopShell.instance?.showWindow());
-    _select(ShellTabNotifier.tasks);
+    if (openListItemRequest(context, taskId, _listsSkin)) return;
+    _select(ShellTab.tasks);
     if (MediaQuery.sizeOf(context).width >= Breakpoints.listDetail) {
       ref.read(selectedTaskIdProvider.notifier).select(taskId);
     } else {
@@ -43,7 +50,15 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     }
   }
 
-  static const _pages = [TaskListPage(), CalendarPage(), SettingsPage()];
+  static const ListsSkin _listsSkin = BrutalListsSkin();
+
+  /// One page per [ShellTab], in its order.
+  static final _pages = [
+    const TaskListPage(),
+    const CalendarPage(),
+    listsTab(_listsSkin),
+    const SettingsPage(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -52,11 +67,15 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     });
     final l10n = context.l10n;
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.compact;
-    final index = ref.watch(shellTabProvider);
-    final page = LazyIndexedStack(index: index, children: _pages);
+    final tab = ref.watch(shellTabProvider);
+    final tabs = ref.watch(visibleShellTabsProvider);
+    final index = tabs.indexOfTab(tab);
+    final page = LazyIndexedStack(index: tab.index, children: _pages);
     final destinations = [
       (Icons.check_circle_outline, Icons.check_circle, l10n.navTasks),
       (Icons.calendar_month_outlined, Icons.calendar_month, l10n.navCalendar),
+      if (tabs.contains(ShellTab.lists))
+        (listsTabIcons.$1, listsTabIcons.$2, l10n.navLists),
       (Icons.settings_outlined, Icons.settings, l10n.navSettings),
     ];
 
@@ -65,7 +84,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
         body: page,
         bottomNavigationBar: BrutalNavBar(
           selectedIndex: index,
-          onSelected: _select,
+          onSelected: _selectIndex,
           destinations: destinations,
         ),
       );
@@ -76,10 +95,10 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
         children: [
           BrutalNavRail(
             selectedIndex: index,
-            onSelected: _select,
+            onSelected: _selectIndex,
             destinations: destinations,
             trailing: SyncStatusIcon(
-              onOpenSettings: () => _select(ShellTabNotifier.settings),
+              onOpenSettings: () => _select(ShellTab.settings),
             ),
           ),
           Container(width: BrutalTheme.line, color: b.ink),

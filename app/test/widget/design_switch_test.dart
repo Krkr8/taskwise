@@ -67,9 +67,7 @@ void main() {
 
       for (final design in AppDesign.values) {
         // Pick it in Settings, like the user would.
-        container
-            .read(shellTabProvider.notifier)
-            .select(ShellTabNotifier.settings);
+        container.read(shellTabProvider.notifier).select(ShellTab.settings);
         await tester.pumpAndSettle();
         final chip = find.byKey(ValueKey('design-${design.name}'));
         await tester.ensureVisible(chip);
@@ -106,9 +104,7 @@ void main() {
         );
 
         // Tasks, a task, the calendar.
-        container
-            .read(shellTabProvider.notifier)
-            .select(ShellTabNotifier.tasks);
+        container.read(shellTabProvider.notifier).select(ShellTab.tasks);
         await tester.pumpAndSettle();
         expect(find.text('Water the plants'), findsWidgets);
         container.read(openTaskRequestProvider.notifier).request(task.id);
@@ -120,7 +116,7 @@ void main() {
             .popUntil((route) => route.isFirst);
         await tester.pumpAndSettle();
         container.read(selectedTaskIdProvider.notifier).select(null);
-        container.read(shellTabProvider.notifier).select(1);
+        container.read(shellTabProvider.notifier).select(ShellTab.calendar);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: design.name);
       }

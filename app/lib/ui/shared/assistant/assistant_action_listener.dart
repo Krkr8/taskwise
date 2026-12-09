@@ -67,7 +67,7 @@ class _AssistantActionListenerState
 
   void _showTasks() {
     Navigator.of(context).popUntil((route) => route.isFirst);
-    ref.read(shellTabProvider.notifier).select(ShellTabNotifier.tasks);
+    ref.read(shellTabProvider.notifier).select(ShellTab.tasks);
   }
 
   Future<void> _addShared(String text) async {

@@ -103,9 +103,7 @@ void main() {
         String n(String screen) => '${design.name}/${look.name}/$screen';
 
         // 1. The task list.
-        container
-            .read(shellTabProvider.notifier)
-            .select(ShellTabNotifier.tasks);
+        container.read(shellTabProvider.notifier).select(ShellTab.tasks);
         await settle(tester);
         await shot(tester, n('01-tasks'));
 
@@ -175,7 +173,7 @@ void main() {
         await settle(tester);
 
         // 6. Calendar week, 7. month.
-        container.read(shellTabProvider.notifier).select(1);
+        container.read(shellTabProvider.notifier).select(ShellTab.calendar);
         await settle(tester);
         await shot(tester, n('06-calendar-week'));
         await tester.tap(labelled(l10n.calendarMonth));
@@ -185,9 +183,7 @@ void main() {
         await settle(tester);
 
         // 8. Settings.
-        container
-            .read(shellTabProvider.notifier)
-            .select(ShellTabNotifier.settings);
+        container.read(shellTabProvider.notifier).select(ShellTab.settings);
         await settle(tester);
         await shot(tester, n('08-settings'));
       }
@@ -202,9 +198,7 @@ void main() {
       await container.read(settingsRepositoryProvider).setDesign(design);
       for (final look in looks) {
         await apply(tester, container, look);
-        container
-            .read(shellTabProvider.notifier)
-            .select(ShellTabNotifier.tasks);
+        container.read(shellTabProvider.notifier).select(ShellTab.tasks);
         await settle(tester);
         await shot(tester, '${design.name}/${look.name}/09-empty');
       }

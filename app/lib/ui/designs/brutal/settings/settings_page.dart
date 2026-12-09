@@ -194,6 +194,13 @@ class SettingsPage extends ConsumerWidget {
                   value: settings.openNewTaskDetails,
                   onChanged: repo.setOpenNewTaskDetails,
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.listsShowTab),
+                  subtitle: Text(l10n.listsShowTabHelp),
+                  value: settings.showListsTab,
+                  onChanged: repo.setShowListsTab,
+                ),
               ],
             ),
             ..._section(

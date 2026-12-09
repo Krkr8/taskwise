@@ -150,9 +150,9 @@ void main() {
     for (final design in designs) {
       await container.read(settingsRepositoryProvider).setDesign(design);
       await settle(tester);
-      container.read(shellTabProvider.notifier).select(1);
+      container.read(shellTabProvider.notifier).select(ShellTab.calendar);
       await settle(tester);
-      container.read(shellTabProvider.notifier).select(ShellTabNotifier.tasks);
+      container.read(shellTabProvider.notifier).select(ShellTab.tasks);
       await settle(tester);
     }
 
@@ -189,7 +189,7 @@ Future<void> measure(
   // Start each run on another design and on Settings, so switching the
   // design builds the task list from scratch.
   final settings = container.read(settingsRepositoryProvider);
-  container.read(shellTabProvider.notifier).select(ShellTabNotifier.settings);
+  container.read(shellTabProvider.notifier).select(ShellTab.settings);
   container.read(selectedTaskIdProvider.notifier).select(null);
   tester.view
     ..devicePixelRatio = look.pixelRatio
@@ -199,7 +199,7 @@ Future<void> measure(
     design == AppDesign.classic ? AppDesign.slate : AppDesign.classic,
   );
   await settle(tester);
-  container.read(shellTabProvider.notifier).select(ShellTabNotifier.tasks);
+  container.read(shellTabProvider.notifier).select(ShellTab.tasks);
   await settle(tester);
   final wide = look.size.width >= Breakpoints.listDetail;
   bool listShown() => _taskTitles().evaluate().isNotEmpty;
@@ -210,12 +210,11 @@ Future<void> measure(
   final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
 
   // 2. Calendar → tasks.
-  container.read(shellTabProvider.notifier).select(1);
+  container.read(shellTabProvider.notifier).select(ShellTab.calendar);
   await settle(tester);
   r.tab = await time(
-    () async => container
-        .read(shellTabProvider.notifier)
-        .select(ShellTabNotifier.tasks),
+    () async =>
+        container.read(shellTabProvider.notifier).select(ShellTab.tasks),
     listShown,
   );
   await settle(tester);
@@ -310,7 +309,7 @@ Future<void> measure(
   await settle(tester);
 
   // 7. Calendar month view, then the next month.
-  container.read(shellTabProvider.notifier).select(1);
+  container.read(shellTabProvider.notifier).select(ShellTab.calendar);
   await settle(tester);
   final monthView = find.byWidgetPredicate(
     (w) => w.runtimeType.toString() == 'MonthView',

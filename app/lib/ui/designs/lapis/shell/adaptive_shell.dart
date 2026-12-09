@@ -12,6 +12,8 @@ import '../common/brand_mark.dart';
 import '../common/shortcut_focus.dart';
 import '../settings/settings_page.dart';
 import '../../../shared/common/lazy_indexed_stack.dart';
+import '../../../shared/lists/lists_skin.dart';
+import '../../../shared/lists/lists_tab.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../../../shared/tasks/labels.dart';
 import '../tasks/task_detail.dart';
@@ -31,12 +33,16 @@ class AdaptiveShell extends ConsumerStatefulWidget {
 }
 
 class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
-  void _select(int index) => ref.read(shellTabProvider.notifier).select(index);
+  void _select(ShellTab tab) => ref.read(shellTabProvider.notifier).select(tab);
+
+  void _selectIndex(int index) =>
+      _select(ref.read(visibleShellTabsProvider)[index]);
 
   void _openRequested(String taskId) {
     ref.read(openTaskRequestProvider.notifier).clear();
     unawaited(DesktopShell.instance?.showWindow());
-    _select(ShellTabNotifier.tasks);
+    if (openListItemRequest(context, taskId, _listsSkin)) return;
+    _select(ShellTab.tasks);
     if (MediaQuery.sizeOf(context).width >= Breakpoints.listDetail) {
       ref.read(selectedTaskIdProvider.notifier).select(taskId);
     } else {
@@ -47,7 +53,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   }
 
   void _focusField(FocusNode node) {
-    _select(ShellTabNotifier.tasks);
+    _select(ShellTab.tasks);
     // The Tasks page may only now be visible; focus after this frame.
     WidgetsBinding.instance.addPostFrameCallback((_) => node.requestFocus());
   }
@@ -67,9 +73,17 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       LogicalKeyboardKey.keyF,
       () => _focusField(ref.read(searchFocusProvider)),
     );
-    both(LogicalKeyboardKey.digit1, () => _select(ShellTabNotifier.tasks));
-    both(LogicalKeyboardKey.digit2, () => _select(1));
-    both(LogicalKeyboardKey.digit3, () => _select(ShellTabNotifier.settings));
+    // Ctrl+1, 2, 3 (and 4 with Lists shown): the tabs in their order.
+    final tabs = ref.read(visibleShellTabsProvider);
+    const digits = [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+    ];
+    for (final (i, tab) in tabs.indexed) {
+      both(digits[i], () => _select(tab));
+    }
     map[const SingleActivator(LogicalKeyboardKey.escape)] = () {
       if (ref.read(selectedTaskIdProvider) != null) {
         ref.read(selectedTaskIdProvider.notifier).select(null);
@@ -78,7 +92,15 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     return map;
   }
 
-  static const _pages = [TaskListPage(), CalendarPage(), SettingsPage()];
+  static const ListsSkin _listsSkin = DefaultListsSkin();
+
+  /// One page per [ShellTab], in its order.
+  static final _pages = [
+    const TaskListPage(),
+    const CalendarPage(),
+    listsTab(_listsSkin),
+    const SettingsPage(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -88,11 +110,15 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     final l10n = context.l10n;
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < Breakpoints.compact;
-    final index = ref.watch(shellTabProvider);
-    final page = LazyIndexedStack(index: index, children: _pages);
+    final tab = ref.watch(shellTabProvider);
+    final tabs = ref.watch(visibleShellTabsProvider);
+    final index = tabs.indexOfTab(tab);
+    final page = LazyIndexedStack(index: tab.index, children: _pages);
     final destinations = [
       (Icons.check_circle_outline, Icons.check_circle, l10n.navTasks),
       (Icons.calendar_month_outlined, Icons.calendar_month, l10n.navCalendar),
+      if (tabs.contains(ShellTab.lists))
+        (listsTabIcons.$1, listsTabIcons.$2, l10n.navLists),
       (Icons.settings_outlined, Icons.settings, l10n.navSettings),
     ];
 
@@ -108,7 +134,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           ),
           child: NavigationBar(
             selectedIndex: index,
-            onDestinationSelected: _select,
+            onDestinationSelected: _selectIndex,
             destinations: [
               for (final (icon, selected, label) in destinations)
                 NavigationDestination(
@@ -127,7 +153,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
             AppSidebar(
               expanded: width >= Breakpoints.sidebar,
               selectedIndex: index,
-              onSelect: _select,
+              onSelect: _selectIndex,
               destinations: destinations,
             ),
             Expanded(child: page),
@@ -142,7 +168,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   }
 }
 
-/// The desktop side bar: the brand, the three destinations, and the sync
+/// The desktop side bar: the brand, the destinations, and the sync
 /// state at the bottom. [expanded] shows labels; otherwise icons only.
 class AppSidebar extends ConsumerWidget {
   const AppSidebar({
@@ -218,16 +244,15 @@ class AppSidebar extends ConsumerWidget {
                     label: label,
                     expanded: expanded,
                     selected: i == selectedIndex,
-                    count: i == ShellTabNotifier.tasks && openCount > 0
-                        ? openCount
-                        : null,
+                    count: i == 0 && openCount > 0 ? openCount : null,
                     onTap: () => onSelect(i),
                   ),
                 ),
               const Spacer(),
               _SidebarSync(
                 expanded: expanded,
-                onOpenSettings: () => onSelect(ShellTabNotifier.settings),
+                // Settings is always the last destination.
+                onOpenSettings: () => onSelect(destinations.length - 1),
               ),
               if (expanded) ...[
                 const SizedBox(height: Spacing.md),

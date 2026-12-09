@@ -119,7 +119,7 @@ class _TaskListPane extends ConsumerWidget {
                   SyncStatusIcon(
                     onOpenSettings: () => ref
                         .read(shellTabProvider.notifier)
-                        .select(ShellTabNotifier.settings),
+                        .select(ShellTab.settings),
                   ),
               ],
             ),

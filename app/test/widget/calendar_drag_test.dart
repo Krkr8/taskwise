@@ -32,7 +32,7 @@ Future<Task> _open(
   }
   ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
       .read(shellTabProvider.notifier)
-      .select(1);
+      .select(ShellTab.calendar);
   await tester.pumpAndSettle();
   if (month) {
     final text = find.text('Month');
