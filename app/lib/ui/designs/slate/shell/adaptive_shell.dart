@@ -12,6 +12,7 @@ import '../../../shared/lists/lists_skin.dart';
 import '../../../shared/lists/lists_tab.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../../../shared/tasks/labels.dart';
+import '../lists/slate_lists_skin.dart';
 import '../tasks/task_detail.dart';
 import '../tasks/task_list_page.dart';
 import '../theme/tokens.dart';
@@ -47,7 +48,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     }
   }
 
-  static const ListsSkin _listsSkin = DefaultListsSkin();
+  static const ListsSkin _listsSkin = SlateListsSkin();
 
   /// One page per [ShellTab], in its order.
   static final _pages = [
