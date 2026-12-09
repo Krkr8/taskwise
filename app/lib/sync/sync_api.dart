@@ -90,6 +90,15 @@ typedef PlaceLink = ({
   DateTime? calledAt,
 });
 
+/// How the server keeps this account's records (docs/encryption.md): the
+/// key's id (null: not encrypted), the key wrapped for the person's devices,
+/// and how many records aren't sealed yet.
+typedef EncryptionInfo = ({
+  String? keyId,
+  Map<String, Object?>? wrapped,
+  int remaining,
+});
+
 /// One page of a pull.
 typedef PullPage = ({
   List<({String type, int seq, Map<String, Object?> record})> changes,
@@ -103,13 +112,21 @@ typedef PullPage = ({
 
 /// HTTP client for the sync API (docs/sync-api.md).
 class SyncApi {
-  SyncApi({required String baseUrl, this.token, http.Client? client})
-    : baseUri = normalizeServerUrl(baseUrl),
-      _client = client ?? http.Client();
+  SyncApi({
+    required String baseUrl,
+    this.token,
+    this.keyId,
+    http.Client? client,
+  }) : baseUri = normalizeServerUrl(baseUrl),
+       _client = client ?? http.Client();
 
   /// The server root, e.g. `https://taskwise.vercel.app`.
   final Uri baseUri;
   final String? token;
+
+  /// The vault this device seals records with; null: they go as they are.
+  /// The server refuses what doesn't match the account (`encryption_key`).
+  final String? keyId;
   final http.Client _client;
 
   static const timeout = Duration(seconds: 20);
@@ -363,6 +380,63 @@ class SyncApi {
     );
   }
 
+  // ------------------------------------------- encryption (since 1.8.0)
+
+  Future<EncryptionInfo> encryption() async {
+    final body = await _send('GET', '/encryption');
+    return (
+      keyId: body['keyId'] as String?,
+      wrapped: (body['wrapped'] as Map?)?.cast<String, Object?>(),
+      remaining: body['remaining']! as int,
+    );
+  }
+
+  /// [password] is the account's, here and below. Throws `wrong_password`,
+  /// or `conflict` if encryption is on already.
+  Future<void> turnOnEncryption({
+    required String keyId,
+    required Map<String, Object?> wrapped,
+    required String password,
+  }) => _send(
+    'POST',
+    '/encryption',
+    body: {'keyId': keyId, 'wrapped': wrapped, 'password': password},
+  );
+
+  /// Stores the same key wrapped with a new encryption key and recovery code.
+  Future<void> rewrapEncryption({
+    required Map<String, Object?> wrapped,
+    required String password,
+  }) => _send(
+    'PUT',
+    '/encryption',
+    body: {'wrapped': wrapped, 'password': password},
+  );
+
+  /// Stores records in their other form: sealed, or readable again
+  /// ([plain]). Records changed since they were pulled stay as they are.
+  Future<void> swapEncryptedRecords(
+    List<SyncChange> changes, {
+    required bool plain,
+  }) => _send(
+    'POST',
+    '/encryption/records',
+    body: {
+      'changes': [
+        for (final c in changes) {'type': c.type, 'record': c.record},
+      ],
+      'plain': plain,
+    },
+  );
+
+  /// Throws `conflict` while any record is sealed.
+  Future<void> turnOffEncryption(String password) =>
+      _send('POST', '/encryption/off', body: {'password': password});
+
+  /// Deletes the sealed records and turns encryption off.
+  Future<void> resetEncryption(String password) =>
+      _send('POST', '/encryption/reset', body: {'password': password});
+
   Future<List<Device>> devices() async =>
       _devices(await _send('GET', '/devices'));
 
@@ -507,6 +581,7 @@ class SyncApi {
     if (token case final token?) {
       request.headers['authorization'] = 'Bearer $token';
     }
+    if (keyId case final keyId?) request.headers['taskwise-key'] = keyId;
     if (body != null) {
       request.headers['content-type'] = 'application/json';
       request.body = jsonEncode(body);

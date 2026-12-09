@@ -81,6 +81,8 @@ class MissedRepeats {
       SyncPhase.offline ||
       SyncPhase.signedOut ||
       SyncPhase.paused ||
+      SyncPhase.locked ||
+      SyncPhase.encryptionOff ||
       SyncPhase.error => true,
     };
   }

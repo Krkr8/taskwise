@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/db/app_database.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
+import 'package:taskwise/encryption/vault.dart';
 import 'package:taskwise/sync/sync_api.dart';
 import 'package:taskwise/sync/sync_engine.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
@@ -278,6 +279,85 @@ void main() {
       friendPhone,
       again,
     ]) {
+      await d.db.close();
+    }
+  }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
+
+  test('an encrypted account: the server never sees a title', () async {
+    final start = DateTime.now().toUtc();
+    final name = 'sealed-${start.microsecondsSinceEpoch}';
+    final owner = await _signIn('Owner', start);
+    final invite = await owner.engine.api.createInvite('Sealed');
+    await SyncApi(baseUrl: _server!).acceptInvite(
+      linkToken: invite.token,
+      username: name,
+      password: _password,
+    );
+    final laptop = await _signIn('Laptop', start, username: name);
+    final phone = await _signIn('Phone', start, username: name);
+    final task = await laptop.tasks.createTask(title: 'A sealed title');
+    await laptop.tasks.addSubtask(task.id, 'A sealed step');
+    await laptop.engine.sync();
+
+    SyncEngine unlocked(_Device d, Vault vault) => SyncEngine(
+      db: d.db,
+      deviceId: d.id,
+      vault: vault,
+      api: SyncApi(
+        baseUrl: _server!,
+        token: d.engine.api.token,
+        keyId: vault.keyId,
+      ),
+    );
+    Matcher fails(String code) =>
+        throwsA(isA<SyncHttpException>().having((e) => e.code, 'code', code));
+    Future<String> onServer(SyncApi api) async =>
+        (await api.pull(since: 0)).changes.join('\n');
+
+    final made = await createVault('a long encryption key');
+    await laptop.engine.api.turnOnEncryption(
+      keyId: made.vault.keyId,
+      wrapped: made.wrapped.toJson(),
+      password: _password,
+    );
+    final laptopEngine = unlocked(laptop, made.vault);
+    expect(await onServer(laptopEngine.api), contains('A sealed title'));
+    await laptopEngine.convert(plain: false);
+    expect((await laptopEngine.api.encryption()).remaining, 0);
+    expect(await onServer(laptopEngine.api), isNot(contains('A sealed')));
+
+    // The phone has to unlock first; its edit waits until then.
+    final edit = await phone.tasks.createTask(title: 'A sealed edit');
+    await expectLater(phone.engine.sync(), fails('encryption_key'));
+    final info = await phone.engine.api.encryption();
+    final wrapped = WrappedKeys.fromJson(info.keyId!, info.wrapped!);
+    expect(await unlockVault(wrapped, 'a wrong encryption key'), isNull);
+    final phoneEngine = unlocked(
+      phone,
+      (await unlockVault(wrapped, made.recoveryCode))!,
+    );
+    await phoneEngine.sync();
+    expect((await phone.task(task.id))!.title, 'A sealed title');
+    await laptopEngine.sync();
+    expect((await laptop.task(edit.id))!.title, 'A sealed edit');
+    expect(await onServer(laptopEngine.api), isNot(contains('A sealed')));
+
+    // Off again: everything is readable, and plain devices sync.
+    await expectLater(
+      laptopEngine.api.turnOffEncryption(_password),
+      fails('conflict'),
+    );
+    await laptopEngine.convert(plain: true);
+    await laptopEngine.api.turnOffEncryption(_password);
+    await expectLater(phoneEngine.sync(), fails('encryption_key'));
+    expect(await onServer(laptop.engine.api), contains('A sealed edit'));
+    await phone.engine.sync();
+
+    final person = (await owner.engine.api.people()).people.singleWhere(
+      (p) => p.username == name,
+    );
+    await owner.engine.api.removePerson(person.id, _password);
+    for (final d in [owner, laptop, phone]) {
       await d.db.close();
     }
   }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);

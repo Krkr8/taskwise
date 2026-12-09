@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../data/db/app_database.dart';
 import '../data/repositories/settings_repository.dart';
+import '../encryption/vault.dart';
+import '../logging/app_log.dart';
 import 'record_codec.dart';
 import 'sync_api.dart';
 
@@ -21,14 +25,22 @@ class SyncEngine {
     required this.db,
     required this.api,
     required this.deviceId,
+    this.vault,
     this.pushBatch = SyncApi.maxPushChanges,
     this.pullLimit = 500,
-  }) : _codec = RecordCodec(db),
+    this.maxRequestBytes = 600 * 1024,
+  }) : assert(api.keyId == vault?.keyId, 'The server must know the key'),
+       _codec = RecordCodec(db),
        _settings = SettingsRepository(db, deviceId: deviceId);
 
   final AppDatabase db;
   final SyncApi api;
   final String deviceId;
+
+  /// Seals what goes to the server and opens what comes from it; null: the
+  /// account isn't encrypted.
+  final Vault? vault;
+
   final RecordCodec _codec;
   final SettingsRepository _settings;
 
@@ -49,6 +61,9 @@ class SyncEngine {
   /// Changes per push request, and per pull page.
   final int pushBatch;
   final int pullLimit;
+
+  /// The server takes 1 MiB per request.
+  final int maxRequestBytes;
 
   /// Rounds of pushing per sync, so a stream of edits can't keep it busy.
   static const _maxPushRounds = 20;
@@ -85,23 +100,49 @@ class SyncEngine {
           // The row is gone (or of a type this version doesn't sync).
           await _dequeue(entry);
         } else {
-          batch.add((entry, (type: entry.recordType, record: record)));
+          batch.add((
+            entry,
+            (
+              type: entry.recordType,
+              record: await vault?.seal(entry.recordType, record) ?? record,
+            ),
+          ));
         }
       }
-      if (batch.isNotEmpty) {
-        await api.push([for (final (_, change) in batch) change]);
+      for (final part in _parts(batch, (b) => b.$2)) {
+        await api.push([for (final (_, change) in part) change]);
         // Only entries whose row is still the version that was sent: an
         // edit made meanwhile stays queued for the next round.
         await db.transaction(() async {
-          for (final (entry, _) in batch) {
+          for (final (entry, _) in part) {
             await _dequeue(entry);
           }
         });
-        sent += batch.length;
+        sent += part.length;
       }
       if (entries.length < pushBatch) break;
     }
     return sent;
+  }
+
+  /// [items] in requests of at most [maxRequestBytes].
+  Iterable<List<T>> _parts<T>(
+    List<T> items,
+    SyncChange Function(T) change,
+  ) sync* {
+    var part = <T>[];
+    var bytes = 0;
+    for (final item in items) {
+      final size = utf8.encode(jsonEncode(change(item).record)).length + 50;
+      if (part.isNotEmpty && bytes + size > maxRequestBytes) {
+        yield part;
+        part = [];
+        bytes = 0;
+      }
+      part.add(item);
+      bytes += size;
+    }
+    if (part.isNotEmpty) yield part;
   }
 
   Future<void> _dequeue(OutboxRow entry) =>
@@ -133,9 +174,12 @@ class SyncEngine {
     var cursor = since;
     while (true) {
       final page = await api.pull(since: cursor, limit: pullLimit);
+      final opened = await _open(page.changes);
       await db.transaction(() async {
         for (final change in page.changes) {
           seen?.add((change.type, change.record['id']! as String));
+        }
+        for (final change in opened) {
           if (await _apply(change.type, change.record)) applied++;
         }
         await _settings.setSyncSeq(page.nextSince);
@@ -146,6 +190,34 @@ class SyncEngine {
         return applied;
       }
     }
+  }
+
+  /// What [changes] say. A record that doesn't open is left out, so that it
+  /// can't keep the others from syncing.
+  Future<List<SyncChange>> _open(
+    List<({String type, int seq, Map<String, Object?> record})> changes,
+  ) async {
+    final opened = <SyncChange>[];
+    var unreadable = 0;
+    for (final (:type, seq: _, :record) in changes) {
+      final sealed = record.containsKey('enc');
+      if (vault case final vault?) {
+        try {
+          opened.add((type: type, record: await vault.open(type, record)));
+        } on VaultException {
+          unreadable++;
+        }
+      } else if (sealed) {
+        // The server never sends these to a device without the key.
+        throw const SyncHttpException(409, 'encryption_key', 'Sealed record');
+      } else {
+        opened.add((type: type, record: record));
+      }
+    }
+    if (unreadable > 0) {
+      appLog.warning('sync', '$unreadable records could not be decrypted');
+    }
+    return opened;
   }
 
   /// Applies one pulled record if it beats the local row (last write
@@ -187,6 +259,33 @@ class SyncEngine {
       }
     });
     return applied;
+  }
+
+  // ------------------------------------------------------------ encryption
+
+  /// Seals every record on the server that isn't sealed yet, or opens all of
+  /// them again ([plain]). Safe to repeat and to interrupt.
+  Future<void> convert({required bool plain}) async {
+    final vault = this.vault!;
+    var since = 0;
+    while (true) {
+      final page = await api.pull(since: since, limit: pullLimit);
+      final changes = <SyncChange>[
+        for (final (:type, seq: _, :record) in page.changes)
+          if (record.containsKey('enc') == plain)
+            (
+              type: type,
+              record: plain
+                  ? await vault.open(type, record)
+                  : await vault.seal(type, record),
+            ),
+      ];
+      for (final part in _parts(changes, (c) => c)) {
+        await api.swapEncryptedRecords(part, plain: plain);
+      }
+      since = page.nextSince;
+      if (!page.hasMore) return;
+    }
   }
 
   // --------------------------------------------------------------- devices

@@ -55,6 +55,9 @@ abstract final class SettingKeys {
   /// Whose tasks this device holds (see [SettingsRepository.getSyncDataOwner]).
   static const syncDataOwner = 'sync_data_owner';
 
+  /// See [SettingsRepository.getEncryptionKeyId].
+  static const encryptionKeyId = 'sync_encryption_key_id';
+
   // Updates (device only, M12).
   static const updateAutoCheck = 'update_auto_check';
   static const updateCheckedAt = 'update_checked_at';
@@ -300,6 +303,22 @@ class SettingsRepository extends RepositoryBase {
 
   Future<void> setSyncDataOwner(String owner) =>
       _put(SettingKeys.syncDataOwner, owner, synced: false);
+
+  /// Names the key the account on this device is encrypted with; null: it
+  /// isn't. The key itself is in the keychain (TokenStore). It outlives
+  /// signing out, so that only the person here can decide to sync without
+  /// encryption again, never the server.
+  Future<String?> getEncryptionKeyId() async =>
+      (await (db.select(db.settings)
+                ..where((s) => s.id.equals(SettingKeys.encryptionKeyId)))
+              .getSingleOrNull())
+          ?.value;
+
+  Future<void> setEncryptionKeyId(String? keyId) => keyId == null
+      ? (db.delete(
+          db.settings,
+        )..where((s) => s.id.equals(SettingKeys.encryptionKeyId))).go()
+      : _put(SettingKeys.encryptionKeyId, keyId, synced: false);
 
   /// What [getSyncDataOwner] holds for an account.
   static String syncDataOwnerOf(String serverUrl, String username) =>

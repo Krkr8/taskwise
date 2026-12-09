@@ -1358,6 +1358,18 @@ abstract class AppLocalizations {
   /// **'Signed out. Sign in again to keep syncing.'**
   String get syncStatusSignedOut;
 
+  /// No description provided for @syncStatusLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked. Enter your encryption key to see your tasks here.'**
+  String get syncStatusLocked;
+
+  /// No description provided for @syncStatusEncryptionOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption was turned off. Open Settings to continue.'**
+  String get syncStatusEncryptionOff;
+
   /// No description provided for @syncStatusPaused.
   ///
   /// In en, this message translates to:

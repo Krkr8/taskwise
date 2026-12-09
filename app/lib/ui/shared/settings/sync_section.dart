@@ -184,6 +184,8 @@ String syncStatusText(AppLocalizations l10n, SyncState sync, DateTime now) =>
       SyncPhase.offline => l10n.syncStatusOffline,
       SyncPhase.signedOut => l10n.syncStatusSignedOut,
       SyncPhase.paused => l10n.syncStatusPaused,
+      SyncPhase.locked => l10n.syncStatusLocked,
+      SyncPhase.encryptionOff => l10n.syncStatusEncryptionOff,
       SyncPhase.error => switch (sync.message) {
         final message? when message.isNotEmpty => l10n.syncStatusError(message),
         _ => l10n.actionFailed,
@@ -208,6 +210,10 @@ class SyncStatusIcon extends ConsumerWidget {
           Icons.cloud_off_outlined,
           color: scheme.onSurfaceVariant,
         ),
+        SyncPhase.locked || SyncPhase.encryptionOff => Icon(
+          Icons.lock_outline,
+          color: scheme.error,
+        ),
         SyncPhase.signedOut || SyncPhase.paused || SyncPhase.error => Icon(
           Icons.sync_problem_outlined,
           color: scheme.error,
@@ -226,7 +232,9 @@ class SyncStatusIcon extends ConsumerWidget {
     VoidCallback? onOpenSettings,
   ) => switch (sync.phase) {
     SyncPhase.syncing => null,
-    SyncPhase.signedOut => onOpenSettings,
+    SyncPhase.signedOut ||
+    SyncPhase.locked ||
+    SyncPhase.encryptionOff => onOpenSettings,
     _ => ref.read(syncControllerProvider.notifier).syncNow,
   };
 

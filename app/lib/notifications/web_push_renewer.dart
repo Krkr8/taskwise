@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../logging/app_log.dart';
 import '../platform/app_target.dart';
@@ -147,9 +146,7 @@ class WebPushRenewer {
 
   /// Whether the server lists this device with a subscription; null when
   /// the list can't be had (offline).
-  Future<bool?> _serverHasSubscription(
-    ({SyncApi api, List<Device>? devices}) context,
-  ) async {
+  Future<bool?> _serverHasSubscription(PushContext context) async {
     var devices = context.devices;
     if (devices == null) {
       try {

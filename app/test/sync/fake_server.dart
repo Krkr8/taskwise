@@ -44,6 +44,16 @@ class FakeSyncServer {
   /// True: the owner paused this account.
   bool paused = false;
 
+  /// The account's encryption: the key id (null: off) and the wrapped key.
+  String? keyId;
+  Map<String, Object?>? wrapped;
+
+  /// Runs before `POST /encryption/records` answers (to cut it short).
+  void Function()? onSwap;
+
+  /// The next `POST /encryption` is done, but its answer gets lost.
+  bool loseTurnOnAnswer = false;
+
   /// The next login answers 500.
   bool failNextLogin = false;
 
@@ -151,11 +161,25 @@ class FakeSyncServer {
     }
     if (paused) return _error(403, 'account_paused');
 
+    final key = request.headers['taskwise-key'];
+    final gated =
+        path == '/sync' ||
+        path.startsWith('/push/plan/') ||
+        path.startsWith('/push/places/');
+    if (gated && key != keyId) return _error(409, 'encryption_key');
+    if (path.startsWith('/encryption')) {
+      return _encryption(request.method, path, body, key);
+    }
+
     if (path == '/sync' && request.method == 'POST') {
       await onPush?.call();
+      if (key != keyId) return _error(409, 'encryption_key');
+      for (final change in body!['changes']! as List) {
+        _checkForm((change as Map)['record'] as Map, sealed: keyId != null);
+      }
       final results = <Map<String, Object?>>[];
       for (final change
-          in (body!['changes']! as List).cast<Map<String, Object?>>()) {
+          in (body['changes']! as List).cast<Map<String, Object?>>()) {
         final type = change['type']! as String;
         final record = {
           ...(change['record']! as Map).cast<String, Object?>(),
@@ -423,7 +447,97 @@ class FakeSyncServer {
     return _json({});
   }
 
-  Map<String, Object?> get _account => {'username': username, 'owner': owner};
+  Map<String, Object?> get _account => {
+    'username': username,
+    'owner': owner,
+    'encryption': keyId,
+  };
+
+  static void _checkForm(Map<Object?, Object?> record, {required bool sealed}) {
+    const fields = [
+      'id',
+      'updatedAt',
+      'deleted',
+      'updatedByDevice',
+      'taskId',
+      'enc',
+    ];
+    if (sealed
+        ? !record.containsKey('enc') || !record.keys.every(fields.contains)
+        : record.containsKey('enc')) {
+      throw StateError('A record in the wrong form: $record');
+    }
+  }
+
+  int _remaining({required bool sealed}) => [
+    for (final (_, record) in records.values)
+      if (record.containsKey('enc') == sealed) record,
+  ].length;
+
+  http.Response _encryption(
+    String method,
+    String path,
+    Map<String, Object?>? body,
+    String? key,
+  ) {
+    http.Response info() => _json({
+      'keyId': keyId,
+      'wrapped': wrapped,
+      'remaining': keyId == null ? 0 : _remaining(sealed: false),
+    });
+    if (path == '/encryption' && method == 'GET') return info();
+    if (path == '/encryption/records') {
+      if (keyId == null || key != keyId) return _error(409, 'encryption_key');
+      onSwap?.call();
+      final plain = body!['plain']! as bool;
+      for (final change
+          in (body['changes']! as List).cast<Map<String, Object?>>()) {
+        final record = (change['record']! as Map).cast<String, Object?>();
+        _checkForm(record, sealed: !plain);
+        final at = (change['type']! as String, record['id']! as String);
+        final (seq, current) = records[at] ?? (0, const <String, Object?>{});
+        if ([
+          'updatedAt',
+          'deleted',
+          'updatedByDevice',
+        ].every((f) => current[f] == record[f])) {
+          records[at] = (seq, record);
+        }
+      }
+      return _json({'remaining': _remaining(sealed: plain)});
+    }
+    if (body!['password'] != password) return _error(403, 'wrong_password');
+    switch ((method, path)) {
+      case ('POST', '/encryption'):
+        if (keyId != null) return _error(409, 'conflict');
+        keyId = body['keyId']! as String;
+        wrapped = (body['wrapped']! as Map).cast();
+        pushPlans.clear();
+        placePlans.clear();
+        if (loseTurnOnAnswer) {
+          loseTurnOnAnswer = false;
+          throw http.ClientException('connection lost');
+        }
+        return info();
+      case ('PUT', '/encryption'):
+        if (keyId == null || key != keyId) return _error(409, 'encryption_key');
+        wrapped = (body['wrapped']! as Map).cast();
+        return _json({});
+      case ('POST', '/encryption/off'):
+        if (keyId == null || key != keyId) return _error(409, 'encryption_key');
+        if (_remaining(sealed: true) > 0) return _error(409, 'conflict');
+        keyId = null;
+        wrapped = null;
+        return _json({});
+      case ('POST', '/encryption/reset'):
+        if (keyId == null) return _error(409, 'conflict');
+        records.removeWhere((_, r) => r.$2.containsKey('enc'));
+        keyId = null;
+        wrapped = null;
+        return _json({});
+    }
+    return _error(404, 'not_found');
+  }
 
   static int _compare(Map<String, Object?> a, Map<String, Object?> b) {
     final byTime = DateTime.parse(a['updatedAt']! as String)

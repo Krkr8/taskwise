@@ -828,6 +828,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Signed out. Sign in again to keep syncing.';
 
   @override
+  String get syncStatusLocked =>
+      'Locked. Enter your encryption key to see your tasks here.';
+
+  @override
+  String get syncStatusEncryptionOff =>
+      'Encryption was turned off. Open Settings to continue.';
+
+  @override
   String get syncStatusPaused =>
       'Your account is paused. Ask the person who runs your server.';
 

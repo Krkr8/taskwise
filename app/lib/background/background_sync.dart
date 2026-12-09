@@ -94,13 +94,21 @@ Future<void> syncOnceInBackground(ProviderContainer container) async {
   if (url == null) return;
   final token = await container.read(tokenStoreProvider).read();
   if (token == null) return;
+  final encryption = await savedEncryption(
+    settings,
+    container.read(tokenStoreProvider),
+  );
+  // It needs the encryption key first; the app asks for it.
+  if (encryption.locked) return;
   final engine = SyncEngine(
     db: container.read(databaseProvider),
     api: SyncApi(
       baseUrl: url,
       token: token,
+      keyId: encryption.vault?.keyId,
       client: container.read(syncHttpClientProvider),
     ),
+    vault: encryption.vault,
     deviceId: container.read(deviceIdProvider),
   );
   try {

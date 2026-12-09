@@ -3,11 +3,18 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../platform/app_target.dart';
 
 /// Where the device token lives: the system keychain (Windows Credential
-/// Manager, the GNOME keyring through libsecret, the iOS Keychain).
+/// Manager, the GNOME keyring through libsecret, the iOS Keychain). With it
+/// the key of an encrypted account (`Vault.encode()`).
 abstract interface class TokenStore {
   Future<String?> read();
   Future<void> write(String token);
+
+  /// Deletes the token and the vault.
   Future<void> delete();
+
+  Future<String?> readVault();
+  Future<void> writeVault(String vault);
+  Future<void> deleteVault();
 }
 
 class SecureTokenStore implements TokenStore {
@@ -16,6 +23,7 @@ class SecureTokenStore implements TokenStore {
 
   final FlutterSecureStorage _storage;
   static const _key = 'taskwise_device_token';
+  static const _vaultKey = 'taskwise_vault';
 
   /// iOS: readable after the first unlock since the phone started, so
   /// background sync works while the phone is locked. The keychain matches
@@ -46,11 +54,22 @@ class SecureTokenStore implements TokenStore {
 
   @override
   Future<void> delete() async {
+    await deleteVault();
     await _storage.delete(key: _key, iOptions: _ios);
     if (appTarget == AppTarget.ios) {
       await _storage.delete(key: _key, iOptions: _iosBefore);
     }
   }
+
+  @override
+  Future<String?> readVault() => _storage.read(key: _vaultKey, iOptions: _ios);
+
+  @override
+  Future<void> writeVault(String vault) =>
+      _storage.write(key: _vaultKey, value: vault, iOptions: _ios);
+
+  @override
+  Future<void> deleteVault() => _storage.delete(key: _vaultKey, iOptions: _ios);
 }
 
 /// Keeps the token in memory (tests).
@@ -58,6 +77,7 @@ class MemoryTokenStore implements TokenStore {
   MemoryTokenStore([this.token]);
 
   String? token;
+  String? vault;
 
   @override
   Future<String?> read() async => token;
@@ -66,5 +86,14 @@ class MemoryTokenStore implements TokenStore {
   Future<void> write(String token) async => this.token = token;
 
   @override
-  Future<void> delete() async => token = null;
+  Future<void> delete() async => token = vault = null;
+
+  @override
+  Future<String?> readVault() async => vault;
+
+  @override
+  Future<void> writeVault(String vault) async => this.vault = vault;
+
+  @override
+  Future<void> deleteVault() async => vault = null;
 }

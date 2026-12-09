@@ -9,6 +9,7 @@ import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../data/db/app_database.dart';
 import '../data/repositories/settings_repository.dart';
+import '../encryption/vault.dart';
 import '../state/providers.dart';
 import 'sync_api.dart';
 import 'sync_engine.dart';
@@ -34,6 +35,9 @@ final syncHttpClientProvider = Provider<http.Client>((ref) {
 /// This device's type, sent when signing in. Overridden in `main()`.
 final deviceTypeProvider = Provider<DeviceType>((ref) => DeviceType.other);
 
+/// See [SyncController.pushContext].
+typedef PushContext = ({SyncApi api, List<Device>? devices, Vault? vault});
+
 enum SyncPhase {
   /// Connected and up to date (or about to sync).
   idle,
@@ -49,8 +53,47 @@ enum SyncPhase {
   /// The server's owner paused this account; tried again like [offline].
   paused,
 
+  /// The account is encrypted, and this device doesn't have the key yet
+  /// ([SyncController.unlock]). Nothing syncs; edits made here wait.
+  locked,
+
+  /// The server says the account isn't encrypted any more, but this device
+  /// knows it as encrypted. Nothing syncs until the person here agrees
+  /// ([SyncController.acceptEncryptionOff]): the server's word alone must
+  /// never make a device upload readable tasks.
+  encryptionOff,
+
   /// Something else went wrong; retried every minute.
   error,
+}
+
+/// What [SyncController.unlock] found.
+enum UnlockResult {
+  ok,
+
+  /// Neither the encryption key nor the recovery code.
+  wrong,
+
+  /// The account isn't encrypted any more.
+  off,
+}
+
+/// What this device knows about its account's encryption: the key's id (null:
+/// not encrypted), and the key if it was unlocked here.
+typedef SavedEncryption = ({String? keyId, Vault? vault});
+
+extension SavedEncryptionLocked on SavedEncryption {
+  bool get locked => keyId != null && vault == null;
+}
+
+Future<SavedEncryption> savedEncryption(
+  SettingsRepository settings,
+  TokenStore tokens,
+) async {
+  final keyId = await settings.getEncryptionKeyId();
+  if (keyId == null) return (keyId: null, vault: null);
+  final vault = Vault.decode(await tokens.readVault() ?? '');
+  return (keyId: keyId, vault: vault?.keyId == keyId ? vault : null);
 }
 
 /// What to do with the tasks of another account that are still on this
@@ -78,6 +121,7 @@ final class SyncState {
     this.bannerDismissed = false,
     this.serverDevices,
     this.account,
+    this.encrypted = false,
   });
 
   /// False until the saved account has been read at start-up.
@@ -104,6 +148,9 @@ final class SyncState {
   /// the app started, with a server older than 1.6.0, and when not signed in.
   final SyncAccount? account;
 
+  /// The account is encrypted (as far as this device knows).
+  final bool encrypted;
+
   bool get connected => serverUrl != null;
 
   SyncState copyWith({
@@ -116,6 +163,7 @@ final class SyncState {
     bool? bannerDismissed,
     List<Device>? Function()? serverDevices,
     SyncAccount? Function()? account,
+    bool? encrypted,
   }) => SyncState(
     loaded: loaded ?? this.loaded,
     serverUrl: serverUrl != null ? serverUrl() : this.serverUrl,
@@ -126,6 +174,7 @@ final class SyncState {
     bannerDismissed: bannerDismissed ?? this.bannerDismissed,
     serverDevices: serverDevices != null ? serverDevices() : this.serverDevices,
     account: account != null ? account() : this.account,
+    encrypted: encrypted ?? this.encrypted,
   );
 }
 
@@ -156,6 +205,15 @@ class SyncController extends Notifier<SyncState> {
   static const _debounce = Duration(seconds: 2);
 
   SyncEngine? _engine;
+
+  /// The key [_engine]'s account is encrypted with ([SavedEncryption.keyId]).
+  String? _keyId;
+
+  /// Counts [_stop]s, so a [_start] that was waiting doesn't go on after one.
+  int _stops = 0;
+
+  /// The engine that has made sure every record on the server is sealed.
+  SyncEngine? _sealed;
   Timer? _periodic;
   Duration? _interval;
   Timer? _pending;
@@ -205,7 +263,9 @@ class SyncController extends Notifier<SyncState> {
           ? SyncPhase.signedOut
           : SyncPhase.idle,
     );
-    if (saved.serverUrl case final url? when token != null) _start(url, token);
+    if (saved.serverUrl case final url? when token != null) {
+      await _start(url, token);
+    }
   }
 
   // ------------------------------------------------------------- account
@@ -287,6 +347,8 @@ class SyncController extends Notifier<SyncState> {
       if (remove) await db.deleteSyncedData(deviceId: deviceId);
       await settings.setSyncAccount(serverUrl: url, username: name);
       await settings.setSyncDataOwner(owner);
+      // The other account's encryption says nothing about this one's.
+      if (before != owner) await settings.setEncryptionKeyId(null);
       // Plans uploaded to another account or server don't count here.
       await settings.setPushPlanHashes(const {});
       await (db.update(db.devices)..where((d) => d.id.equals(deviceId))).write(
@@ -306,7 +368,7 @@ class SyncController extends Notifier<SyncState> {
       serverDevices: () => null,
       account: () => login.account,
     );
-    _start(url, login.token);
+    await _start(url, login.token);
     return true;
   }
 
@@ -351,6 +413,7 @@ class SyncController extends Notifier<SyncState> {
       lastSyncedAt: () => null,
       serverDevices: () => null,
       account: () => null,
+      encrypted: false,
     );
     if (removeLocalData && appTarget.isWeb) {
       await ref.read(databaseProvider).deleteAllLocalData();
@@ -397,11 +460,14 @@ class SyncController extends Notifier<SyncState> {
   /// What the push plan uploader needs: the signed-in API and the devices
   /// as the server last listed them (null until the first listing). Null
   /// when not signed in.
-  ({SyncApi api, List<Device>? devices})? get pushContext {
+  ///
+  /// Null too while the account is locked: without the key this device can't
+  /// seal the reminders' texts.
+  PushContext? get pushContext {
     final engine = _engine;
-    return engine == null
+    return engine == null || _locked
         ? null
-        : (api: engine.api, devices: engine.serverDevices);
+        : (api: engine.api, devices: engine.serverDevices, vault: engine.vault);
   }
 
   /// Tells the server this device's time zone when it differs from what the
@@ -464,6 +530,205 @@ class SyncController extends Notifier<SyncState> {
       _engine ??
       (throw const SyncHttpException(401, 'unauthorized', 'Not signed in'));
 
+  // ---------------------------------------------------------- encryption
+
+  bool get _locked => _keyId != null && _engine?.vault == null;
+
+  /// Encrypts this account with [vault] (from `createVault`). Throws
+  /// [SyncHttpException] `wrong_password` if [password] isn't the account's,
+  /// `conflict` or `encryption_key` if another device turned it on.
+  Future<void> turnOnEncryption({
+    required Vault vault,
+    required WrappedKeys wrapped,
+    required String password,
+  }) async {
+    await _alone((engine) async {
+      await engine.sync();
+      // Before the server is told: if its answer gets lost, this device must
+      // still have the key.
+      final tokens = ref.read(tokenStoreProvider);
+      await tokens.writeVault(vault.encode());
+      try {
+        await engine.api.turnOnEncryption(
+          keyId: vault.keyId,
+          wrapped: wrapped.toJson(),
+          password: password,
+        );
+      } on SyncApiException catch (e) {
+        final refused = e is SyncHttpException && e.status < 500;
+        // Offline here too: the next sync finds out (see [_resolveKey]).
+        if (refused || (await engine.api.encryption()).keyId != vault.keyId) {
+          await tokens.deleteVault();
+          rethrow;
+        }
+      }
+      await _rememberKey(vault.keyId);
+    });
+    await syncNow(); // Seals what's on the server.
+  }
+
+  /// Enters the encryption key or the recovery code on this device.
+  Future<UnlockResult> unlock(String keyOrCode) async {
+    final info = await _requireEngine().api.encryption();
+    final keyId = info.keyId;
+    if (keyId == null) {
+      await syncNow();
+      return UnlockResult.off;
+    }
+    final vault = await unlockVault(
+      WrappedKeys.fromJson(keyId, info.wrapped!),
+      keyOrCode,
+    );
+    if (vault == null) return UnlockResult.wrong;
+    await _alone((_) async {
+      await ref.read(tokenStoreProvider).writeVault(vault.encode());
+      await _rememberKey(keyId);
+    });
+    return UnlockResult.ok;
+  }
+
+  /// A new encryption key and recovery code, to be saved with
+  /// [changeEncryptionKey].
+  Future<({WrappedKeys wrapped, String recoveryCode})> newEncryptionKey(
+    String key,
+  ) => rewrapVault(_requireEngine().vault!, key);
+
+  Future<void> changeEncryptionKey({
+    required WrappedKeys wrapped,
+    required String password,
+  }) => _requireEngine().api.rewrapEncryption(
+    wrapped: wrapped.toJson(),
+    password: password,
+  );
+
+  /// Makes everything on the server readable again. If it's cut short, the
+  /// next sync seals it all again.
+  Future<void> turnOffEncryption(String password) => _alone((engine) async {
+    await engine.sync();
+    try {
+      // First, to find out whether the password is right.
+      await engine.api.turnOffEncryption(password);
+    } on SyncHttpException catch (e) {
+      if (e.code != 'conflict') rethrow;
+      await engine.convert(plain: true);
+      await engine.api.turnOffEncryption(password);
+    }
+    await _forgetKey(upload: false);
+  });
+
+  /// Gives up on what's sealed on the server: it's deleted, encryption is
+  /// off, and the tasks on this device are uploaded.
+  Future<void> startOver(String password) => _alone((engine) async {
+    try {
+      await engine.api.resetEncryption(password);
+    } on SyncHttpException catch (e) {
+      if (e.code != 'conflict') rethrow; // It is off already.
+    }
+    await _forgetKey(upload: true);
+  });
+
+  /// In [SyncPhase.encryptionOff]: sync without encryption from now on.
+  Future<void> acceptEncryptionOff() => _alone((_) => _forgetKey(upload: true));
+
+  /// Runs [work] while nothing syncs, then starts syncing again with what
+  /// this device knows by then.
+  Future<T> _alone<T>(Future<T> Function(SyncEngine engine) work) async {
+    final engine = _requireEngine();
+    _stop();
+    await _running;
+    try {
+      return await work(engine);
+    } finally {
+      if (!_disposed && _engine == null && state.connected) {
+        await _start(state.serverUrl!, engine.api.token!);
+      }
+    }
+  }
+
+  /// The account is encrypted with [keyId].
+  Future<void> _rememberKey(String keyId) async {
+    final db = ref.read(databaseProvider);
+    final settings = ref.read(settingsRepositoryProvider);
+    await db.transaction(() async {
+      final before = await settings.getEncryptionKeyId();
+      if (before == keyId) return;
+      await settings.setEncryptionKeyId(keyId);
+      // Plans uploaded before don't count: their texts weren't sealed.
+      await settings.setPushPlanHashes(const {});
+      // Someone started over on another device and turned it on again.
+      if (before != null) await _uploadEverything();
+    });
+  }
+
+  Future<void> _forgetKey({required bool upload}) async {
+    final settings = ref.read(settingsRepositoryProvider);
+    await ref.read(tokenStoreProvider).deleteVault();
+    await ref.read(databaseProvider).transaction(() async {
+      await settings.setEncryptionKeyId(null);
+      await settings.setPushPlanHashes(const {});
+      if (upload) await _uploadEverything();
+    });
+  }
+
+  /// The server may have lost what this device has (someone started over).
+  Future<void> _uploadEverything() async {
+    await ref.read(settingsRepositoryProvider).setSyncSeq(0);
+    await ref.read(databaseProvider).queueAllForSync();
+  }
+
+  /// The account isn't encrypted the way this device thinks: finds out why.
+  Future<void> _resolveKey(SyncEngine engine) async {
+    final saved = await _savedEncryption();
+    if (_disposed || _engine != engine) return;
+    if (saved.keyId != _keyId || saved.vault?.keyId != engine.vault?.keyId) {
+      // Another tab of this browser has been told.
+      return _restart(engine);
+    }
+    final keyId = (await engine.api.encryption()).keyId;
+    if (_disposed || _engine != engine) return;
+    if (keyId == null) {
+      state = state.copyWith(
+        phase: _keyId == null ? SyncPhase.idle : SyncPhase.encryptionOff,
+        message: () => null,
+      );
+    } else if (keyId != _keyId) {
+      // Turned on elsewhere, or here without hearing back from the server:
+      // then the vault is here already.
+      await _rememberKey(keyId);
+      if (_disposed || _engine != engine) return;
+      await _restart(engine);
+    } else {
+      state = state.copyWith(
+        phase: _locked ? SyncPhase.locked : SyncPhase.idle,
+        message: () => null,
+      );
+    }
+  }
+
+  Future<void> _restart(SyncEngine engine) async {
+    _stop();
+    await _start(state.serverUrl!, engine.api.token!);
+  }
+
+  Future<SavedEncryption> _savedEncryption() => savedEncryption(
+    ref.read(settingsRepositoryProvider),
+    ref.read(tokenStoreProvider),
+  );
+
+  /// Seals what turning encryption on left readable on the server (the app
+  /// was closed half-way, say). Looks once per start.
+  Future<void> _sealRest(SyncEngine engine) async {
+    if (engine.vault == null || identical(_sealed, engine)) return;
+    try {
+      if ((await engine.api.encryption()).remaining > 0) {
+        await engine.convert(plain: false);
+      }
+    } on SyncHttpException catch (e) {
+      if (e.status != 404) rethrow; // A server from before 1.8.0.
+    }
+    _sealed = engine;
+  }
+
   // ---------------------------------------------------------------- sync
 
   /// Syncs now (or right after the sync already running).
@@ -497,10 +762,22 @@ class SyncController extends Notifier<SyncState> {
       return;
     }
     if (_disposed || _engine != engine) return;
-    state = state.copyWith(phase: SyncPhase.syncing);
+    // While it waits for the person, a look at the server isn't "syncing".
+    if (state.phase != SyncPhase.locked &&
+        state.phase != SyncPhase.encryptionOff) {
+      state = state.copyWith(phase: SyncPhase.syncing);
+    }
     try {
-      final report = await engine.sync();
+      if (_locked) return await _resolveKey(engine);
+      final SyncReport report;
+      try {
+        report = await engine.sync();
+      } on SyncHttpException catch (e) {
+        if (e.code != 'encryption_key') rethrow;
+        return await _resolveKey(engine);
+      }
       appLog.info('sync', 'Synced: $report');
+      await _sealRest(engine);
       if (_disposed || _engine != engine) return;
       await _syncTimeZone(engine);
       await _syncAllDayMinutes(engine);
@@ -547,18 +824,32 @@ class SyncController extends Notifier<SyncState> {
     state = state.copyWith(phase: phase, message: () => message);
   }
 
-  void _start(String serverUrl, String token) {
+  Future<void> _start(String serverUrl, String token) async {
+    final stops = _stops;
+    final encryption = await _savedEncryption();
+    if (_disposed || _engine != null || _stops != stops) return;
     final db = ref.read(databaseProvider);
     _engine = SyncEngine(
       db: db,
       api: SyncApi(
         baseUrl: serverUrl,
         token: token,
+        keyId: encryption.vault?.keyId,
         client: ref.read(syncHttpClientProvider),
       ),
+      vault: encryption.vault,
       deviceId: ref.read(deviceIdProvider),
     );
     final engine = _engine!;
+    _keyId = encryption.keyId;
+    state = state.copyWith(
+      encrypted: _keyId != null,
+      phase:
+          state.phase == SyncPhase.locked && !_locked ||
+              state.phase == SyncPhase.encryptionOff && _keyId == null
+          ? SyncPhase.idle
+          : null,
+    );
     if (_reportsAllDay) {
       _allDayChanges = ref.listen(
         appSettingsProvider.select((s) => s.allDayReminderMinutes),
@@ -613,7 +904,9 @@ class SyncController extends Notifier<SyncState> {
   }
 
   void _stop() {
+    _stops++;
     _engine = null;
+    _keyId = null;
     _periodic?.cancel();
     _interval = null;
     _pending?.cancel();

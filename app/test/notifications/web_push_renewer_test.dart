@@ -89,8 +89,8 @@ class _FakeSync extends SyncController {
       state = state.copyWith(serverDevices: () => devices);
 
   @override
-  ({SyncApi api, List<Device>? devices})? get pushContext =>
-      (api: api, devices: state.serverDevices);
+  PushContext? get pushContext =>
+      (api: api, devices: state.serverDevices, vault: null);
 
   @override
   Future<void> syncNow() async => _calls.add('syncNow');
