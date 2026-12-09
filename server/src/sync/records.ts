@@ -48,8 +48,40 @@ const isoUtc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Validates a push body. Throws a 400 [ApiError] naming the bad change. */
-export function parsePush(body: unknown): Change[] {
+/** All a sealed record may have: the rest of it is inside `enc`. */
+const sealedFields = ['id', 'updatedAt', 'deleted', 'updatedByDevice', 'taskId', 'enc'];
+
+/** What is wrong with [record]'s form, for an account sealing with [keyId] (null: not encrypted). */
+function wrongForm(
+  record: Record<string, unknown>,
+  keyId: string | null,
+): string | undefined {
+  if (keyId === null) {
+    return 'enc' in record ? 'record.enc: this account is not encrypted.' : undefined;
+  }
+  const { enc, taskId, updatedByDevice } = record;
+  const extra = Object.keys(record).find((name) => !sealedFields.includes(name));
+  if (extra !== undefined) return 'this account is encrypted: the record must be sealed.';
+  if (typeof enc !== 'string' || !sealedPattern(keyId).test(enc)) {
+    return "record.enc must be sealed with this account's key.";
+  }
+  const isId = (value: unknown) =>
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.length <= maxIdLength);
+  return isId(taskId) && isId(updatedByDevice)
+    ? undefined
+    : 'record.taskId and record.updatedByDevice must be ids.';
+}
+
+const sealedPattern = (keyId: string) => new RegExp(`^1\\.${keyId}\\.[A-Za-z0-9+/]+={0,2}$`);
+
+/**
+ * Validates a push body: sealed records if the account is encrypted (with
+ * [keyId]), plain ones if not (null). Throws a 400 [ApiError] naming the bad
+ * change.
+ */
+export function parsePush(body: unknown, keyId: string | null): Change[] {
   if (!isObject(body) || !Array.isArray(body['changes'])) {
     throw badRequest('Body must be {"changes": [...]}.');
   }
@@ -82,6 +114,8 @@ export function parsePush(body: unknown): Change[] {
     if (typeof deleted !== 'boolean') {
       throw fail('record.deleted must be true or false.');
     }
+    const form = wrongForm(record, keyId);
+    if (form !== undefined) throw fail(form);
     return {
       type: type as RecordType,
       record: record as SyncRecord,

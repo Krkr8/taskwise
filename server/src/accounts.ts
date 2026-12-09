@@ -21,6 +21,8 @@ export interface AccountRow {
   readonly pausedAt: number | null;
   /** Set once the owner has removed the account (see [removedKeptMs]). */
   readonly removedAt: number | null;
+  /** Names the key this account's records are sealed with; null: not encrypted. */
+  readonly encKeyId: string | null;
 }
 
 /** Usernames are compared like this: "Sam", "sam" and " SAM " are one name. */
@@ -30,7 +32,11 @@ export function usernameKey(username: string): string {
 
 /** What a signed-in device learns about its account. */
 export function accountToJson(account: AccountRow) {
-  return { username: account.username, owner: account.id === ownerId };
+  return {
+    username: account.username,
+    owner: account.id === ownerId,
+    encryption: account.encKeyId,
+  };
 }
 
 /** Every table whose rows belong to an account. */
@@ -55,10 +61,12 @@ function fromRow(row: Row): AccountRow {
     createdAt: Number(row['created_at']),
     pausedAt: nullable(row['paused_at']),
     removedAt: nullable(row['removed_at']),
+    encKeyId: row['enc_key_id'] === null ? null : String(row['enc_key_id']),
   };
 }
 
-const columns = 'id, username, password_hash, created_at, paused_at, removed_at';
+const columns =
+  'id, username, password_hash, created_at, paused_at, removed_at, enc_key_id';
 
 export class AccountStore {
   constructor(

@@ -132,6 +132,30 @@ describe('accounts are separate', () => {
     expect((await request('GET', '/devices', { token: phone })).status).toBe(200);
   });
 
+  it('encryption stays in the account', async () => {
+    const t = await twoPeople();
+    const before = await t.rowsOf(1);
+    const keyId = 'a'.repeat(32);
+    const headers = { 'taskwise-key': keyId };
+    const body = { keyId, wrapped: { v: 1 }, password };
+    const at = new Date(t.clock.now).toISOString();
+    await t.push(t.friend, [{ type: 'task', record: record('t1', at, { title: 'mine' }) }]);
+    const call = (method: string, path: string, data: unknown) =>
+      t.request(method, path, { token: t.friend, headers, body: data });
+    expect((await call('POST', '/encryption', body)).body.remaining).toBe(1);
+    const enc = record('t1', at, { enc: `1.${keyId}.AAAA`, updatedByDevice: 'web' });
+    const changes = [{ type: 'task', record: enc }];
+    expect((await call('POST', '/encryption/records', { changes, plain: false })).body.remaining).toBe(0);
+    expect((await call('PUT', '/encryption', body)).status).toBe(200);
+    // The owner's account doesn't notice, and the friend's key means nothing there.
+    expect((await t.request('GET', '/encryption', { token: t.owner })).body.keyId).toBeNull();
+    expect((await t.pull(t.owner)).length).toBe(3);
+    expect((await t.request('GET', '/sync', { token: t.owner, headers })).status).toBe(409);
+    expect(await t.rowsOf(1)).toEqual(before);
+    expect((await call('POST', '/encryption/reset', { password })).status).toBe(200);
+    expect(await t.rowsOf(1)).toEqual(before);
+  });
+
   it('push plans and subscriptions stay in the account', async () => {
     const t = await twoPeople();
     const before = await t.rowsOf(1);

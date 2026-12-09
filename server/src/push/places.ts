@@ -41,10 +41,14 @@ export const maxPlaceNotifications = 10;
 /** Links per device. */
 export const maxPlaceLinks = 100;
 
-/** Replaces the reminders at places of [device]. */
+/**
+ * Replaces the reminders at places of [device]. Adds nothing if its account
+ * no longer seals with [keyId] (null: not encrypted).
+ */
 export async function replacePlaceItems(
   db: Client,
   device: DeviceRef,
+  keyId: string | null,
   items: readonly PlaceItem[],
 ): Promise<void> {
   await db.batch(
@@ -61,13 +65,16 @@ export async function replacePlaceItems(
                      json_extract(value, '$.body')
               FROM json_each(?)
               WHERE EXISTS (SELECT 1 FROM devices
-                            WHERE account_id = ? AND id = ? AND revoked_at IS NULL)`,
+                            WHERE account_id = ? AND id = ? AND revoked_at IS NULL)
+                AND (SELECT enc_key_id FROM accounts WHERE id = ?) IS ?`,
         args: [
           device.accountId,
           device.id,
           JSON.stringify(items),
           device.accountId,
           device.id,
+          device.accountId,
+          keyId,
         ],
       },
     ],

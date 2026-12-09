@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import { readJson, stringField, type AppDeps, type AppEnv } from '../context.js';
+import { readJson, requireKey, stringField, type AppDeps, type AppEnv } from '../context.js';
 import { ApiError, badRequest } from '../errors.js';
 import { log } from '../log.js';
 import {
@@ -15,7 +15,7 @@ import {
   type PlaceTrigger,
 } from '../push/places.js';
 import { maxIdLength } from '../sync/records.js';
-import { findWebDevice, itemField, maxTextLength, requirePush } from './push.js';
+import { findWebDevice, itemField, requirePush, textFields } from './push.js';
 
 /** Reminders at places per web device. */
 export const maxPlaceItems = 200;
@@ -48,9 +48,10 @@ export function placeRoutes(deps: AppDeps) {
   return new Hono<AppEnv>()
     .put('/push/places/:deviceId', async (c) => {
       requirePush(deps);
-      const items = parseItems(await readJson(c));
+      const keyId = requireKey(c);
+      const items = parseItems(await readJson(c), keyId);
       const target = await findWebDevice(c, deps, c.req.param('deviceId'));
-      await replacePlaceItems(c.get('db'), target, items);
+      await replacePlaceItems(c.get('db'), target, keyId, items);
       log('info', 'place_plan', {
         device: target.id,
         by: c.get('device').id,
@@ -108,7 +109,7 @@ function parseLink(body: unknown): { placeId: string; trigger: PlaceTrigger } {
   };
 }
 
-function parseItems(body: unknown): PlaceItem[] {
+function parseItems(body: unknown, keyId: string | null): PlaceItem[] {
   const items =
     typeof body === 'object' && body !== null
       ? (body as Record<string, unknown>)['items']
@@ -126,8 +127,7 @@ function parseItems(body: unknown): PlaceItem[] {
         `items[${i}]: "trigger" must be "arrive" or "leave".`,
       ),
       taskId: field('taskId', maxIdLength),
-      title: field('title', maxTextLength, 0),
-      body: field('body', maxTextLength, 0),
+      ...textFields(value, i, keyId),
     };
   });
 }

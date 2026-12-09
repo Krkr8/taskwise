@@ -25,14 +25,15 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 400 | `bad_request` | Invalid JSON, a missing or invalid field, a bad query parameter, more than 500 changes in a push |
 | 401 | `unauthorized` | Missing, wrong or revoked device token; wrong password; wrong cron secret |
 | 403 | `forbidden` | Wrong setup secret; a device that isn't the main one tries to manage other devices |
-| 403 | `wrong_password` | A signed-in person typed their password wrong again: `/devices/claim-main`, `/auth/password`, `/people/…` (not 401, so the app doesn't take it as "signed out") |
+| 403 | `wrong_password` | A signed-in person typed their password wrong again: `/devices/claim-main`, `/auth/password`, `/people/…`, `/encryption…` (not 401, so the app doesn't take it as "signed out") |
 | 403 | `account_paused` | The owner paused this account. The app keeps its token: syncing works again once resumed |
 | 403 | `account_limit` | The server has as many accounts as it allows |
 | 403 | `owner_only` | `/people/…` by someone who isn't the server's owner |
 | 404 | `link_invalid` | An invite or reset link that was used, cancelled, is too old or never existed |
 | 404 | `not_found` | Unknown endpoint or device; a push plan for a device that isn't an active web device |
 | 404 | `push_not_configured` | Any `/push/…` endpoint when the server has no VAPID keys (see [Web reminders](#web-reminders-push)) |
-| 409 | `conflict` | `/auth/setup` when the account already exists; a reset link for a removed account |
+| 409 | `conflict` | `/auth/setup` when the account already exists; a reset link for a removed account; `/encryption…` when encryption is on, off or not finished already |
+| 409 | `encryption_key` | The `Taskwise-Key` header isn't the key the account is encrypted with (see [Encryption](#encryption)) |
 | 409 | `username_taken` | `/auth/invite` with a name someone has |
 | 410 | `resync_required` | `GET /sync` with a `since` older than purged deletions (see [Tombstones](#tombstones-and-purging)) |
 | 413 | `payload_too_large` | Body over 1 MiB |
@@ -53,7 +54,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 
 ## Browsers
 
-The server answers cross-origin requests from any origin (`Access-Control-Allow-Origin: *`), including errors such as `401` and `404`, so the web app can talk to it. There are no cookies: a browser sends the token in the `Authorization` header, and `Content-Type` is allowed too. Preflight (`OPTIONS`) answers are cached for one day.
+The server answers cross-origin requests from any origin (`Access-Control-Allow-Origin: *`), including errors such as `401` and `404`, so the web app can talk to it. There are no cookies: a browser sends the token in the `Authorization` header, and `Content-Type` and `Taskwise-Key` are allowed too. Preflight (`OPTIONS`) answers are cached for one day.
 
 ## Accounts
 
@@ -234,6 +235,34 @@ Deleting a record means pushing it with `"deleted": true`. A daily job (`GET /cr
 - expired login counters.
 
 A device whose `since` is older than the purged tombstones would never learn about those deletions. It gets `410 resync_required` and should pull again from `since=0` and drop local synced records the server no longer has.
+
+## Encryption
+
+Since v1.8.0 each person can turn on end-to-end encryption for their account (what it protects and how it works: [`encryption.md`](encryption.md)). It's off unless they do, and then nothing below applies. `account.encryption` in the answers of `/auth/login` and `GET /sync?include=account` is the **key id**, or `null` while it's off.
+
+**The gate.** `GET` and `POST /sync`, `PUT /push/plan/…` and `PUT /push/places/…` compare the `Taskwise-Key: <key id>` header with the account's key id. Without encryption the header must be absent. If they differ the answer is `409 encryption_key` and nothing is stored. So an app from before 1.8.0, a device that hasn't been unlocked and a device that missed the switch are all stopped in the same way, and keep their unsent changes.
+
+**Sealed records.** On an encrypted account a record has only these fields:
+
+```json
+{ "id": "…", "updatedAt": "…", "deleted": false, "updatedByDevice": "…", "taskId": "…",
+  "enc": "1.<key id>.<base64 of nonce, ciphertext and tag>" }
+```
+
+Anything else in it is a `400`. (`taskId` stays readable because purging a deleted task needs it.) Sealed reminder texts are `enc1:<base64>` in `title`, at most 2,000 characters, with an empty `body`. `shared/test/fixtures/sync/encrypted.json` has an example of each; `server/test/encryption_format.test.ts` opens them without the app's code.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /encryption` | `{"keyId", "wrapped", "remaining"}`. `remaining` counts the records that aren't sealed yet. Off: `{"keyId": null, "wrapped": null, "remaining": 0}` |
+| `POST /encryption` `{"keyId", "wrapped", "password"}` | Turns it on, and deletes the account's server backups and planned reminders. `409 conflict` if it's on |
+| `PUT /encryption` `{"wrapped", "password"}` | A new encryption key or recovery code; the key id stays |
+| `POST /encryption/records` `{"changes": […], "plain": false}` | At most 500 changes, as in a push. Stores records in sealed form (`plain: true`: readable again), each only if nobody changed it since (`updatedAt`, `deleted` and `updatedByDevice` match). No new sequence number. Answers `{"remaining"}` |
+| `POST /encryption/off` `{"password"}` | Turns it off. `409 conflict` while any record is sealed |
+| `POST /encryption/reset` `{"password"}` | Starts over: deletes the sealed records and turns it off |
+
+`PUT`, `/records` and `/off` need the `Taskwise-Key` header. `password` is the account's password. `wrapped` is JSON of at most 4,000 characters that the server can't open.
+
+Turning it on: `POST /encryption`, then pull from 0, seal, `POST /encryption/records`, until `remaining` is 0. Any device with the key may finish that. Turning it off: the same with `plain: true`, then `/encryption/off`.
 
 ## Web reminders (push)
 

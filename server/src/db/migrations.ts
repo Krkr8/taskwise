@@ -246,6 +246,12 @@ export const migrations: readonly (readonly string[])[] = [
        PRIMARY KEY (account_id, device_id, place_id, "trigger", task_id)
      )`,
   ],
+  // 8: optional end-to-end encryption (docs/encryption.md). Both NULL while an
+  // account doesn't use it. `enc_wrapped` is JSON the server can't open.
+  [
+    'ALTER TABLE accounts ADD COLUMN enc_key_id TEXT',
+    'ALTER TABLE accounts ADD COLUMN enc_wrapped TEXT',
+  ],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */

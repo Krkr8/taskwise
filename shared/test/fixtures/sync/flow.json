@@ -133,7 +133,8 @@
           },
           "account": {
             "username": "owner",
-            "owner": true
+            "owner": true,
+            "encryption": null
           }
         }
       },
@@ -170,7 +171,8 @@
           },
           "account": {
             "username": "owner",
-            "owner": true
+            "owner": true,
+            "encryption": null
           }
         }
       },
@@ -761,7 +763,8 @@
           ],
           "account": {
             "username": "owner",
-            "owner": true
+            "owner": true,
+            "encryption": null
           }
         }
       }

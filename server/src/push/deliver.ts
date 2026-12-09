@@ -25,6 +25,8 @@ const maxPayloadTitle = 200;
 const maxPayloadBody = 400;
 
 function shorten(text: string, max: number): string {
+  // Sealed on an encrypted account: half of it couldn't be opened.
+  if (text.startsWith('enc1:')) return text;
   const chars = Array.from(text);
   return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}…`;
 }

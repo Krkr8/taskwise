@@ -23,9 +23,10 @@ export function requireDevice(deps: AppDeps) {
       );
     }
     if (found.paused) throw accountPaused();
-    const { device } = found;
+    const { device, encKeyId } = found;
     await new DeviceStore(db, deps.now, device.accountId).touch(device);
     c.set('device', device);
+    c.set('encKeyId', encKeyId);
     await next();
   });
 }

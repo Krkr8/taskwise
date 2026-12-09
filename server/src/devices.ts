@@ -155,10 +155,14 @@ const lastSeenResolutionMs = 60 * 1000;
 export async function findDeviceByToken(
   db: Client,
   tokenHash: string,
-): Promise<{ device: DeviceRow; paused: boolean } | undefined> {
+): Promise<
+  { device: DeviceRow; paused: boolean; encKeyId: string | null } | undefined
+> {
   const result = await db.execute({
     sql: `SELECT ${columns}, (SELECT a.paused_at FROM accounts a
-                              WHERE a.id = devices.account_id) AS paused_at
+                              WHERE a.id = devices.account_id) AS paused_at,
+                 (SELECT a.enc_key_id FROM accounts a
+                  WHERE a.id = devices.account_id) AS enc_key_id
           FROM devices
           WHERE token_hash = ? AND revoked_at IS NULL
             AND EXISTS (SELECT 1 FROM accounts a
@@ -166,7 +170,12 @@ export async function findDeviceByToken(
     args: [tokenHash],
   });
   const row = result.rows[0];
-  return row ? { device: fromRow(row), paused: row['paused_at'] !== null } : undefined;
+  if (!row) return undefined;
+  return {
+    device: fromRow(row),
+    paused: row['paused_at'] !== null,
+    encKeyId: row['enc_key_id'] === null ? null : String(row['enc_key_id']),
+  };
 }
 
 /** The devices of one account. */

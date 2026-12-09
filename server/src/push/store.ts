@@ -133,16 +133,19 @@ export async function subscriptionsOf(
  * - Sent items stay until the cron removes them, so uploading them again
  *   doesn't send them twice.
  *
- * Does nothing unless [device] is an active web device.
+ * Adds nothing unless [device] is an active web device and its account still
+ * seals with [keyId] (null: not encrypted).
  */
 export async function replacePlan(
   db: Client,
   device: DeviceRef,
+  keyId: string | null,
   items: readonly PushPlanItem[],
 ): Promise<void> {
   const json = JSON.stringify(items);
   const isActiveWeb = `EXISTS (SELECT 1 FROM devices
-      WHERE account_id = ? AND id = ? AND type = 'web' AND revoked_at IS NULL)`;
+      WHERE account_id = ? AND id = ? AND type = 'web' AND revoked_at IS NULL)
+      AND (SELECT enc_key_id FROM accounts WHERE id = ?) IS ?`;
   await db.batch(
     [
       {
@@ -166,7 +169,15 @@ export async function replacePlan(
                                THEN push_items.sent_at END,
                 fire_at = excluded.fire_at, task_id = excluded.task_id,
                 title = excluded.title, body = excluded.body`,
-        args: [device.accountId, device.id, json, device.accountId, device.id],
+        args: [
+          device.accountId,
+          device.id,
+          json,
+          device.accountId,
+          device.id,
+          device.accountId,
+          keyId,
+        ],
       },
     ],
     'write',

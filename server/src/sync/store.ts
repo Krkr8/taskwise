@@ -1,5 +1,6 @@
 import type { Client } from '@libsql/client';
 
+import { encryptionKey } from '../errors.js';
 import type { Change, RecordType, SyncRecord } from './records.js';
 
 export type PushStatus = 'applied' | 'stale';
@@ -29,11 +30,16 @@ export const maxPullLimit = 1000;
  * updates. All accounts share one sequence. Since writes are serialized, sequence numbers commit in order and
  * a pull never skips a change. Stale changes still use up a number; gaps are
  * harmless.
+ *
+ * [keyId] is the key the records are sealed with (null: none). If the account
+ * turned encryption on or off since the request came in, nothing is stored
+ * and this throws 409 `encryption_key`.
  */
 export async function push(
   db: Client,
   accountId: number,
   deviceId: string,
+  keyId: string | null,
   changes: readonly Change[],
 ): Promise<PushResult> {
   const statements = changes.flatMap((change) => {
@@ -43,7 +49,8 @@ export async function push(
       {
         sql: `INSERT INTO records
                 (account_id, type, id, seq, updated_at, deleted, updated_by_device, data)
-              VALUES (?, ?, ?, (SELECT value FROM meta WHERE key = 'seq'), ?, ?, ?, ?)
+              SELECT ?, ?, ?, (SELECT value FROM meta WHERE key = 'seq'), ?, ?, ?, ?
+              WHERE (SELECT enc_key_id FROM accounts WHERE id = ?) IS ?
               ON CONFLICT (account_id, type, id) DO UPDATE SET
                 seq = excluded.seq,
                 updated_at = excluded.updated_at,
@@ -61,14 +68,24 @@ export async function push(
           record.deleted ? 1 : 0,
           deviceId,
           JSON.stringify(record),
+          accountId,
+          keyId,
         ],
       },
     ];
   });
   const results = await db.batch(
-    [...statements, "SELECT value FROM meta WHERE key = 'seq'"],
+    [
+      ...statements,
+      {
+        sql: `SELECT value, (SELECT enc_key_id FROM accounts WHERE id = ?) AS key_id
+              FROM meta WHERE key = 'seq'`,
+        args: [accountId],
+      },
+    ],
     'write',
   );
+  if (results.at(-1)!.rows[0]!['key_id'] !== keyId) throw encryptionKey();
   return {
     results: changes.map((change, index) => ({
       type: change.type,

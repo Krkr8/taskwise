@@ -10,6 +10,7 @@ import { log } from './log.js';
 import { authRoutes } from './routes/auth.js';
 import { cronRoutes } from './routes/cron.js';
 import { deviceRoutes } from './routes/devices.js';
+import { encryptionRoutes } from './routes/encryption.js';
 import { healthRoutes } from './routes/health.js';
 import { linkRoutes } from './routes/links.js';
 import { passwordRoutes, peopleRoutes } from './routes/people.js';
@@ -59,6 +60,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     .route('/', peopleRoutes(deps))
     .route('/', pushRoutes(deps))
     .route('/', placeRoutes(deps))
+    .route('/', encryptionRoutes(deps))
     .route('/', syncRoutes(deps));
 
   // The web app runs on another origin. Auth is a bearer token in the
@@ -68,7 +70,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
       cors({
         origin: '*',
         allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-        allowHeaders: ['Authorization', 'Content-Type'],
+        allowHeaders: ['Authorization', 'Content-Type', 'Taskwise-Key'],
         // The app reads it on a 429 to say when to try again.
         exposeHeaders: ['Retry-After'],
         maxAge: 86400,

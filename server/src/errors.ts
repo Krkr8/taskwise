@@ -13,6 +13,7 @@ export type ErrorCode =
   | 'owner_only'
   | 'not_found'
   | 'conflict'
+  | 'encryption_key'
   | 'payload_too_large'
   | 'rate_limited'
   | 'resync_required'
@@ -40,6 +41,14 @@ export const accountPaused = (): ApiError =>
     403,
     'account_paused',
     "This account is paused. Ask the person who runs the server.",
+  );
+
+/** What the device seals with isn't what the account uses (sync/encryption.ts). */
+export const encryptionKey = (): ApiError =>
+  new ApiError(
+    409,
+    'encryption_key',
+    'This account is encrypted, or no longer is. Update Taskwise on this device, or enter your encryption key.',
   );
 
 export const badRequest = (message: string): ApiError =>

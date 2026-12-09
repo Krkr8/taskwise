@@ -56,6 +56,29 @@ describe('migrations', () => {
     expect(item.rows.map((r) => ({ ...r }))).toEqual([{ queued_at: null, sent_at: null }]);
   });
 
+  it('upgrade a version 7 database: encryption is off, and every row stays', async () => {
+    const db = createClient({ url: ':memory:' });
+    await db.execute(
+      'CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)',
+    );
+    await db.batch(
+      [
+        ...migrations.slice(0, 7).flat(),
+        `INSERT INTO schema_migrations VALUES ${[1, 2, 3, 4, 5, 6, 7].map((v) => `(${v}, 0)`).join(', ')}`,
+        `INSERT INTO accounts (id, username, username_key, password_hash, created_at, purged_seq)
+         VALUES (1, 'Owner', 'owner', 'h', 5, 2), (4, 'Sam', 'sam', 'h2', 6, 0)`,
+        `INSERT INTO records (account_id, type, id, seq, updated_at, deleted, updated_by_device, data)
+         VALUES (4, 'task', 't1', 3, 10, 0, 'pc', '{}')`,
+      ],
+      'write',
+    );
+    const before = (await db.execute('SELECT * FROM accounts ORDER BY id')).rows.map((r) => ({ ...r }));
+    await migrate(db);
+    const after = (await db.execute('SELECT * FROM accounts ORDER BY id')).rows.map((r) => ({ ...r }));
+    expect(after).toEqual(before.map((r) => ({ ...r, enc_key_id: null, enc_wrapped: null })));
+    expect((await db.execute('SELECT * FROM records')).rows).toHaveLength(1);
+  });
+
   it('upgrade a version 4 database: everything becomes the owner\'s, and keeps working', async () => {
     const db = createClient({ url: ':memory:' });
     await db.execute(

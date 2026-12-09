@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
 import { AccountStore, accountToJson } from '../accounts.js';
-import { readJson, type AppDeps, type AppEnv } from '../context.js';
+import { readJson, requireKey, type AppDeps, type AppEnv } from '../context.js';
 import { DeviceStore, deviceToJson } from '../devices.js';
 import { ApiError, badRequest } from '../errors.js';
 import { log } from '../log.js';
@@ -18,6 +18,7 @@ import {
 export function syncRoutes(deps: AppDeps) {
   return new Hono<AppEnv>()
     .get('/sync', async (c) => {
+      requireKey(c);
       const since = intParam(c.req.query('since'), 'since', 0, 0);
       const limit = intParam(
         c.req.query('limit'),
@@ -48,9 +49,10 @@ export function syncRoutes(deps: AppDeps) {
       });
     })
     .post('/sync', async (c) => {
-      const changes = parsePush(await readJson(c));
+      const keyId = requireKey(c);
+      const changes = parsePush(await readJson(c), keyId);
       const device = c.get('device');
-      const result = await push(c.get('db'), device.accountId, device.id, changes);
+      const result = await push(c.get('db'), device.accountId, device.id, keyId, changes);
       const applied = result.results.filter((r) => r.status === 'applied');
       log('info', 'push', {
         device: device.id,

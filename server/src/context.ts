@@ -2,7 +2,7 @@ import type { Client } from '@libsql/client';
 import type { Context } from 'hono';
 
 import type { DeviceRow } from './devices.js';
-import { badRequest } from './errors.js';
+import { badRequest, encryptionKey } from './errors.js';
 import type { PushSender } from './push/deliver.js';
 import type { PushScheduler } from './push/schedule.js';
 
@@ -33,6 +33,8 @@ export interface AppEnv {
     db: Client;
     /** The authenticated device (routes behind requireDevice). */
     device: DeviceRow;
+    /** The key id its account is encrypted with, or null (same routes). */
+    encKeyId: string | null;
   };
 }
 
@@ -71,6 +73,18 @@ export function booleanField(body: unknown, name: string): boolean {
   if (value === undefined) return false;
   if (typeof value !== 'boolean') throw badRequest(`"${name}" must be true or false.`);
   return value;
+}
+
+/**
+ * Everything that carries what people wrote goes through here: the device
+ * must seal with the key its account uses (the `Taskwise-Key` header), or
+ * with none if the account isn't encrypted. Otherwise 409 `encryption_key`.
+ * Returns the account's key id.
+ */
+export function requireKey(c: Context<AppEnv>): string | null {
+  const keyId = c.get('encKeyId');
+  if ((c.req.header('taskwise-key') || null) !== keyId) throw encryptionKey();
+  return keyId;
 }
 
 /**

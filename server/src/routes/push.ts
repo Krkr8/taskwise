@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 
 import {
   readJson,
+  requireKey,
   stringField,
   type AppDeps,
   type AppEnv,
@@ -22,7 +23,11 @@ import { maxIdLength } from '../sync/records.js';
 /** Items per web device (60 days of reminders, capped). */
 export const maxPushPlanItems = 500;
 const maxEndpointLength = 2048;
-export const maxTextLength = 1000;
+const maxTextLength = 1000;
+
+/** A reminder's text the device sealed: only the browser showing it can open it. */
+const sealedText = /^enc1:[A-Za-z0-9+/]+={0,2}$/;
+const maxSealedLength = 2000;
 
 /** Web Push, or a 404 `push_not_configured`. */
 export function requirePush(deps: AppDeps): PushDeps {
@@ -82,11 +87,12 @@ export function pushRoutes(deps: AppDeps) {
     })
     .put('/push/plan/:deviceId', async (c) => {
       const { scheduler } = push();
-      const items = parsePlan(await readJson(c));
+      const keyId = requireKey(c);
+      const items = parsePlan(await readJson(c), keyId);
       const deviceId = c.req.param('deviceId');
       const db = c.get('db');
       const target = await findWebDevice(c, deps, deviceId);
-      await replacePlan(db, target, items);
+      await replacePlan(db, target, keyId, items);
       const queued = await queueDueItems(db, scheduler, deps.now(), target);
       log('info', 'push_plan', {
         device: deviceId,
@@ -112,7 +118,7 @@ function endpointField(body: unknown): string {
   return endpoint;
 }
 
-function parsePlan(body: unknown): PushPlanItem[] {
+function parsePlan(body: unknown, keyId: string | null): PushPlanItem[] {
   const items =
     typeof body === 'object' && body !== null
       ? (body as Record<string, unknown>)['items']
@@ -127,16 +133,33 @@ function parsePlan(body: unknown): PushPlanItem[] {
     const field = itemField(value, i);
     const key = field('key', 200);
     const taskId = field('taskId', maxIdLength);
-    const title = field('title', maxTextLength, 0);
-    const text = field('body', maxTextLength, 0);
+    const text = textFields(value, i, keyId);
     const fireAt = (value as Record<string, unknown>)['fireAt'];
     if (typeof fireAt !== 'number' || !Number.isSafeInteger(fireAt) || fireAt <= 0) {
       throw where('"fireAt" must be a time in UTC milliseconds.');
     }
     if (keys.has(key)) throw where(`the key "${key}" appears twice.`);
     keys.add(key);
-    return { key, fireAt, taskId, title, body: text };
+    return { key, fireAt, taskId, ...text };
   });
+}
+
+/** The text of reminder `items[i]`; on an encrypted account it must be sealed. */
+export function textFields(
+  value: unknown,
+  i: number,
+  keyId: string | null,
+): { title: string; body: string } {
+  const field = itemField(value, i);
+  if (keyId === null) {
+    return { title: field('title', maxTextLength, 0), body: field('body', maxTextLength, 0) };
+  }
+  const title = field('title', maxSealedLength);
+  const body = field('body', maxTextLength, 0);
+  if (!sealedText.test(title) || body !== '') {
+    throw badRequest(`items[${i}]: this account is encrypted: the text must be sealed.`);
+  }
+  return { title, body };
 }
 
 /** Reads string fields of `items[i]`; a bad one is a 400 that names it. */
