@@ -35,7 +35,7 @@ Taskwise is three projects in one repository:
 
 None of the folders outside `ui/` know which design is in use.
 
-On the web only Brutal and Lapis are offered (any other stored design shows Brutal), and a few things are off: location reminders, background sync, in-app updates (each checks `AppTarget`). See `docs/web-app.md`.
+On the web only Brutal and Lapis are offered (any other stored design shows Brutal), and a few things are off: location reminders, background sync, in-app updates (each checks `AppTarget`). See `docs/web-app.md`. On an iPhone, an Apple Shortcut calls a private link instead of the app watching the location: `ui/shared/location/iphone_shortcut_guide_page.dart` makes the link and explains the steps, `notifications/push_plan_uploader.dart` uploads the reminders' texts (`buildPlacePlan` in shared), and `server/src/push/places.ts` sends them (`docs/iphone-location-reminders.md`).
 
 ## Accounts (1.6.0)
 

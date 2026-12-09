@@ -22,7 +22,7 @@ Open Taskwise there, choose **Connect**, and enter the server address, your user
 
 ## Reminders in the browser
 
-Open **Settings → Notifications** and choose **Turn on notifications in this browser**. On an iPhone this works in the Home Screen app.
+Open **Settings → Notifications** and choose **Turn on notifications in this browser**. On an iPhone this works in the Home Screen app. Reminders at a place (when you arrive or leave) need a shortcut there: see [Location reminders on an iPhone](iphone-location-reminders.md).
 
 ## Forgot your password?
 

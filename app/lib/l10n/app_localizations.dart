@@ -2543,7 +2543,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutMake4.
   ///
   /// In en, this message translates to:
-  /// **'Tap the play button ▶ to try it. If your iPhone asks, tap Allow.'**
+  /// **'Tap the play button to try it. If your iPhone asks, tap Allow.'**
   String get shortcutMake4;
 
   /// No description provided for @shortcutStepAuto.
@@ -2579,7 +2579,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutAutoLocked.
   ///
   /// In en, this message translates to:
-  /// **'Tap ⓘ, then Privacy, and turn on Allow Running When Locked. Then tap Done.'**
+  /// **'Tap the info button (an i in a circle), then Privacy, and turn on Allow Running When Locked. Then tap Done.'**
   String get shortcutAutoLocked;
 
   /// No description provided for @shortcutAutoOld.

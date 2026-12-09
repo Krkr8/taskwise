@@ -30,7 +30,7 @@ More screenshots (every screen, light, dark, phone and Arabic) are in [design/](
 - **Subtasks:** a checklist inside each task.
 - **Repeats:** daily, weekly on chosen days, monthly (a day or "2nd Tuesday"), yearly, every N days/weeks/months, ending never, on a date or after N times.
 - **Time reminders:** at a set time or before the due time, as many as you like, with **Done** and **Snooze** buttons on the notification.
-- **Location reminders (Android):** pick a place on a map and get a reminder when you arrive or leave. The default radius is 30 m. You can make them on any device; the phone reminds you.
+- **Location reminders:** pick a place on a map and get a reminder when you arrive or leave. You can make them on any device; the phone reminds you. On Android it's built in (the default radius is 30 m). On an iPhone, Apple's Shortcuts app does it, with [a guide](docs/iphone-location-reminders.md).
 - **Calendar:** a week view and a month view.
 - **Android:** a "New task" shortcut on the app icon, and "Share to Taskwise" from any app. [Details](docs/assistants.md).
 - **Search, filters and sorting** by category, priority and tag, plus quick add.

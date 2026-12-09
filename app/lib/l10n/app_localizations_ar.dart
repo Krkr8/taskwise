@@ -1574,14 +1574,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shortcutMake2 =>
-      'ابحث عن «إحضار محتويات عنوان URL» (Get Contents of URL) واضغط عليه.';
+      'ابحث عن «إحضار محتويات عنوان URL‏» (Get Contents of URL) واضغط عليه.';
 
   @override
   String get shortcutMake3 => 'اضغط على كلمة «URL» فيه والصق رابطك.';
 
   @override
   String get shortcutMake4 =>
-      'اضغط زر التشغيل ▶ لتجربته. إن طلب iPhone الإذن، فاضغط «السماح».';
+      'اضغط زر التشغيل لتجربته. إن طلب iPhone الإذن، فاضغط «السماح».';
 
   @override
   String get shortcutStepAuto => 'اجعله يعمل تلقائيًا';
@@ -1605,7 +1605,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shortcutAutoLocked =>
-      'اضغط ⓘ ثم «الخصوصية» (Privacy)، وشغّل «السماح بالتشغيل عند القفل» (Allow Running When Locked). ثم اضغط «تم».';
+      'اضغط زر المعلومات (حرف i داخل دائرة) ثم «الخصوصية» (Privacy)، وشغّل «السماح بالتشغيل عند القفل» (Allow Running When Locked). ثم اضغط «تم».';
 
   @override
   String get shortcutAutoOld =>

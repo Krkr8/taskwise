@@ -213,6 +213,12 @@ Two types, a task can mix both:
 - **Fewer requests:** a sync with nothing to send is one request (`GET /sync?include=account`), every minute while visible and every 5 minutes while hidden.
 - **Backup on the owner's computer:** `cd server && npm run backup` (see `docs/self-hosting.md`).
 
+### 3.12 Location reminders on the iPhone (M17)
+- A web page can't watch the location, so an Apple Shortcut on the iPhone opens `GET /api/v1/place/<token>` when the person arrives at a saved place or leaves it, and the server pushes that place's reminders. Guide: `docs/iphone-location-reminders.md`, and in the app `ui/shared/location/iphone_shortcut_guide_page.dart` (EN + AR; offered once when a location reminder is added on an iPhone, then in Settings → Location reminders).
+- The texts come from the apps like the push plan (`PUT /push/places/:deviceId`, from any device and any time zone, only when changed): open tasks at **saved** places that notify on that web device. A spot without a saved place has no shortcut.
+- Server: `place_links` (token hash, last call, last send) and `place_items` (migration 7). At most 10 notifications per call and one round per 30 minutes per link; a call with nothing to send doesn't use up the round; `HEAD` does nothing; paused accounts get nothing; revoking a device deletes its links. Link addresses are never logged (Vercel's own request log, which only the server's owner sees, does contain them).
+- The Shortcut's button names are from Apple's iOS 27 guide plus other websites (Confirm Before Run), untested on a device.
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -372,8 +378,10 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 ## 7. Progress Log
 
 ### Where we left off (2026-12-09)
-- **Status for a new chat:** **M16 (friends' accounts) is built as 1.6.0** (draft release; the maintainer publishes it). The server change (migrations 5 and 6) goes live with the push to `main`; invite links need the **published** 1.6.0, because the web site is deployed on publishing. Checked: 205 server tests, 160 shared, 522 app tests, the live test with two people, the whole invite/reset/pause/remove/undo flow in a real browser (English, Arabic, iPhone guide), an invite pasted into the Android app, and an independent review for access across accounts.
-- **Next:** M17 (the maintainer approved M16 and M17 together on 2026-12-09), then M18 with its own plan.
+- **Status for a new chat:** **M16 (friends' accounts, 1.6.0) and M17 (location reminders on the iPhone, 1.7.0) are built** and both are draft releases; the maintainer publishes them. The production server runs both (migrations 5 to 7, checked with a backup first). Invite links and the iPhone guide need the **published** releases, because the web site is deployed on publishing; publishing 1.7.0 alone is enough, since it contains 1.6.0.
+- **Checked:** 225 server tests, 167 shared, 548 app tests; the live test with two people; the invite/reset/pause/remove/undo flow in a real browser (English, Arabic, iPhone guide); an invite pasted into the Android app; a real 1.5.0 app syncing with the new server; an independent review for access across accounts.
+- **Still to do by the maintainer:** publish, invite someone, and follow the iPhone guide on their iPhone. Nobody has tried the Shortcut steps yet; fix the guide's texts (`shortcut…` in the two `.arb` files and `docs/iphone-location-reminders.md`) from what they see.
+- **Next:** M18, optional encryption, with its own plan.
 
 ### Earlier (2026-12-04)
 - **Status for a new chat:** **1.5.0 adds "Open details of a new task"** (Settings → Tasks, device-only, on by default; a small feature asked for by the maintainer outside the milestones). Quick add (all four designs) and the calendar's add open the new task's details; with the setting off, quick add keeps the focus as before. Tests: 474 app tests (+1 skipped), shared 155, server 151. The integration helper `startApp` keeps the setting off so the location test can add tasks in a row. Memory, measured for this release (`docs/performance.md#memory`): the Linux release build uses about 220 MB resident (about 150 MB proportional) after start, the same as 1.4.0; with 2,000 tasks about 250–270 MB, and opening the details after adding tasks doesn't grow it. v1.5.0 is published (2026-12-04) and the web site redeployed with it. Still to do by the maintainer: update the devices and try the setting, and the M15 checks below.
@@ -421,6 +429,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M15 Web reminders | ✅ Built (v1.4.0), live queue check passed, device test pending | 2026-11-28 | Reminders in the browser through Web Push: a push plan per web device uploaded by the apps, server tables, Vercel Queues (Node timer on Docker), `web-push` with VAPID keys, service worker notification that opens the task, Settings → Notifications section in the web app (Brutal + Lapis), sign-out removes the subscription. Local checks: 436 app tests (+1 skipped), shared 152 (in 3 time zones), server 143; site check, browser checks (push shows a notification, tap opens the task) and the web smoke test pass; Linux location integration tests pass. |
 | 1.5.0 Open a new task's details | ✅ Released (v1.5.0), device test pending | 2026-12-04 | Settings → Tasks → "Open details of a new task" (device-only, on by default): quick add in all four designs and the calendar's add open the new task's details. RAM measured: release build ~220 MB RSS / ~150 MB PSS at start, same as 1.4.0 (`docs/performance.md#memory`, new `integration_test/memory_test.dart`). |
 | M16 Friends' accounts | ✅ Built (v1.6.0 draft), device test pending | 2026-12-09 | Invite links, private accounts, password reset and change, the People page, the question when signing in as someone else, fewer sync requests, `npm run backup`. The native iPhone app left the releases. |
+| M17 Location reminders on the iPhone | ✅ Built (v1.7.0 draft), iPhone test pending | 2026-12-09 | Place links that an Apple Shortcut calls, the reminders' texts uploaded by the apps, and a guide in the app (EN + AR). |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

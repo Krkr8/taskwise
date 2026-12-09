@@ -6,6 +6,16 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-09
+
+### Added
+
+- **Location reminders on the iPhone.** A web app can't follow your location, so Apple's Shortcuts app does it: it tells Taskwise when you arrive at a saved place or leave it, and Taskwise reminds you. A step-by-step guide in the app, in English and Arabic, opens when you add a location reminder on an iPhone, and from **Settings → Location reminders**. It also shows when each shortcut last ran. You need notifications on in the Home Screen app. [The same guide to read](https://github.com/Krkr8/taskwise/blob/main/docs/iphone-location-reminders.md).
+
+### Changed
+
+- **Update the server too** if you run your own: the first request after the update adds two tables to its database. Your other devices send the reminders' texts, so update them as well.
+
 ## [1.6.0] - 2026-12-09
 
 ### Added

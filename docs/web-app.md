@@ -44,16 +44,16 @@ Limits:
 - **No buttons** on the notification (iPhones show none): tap it and tick the task off in the app. There is no snooze from a web notification.
 - **Taskwise 1.4.0 on your other devices:** they plan the browser's reminders, so they need 1.4.0 or newer. Older ones sync as before but plan nothing for the browser.
 - **One time zone:** your other devices plan the browser's reminders only when their time zone shows the same clock as the browser's (for example Riyadh and Baghdad) over the next 60 days. Otherwise the browser plans its own whenever it is open. All-day tasks remind at the browser's own **all-day reminder time**.
-- **Location reminders** don't fire in the browser.
+- **Location reminders** don't fire in the browser. An iPhone can get them with a shortcut: see [Location reminders on an iPhone](iphone-location-reminders.md).
 - Each browser (and each iPhone Home Screen app) turns notifications on by itself. If the push service drops a browser's subscription, the browser subscribes again by itself the next time Taskwise opens there. Signing out, or clearing the site's data, turns them off: turn them on again after signing in.
 - **Not built (yet):** a warning when the browser's planned reminders run out within 7 days (when no other device has planned them for a while), and a fallback when the server's queue isn't available.
 
 ## What is different from the apps
 
 - **Two designs:** Brutal and Lapis, each light, dark or by the system. Classic and Slate & Indigo are in the apps only.
-- **Reminders by Web Push only:** time reminders arrive as notifications once you turn them on (see above); location reminders don't fire in the browser.
+- **Reminders by Web Push only:** time reminders arrive as notifications once you turn them on (see above); location reminders only work on an iPhone, [with a shortcut](iphone-location-reminders.md).
 - **No background sync.** The web app syncs while it is open (at start, after changes, every minute while you can see it, every 5 minutes while it's hidden, and when you come back to it), not while the tab is closed.
-- **No Siri or shortcuts, and no in-app updates.** The web app is always the newest version when you reload.
+- **No Siri or app shortcuts, and no in-app updates.** The web app is always the newest version when you reload.
 - **Shared computers:** sign out (Settings → Sync) when you are done, with **Also remove my tasks from this browser** ticked (it is unless you untick it). The browser then forgets your tasks, settings and the app's log, and the page starts again empty. Your tasks stay on your server and your other devices. If you untick it, your tasks stay in that browser until you clear the site's data.
 
 If the page says it could not start, the browser could not load the database files. Reload; if it keeps happening, try another browser or check that nothing blocks the site's files.

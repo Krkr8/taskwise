@@ -1552,7 +1552,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutMake4 =>
-      'Tap the play button ▶ to try it. If your iPhone asks, tap Allow.';
+      'Tap the play button to try it. If your iPhone asks, tap Allow.';
 
   @override
   String get shortcutStepAuto => 'Make it run by itself';
@@ -1576,7 +1576,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutAutoLocked =>
-      'Tap ⓘ, then Privacy, and turn on Allow Running When Locked. Then tap Done.';
+      'Tap the info button (an i in a circle), then Privacy, and turn on Allow Running When Locked. Then tap Done.';
 
   @override
   String get shortcutAutoOld =>
