@@ -9375,6 +9375,624 @@ class GradeItemsCompanion extends UpdateCompanion<GradeItemRow> {
   }
 }
 
+class $PhotoCacheTable extends PhotoCache
+    with TableInfo<$PhotoCacheTable, PhotoCacheRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PhotoCacheTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<Uint8List> bytes = GeneratedColumn<Uint8List>(
+    'bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sealedKeyMeta = const VerificationMeta(
+    'sealedKey',
+  );
+  @override
+  late final GeneratedColumn<String> sealedKey = GeneratedColumn<String>(
+    'sealed_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _usedAtMeta = const VerificationMeta('usedAt');
+  @override
+  late final GeneratedColumn<int> usedAt = GeneratedColumn<int>(
+    'used_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, bytes, sealedKey, usedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'photo_cache';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PhotoCacheRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(
+        _bytesMeta,
+        bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bytesMeta);
+    }
+    if (data.containsKey('sealed_key')) {
+      context.handle(
+        _sealedKeyMeta,
+        sealedKey.isAcceptableOrUnknown(data['sealed_key']!, _sealedKeyMeta),
+      );
+    }
+    if (data.containsKey('used_at')) {
+      context.handle(
+        _usedAtMeta,
+        usedAt.isAcceptableOrUnknown(data['used_at']!, _usedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_usedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PhotoCacheRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PhotoCacheRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      bytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}bytes'],
+      )!,
+      sealedKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sealed_key'],
+      ),
+      usedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}used_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PhotoCacheTable createAlias(String alias) {
+    return $PhotoCacheTable(attachedDatabase, alias);
+  }
+}
+
+class PhotoCacheRow extends DataClass implements Insertable<PhotoCacheRow> {
+  final String id;
+  final Uint8List bytes;
+  final String? sealedKey;
+
+  /// When this device last showed or stored it (UTC ms).
+  final int usedAt;
+  const PhotoCacheRow({
+    required this.id,
+    required this.bytes,
+    this.sealedKey,
+    required this.usedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['bytes'] = Variable<Uint8List>(bytes);
+    if (!nullToAbsent || sealedKey != null) {
+      map['sealed_key'] = Variable<String>(sealedKey);
+    }
+    map['used_at'] = Variable<int>(usedAt);
+    return map;
+  }
+
+  PhotoCacheCompanion toCompanion(bool nullToAbsent) {
+    return PhotoCacheCompanion(
+      id: Value(id),
+      bytes: Value(bytes),
+      sealedKey: sealedKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sealedKey),
+      usedAt: Value(usedAt),
+    );
+  }
+
+  factory PhotoCacheRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PhotoCacheRow(
+      id: serializer.fromJson<String>(json['id']),
+      bytes: serializer.fromJson<Uint8List>(json['bytes']),
+      sealedKey: serializer.fromJson<String?>(json['sealedKey']),
+      usedAt: serializer.fromJson<int>(json['usedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'bytes': serializer.toJson<Uint8List>(bytes),
+      'sealedKey': serializer.toJson<String?>(sealedKey),
+      'usedAt': serializer.toJson<int>(usedAt),
+    };
+  }
+
+  PhotoCacheRow copyWith({
+    String? id,
+    Uint8List? bytes,
+    Value<String?> sealedKey = const Value.absent(),
+    int? usedAt,
+  }) => PhotoCacheRow(
+    id: id ?? this.id,
+    bytes: bytes ?? this.bytes,
+    sealedKey: sealedKey.present ? sealedKey.value : this.sealedKey,
+    usedAt: usedAt ?? this.usedAt,
+  );
+  PhotoCacheRow copyWithCompanion(PhotoCacheCompanion data) {
+    return PhotoCacheRow(
+      id: data.id.present ? data.id.value : this.id,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+      sealedKey: data.sealedKey.present ? data.sealedKey.value : this.sealedKey,
+      usedAt: data.usedAt.present ? data.usedAt.value : this.usedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoCacheRow(')
+          ..write('id: $id, ')
+          ..write('bytes: $bytes, ')
+          ..write('sealedKey: $sealedKey, ')
+          ..write('usedAt: $usedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, $driftBlobEquality.hash(bytes), sealedKey, usedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PhotoCacheRow &&
+          other.id == this.id &&
+          $driftBlobEquality.equals(other.bytes, this.bytes) &&
+          other.sealedKey == this.sealedKey &&
+          other.usedAt == this.usedAt);
+}
+
+class PhotoCacheCompanion extends UpdateCompanion<PhotoCacheRow> {
+  final Value<String> id;
+  final Value<Uint8List> bytes;
+  final Value<String?> sealedKey;
+  final Value<int> usedAt;
+  final Value<int> rowid;
+  const PhotoCacheCompanion({
+    this.id = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.sealedKey = const Value.absent(),
+    this.usedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PhotoCacheCompanion.insert({
+    required String id,
+    required Uint8List bytes,
+    this.sealedKey = const Value.absent(),
+    required int usedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       bytes = Value(bytes),
+       usedAt = Value(usedAt);
+  static Insertable<PhotoCacheRow> custom({
+    Expression<String>? id,
+    Expression<Uint8List>? bytes,
+    Expression<String>? sealedKey,
+    Expression<int>? usedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bytes != null) 'bytes': bytes,
+      if (sealedKey != null) 'sealed_key': sealedKey,
+      if (usedAt != null) 'used_at': usedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PhotoCacheCompanion copyWith({
+    Value<String>? id,
+    Value<Uint8List>? bytes,
+    Value<String?>? sealedKey,
+    Value<int>? usedAt,
+    Value<int>? rowid,
+  }) {
+    return PhotoCacheCompanion(
+      id: id ?? this.id,
+      bytes: bytes ?? this.bytes,
+      sealedKey: sealedKey ?? this.sealedKey,
+      usedAt: usedAt ?? this.usedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<Uint8List>(bytes.value);
+    }
+    if (sealedKey.present) {
+      map['sealed_key'] = Variable<String>(sealedKey.value);
+    }
+    if (usedAt.present) {
+      map['used_at'] = Variable<int>(usedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoCacheCompanion(')
+          ..write('id: $id, ')
+          ..write('bytes: $bytes, ')
+          ..write('sealedKey: $sealedKey, ')
+          ..write('usedAt: $usedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PhotoOpsTable extends PhotoOps
+    with TableInfo<$PhotoOpsTable, PhotoOpRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PhotoOpsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _opMeta = const VerificationMeta('op');
+  @override
+  late final GeneratedColumn<String> op = GeneratedColumn<String>(
+    'op',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notBeforeMeta = const VerificationMeta(
+    'notBefore',
+  );
+  @override
+  late final GeneratedColumn<int> notBefore = GeneratedColumn<int>(
+    'not_before',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [photoId, op, notBefore, attempts];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'photo_ops';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PhotoOpRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_photoIdMeta);
+    }
+    if (data.containsKey('op')) {
+      context.handle(_opMeta, op.isAcceptableOrUnknown(data['op']!, _opMeta));
+    } else if (isInserting) {
+      context.missing(_opMeta);
+    }
+    if (data.containsKey('not_before')) {
+      context.handle(
+        _notBeforeMeta,
+        notBefore.isAcceptableOrUnknown(data['not_before']!, _notBeforeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_notBeforeMeta);
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {photoId};
+  @override
+  PhotoOpRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PhotoOpRow(
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      )!,
+      op: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}op'],
+      )!,
+      notBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}not_before'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+    );
+  }
+
+  @override
+  $PhotoOpsTable createAlias(String alias) {
+    return $PhotoOpsTable(attachedDatabase, alias);
+  }
+}
+
+class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
+  final String photoId;
+  final String op;
+  final int notBefore;
+  final int attempts;
+  const PhotoOpRow({
+    required this.photoId,
+    required this.op,
+    required this.notBefore,
+    required this.attempts,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['photo_id'] = Variable<String>(photoId);
+    map['op'] = Variable<String>(op);
+    map['not_before'] = Variable<int>(notBefore);
+    map['attempts'] = Variable<int>(attempts);
+    return map;
+  }
+
+  PhotoOpsCompanion toCompanion(bool nullToAbsent) {
+    return PhotoOpsCompanion(
+      photoId: Value(photoId),
+      op: Value(op),
+      notBefore: Value(notBefore),
+      attempts: Value(attempts),
+    );
+  }
+
+  factory PhotoOpRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PhotoOpRow(
+      photoId: serializer.fromJson<String>(json['photoId']),
+      op: serializer.fromJson<String>(json['op']),
+      notBefore: serializer.fromJson<int>(json['notBefore']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'photoId': serializer.toJson<String>(photoId),
+      'op': serializer.toJson<String>(op),
+      'notBefore': serializer.toJson<int>(notBefore),
+      'attempts': serializer.toJson<int>(attempts),
+    };
+  }
+
+  PhotoOpRow copyWith({
+    String? photoId,
+    String? op,
+    int? notBefore,
+    int? attempts,
+  }) => PhotoOpRow(
+    photoId: photoId ?? this.photoId,
+    op: op ?? this.op,
+    notBefore: notBefore ?? this.notBefore,
+    attempts: attempts ?? this.attempts,
+  );
+  PhotoOpRow copyWithCompanion(PhotoOpsCompanion data) {
+    return PhotoOpRow(
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      op: data.op.present ? data.op.value : this.op,
+      notBefore: data.notBefore.present ? data.notBefore.value : this.notBefore,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoOpRow(')
+          ..write('photoId: $photoId, ')
+          ..write('op: $op, ')
+          ..write('notBefore: $notBefore, ')
+          ..write('attempts: $attempts')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(photoId, op, notBefore, attempts);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PhotoOpRow &&
+          other.photoId == this.photoId &&
+          other.op == this.op &&
+          other.notBefore == this.notBefore &&
+          other.attempts == this.attempts);
+}
+
+class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
+  final Value<String> photoId;
+  final Value<String> op;
+  final Value<int> notBefore;
+  final Value<int> attempts;
+  final Value<int> rowid;
+  const PhotoOpsCompanion({
+    this.photoId = const Value.absent(),
+    this.op = const Value.absent(),
+    this.notBefore = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PhotoOpsCompanion.insert({
+    required String photoId,
+    required String op,
+    required int notBefore,
+    this.attempts = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : photoId = Value(photoId),
+       op = Value(op),
+       notBefore = Value(notBefore);
+  static Insertable<PhotoOpRow> custom({
+    Expression<String>? photoId,
+    Expression<String>? op,
+    Expression<int>? notBefore,
+    Expression<int>? attempts,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (photoId != null) 'photo_id': photoId,
+      if (op != null) 'op': op,
+      if (notBefore != null) 'not_before': notBefore,
+      if (attempts != null) 'attempts': attempts,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PhotoOpsCompanion copyWith({
+    Value<String>? photoId,
+    Value<String>? op,
+    Value<int>? notBefore,
+    Value<int>? attempts,
+    Value<int>? rowid,
+  }) {
+    return PhotoOpsCompanion(
+      photoId: photoId ?? this.photoId,
+      op: op ?? this.op,
+      notBefore: notBefore ?? this.notBefore,
+      attempts: attempts ?? this.attempts,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
+    if (op.present) {
+      map['op'] = Variable<String>(op.value);
+    }
+    if (notBefore.present) {
+      map['not_before'] = Variable<int>(notBefore.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoOpsCompanion(')
+          ..write('photoId: $photoId, ')
+          ..write('op: $op, ')
+          ..write('notBefore: $notBefore, ')
+          ..write('attempts: $attempts, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9399,6 +10017,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ClassMarksTable classMarks = $ClassMarksTable(this);
   late final $LecturesTable lectures = $LecturesTable(this);
   late final $GradeItemsTable gradeItems = $GradeItemsTable(this);
+  late final $PhotoCacheTable photoCache = $PhotoCacheTable(this);
+  late final $PhotoOpsTable photoOps = $PhotoOpsTable(this);
   late final Index tasksDeletedDone = Index(
     'tasks_deleted_done',
     'CREATE INDEX tasks_deleted_done ON tasks (deleted, done)',
@@ -9476,6 +10096,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     classMarks,
     lectures,
     gradeItems,
+    photoCache,
+    photoOps,
     tasksDeletedDone,
     subtasksTask,
     taskTagsTask,
@@ -14440,6 +15062,379 @@ typedef $$GradeItemsTableProcessedTableManager =
       GradeItemRow,
       PrefetchHooks Function()
     >;
+typedef $$PhotoCacheTableCreateCompanionBuilder = PhotoCacheCompanion Function({
+  required String id,
+  required Uint8List bytes,
+  Value<String?> sealedKey,
+  required int usedAt,
+  Value<int> rowid,
+});
+typedef $$PhotoCacheTableUpdateCompanionBuilder = PhotoCacheCompanion Function({
+  Value<String> id,
+  Value<Uint8List> bytes,
+  Value<String?> sealedKey,
+  Value<int> usedAt,
+  Value<int> rowid,
+});
+
+class $$PhotoCacheTableFilterComposer
+    extends Composer<_$AppDatabase, $PhotoCacheTable> {
+  $$PhotoCacheTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sealedKey => $composableBuilder(
+    column: $table.sealedKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get usedAt => $composableBuilder(
+    column: $table.usedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PhotoCacheTableOrderingComposer
+    extends Composer<_$AppDatabase, $PhotoCacheTable> {
+  $$PhotoCacheTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sealedKey => $composableBuilder(
+    column: $table.sealedKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get usedAt => $composableBuilder(
+    column: $table.usedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PhotoCacheTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PhotoCacheTable> {
+  $$PhotoCacheTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => column);
+
+  GeneratedColumn<String> get sealedKey =>
+      $composableBuilder(column: $table.sealedKey, builder: (column) => column);
+
+  GeneratedColumn<int> get usedAt =>
+      $composableBuilder(column: $table.usedAt, builder: (column) => column);
+}
+
+class $$PhotoCacheTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PhotoCacheTable,
+          PhotoCacheRow,
+          $$PhotoCacheTableFilterComposer,
+          $$PhotoCacheTableOrderingComposer,
+          $$PhotoCacheTableAnnotationComposer,
+          $$PhotoCacheTableCreateCompanionBuilder,
+          $$PhotoCacheTableUpdateCompanionBuilder,
+          (
+            PhotoCacheRow,
+            BaseReferences<_$AppDatabase, $PhotoCacheTable, PhotoCacheRow>,
+          ),
+          PhotoCacheRow,
+          PrefetchHooks Function()
+        > {
+  $$PhotoCacheTableTableManager(_$AppDatabase db, $PhotoCacheTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PhotoCacheTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PhotoCacheTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PhotoCacheTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<Uint8List> bytes = const Value.absent(),
+                Value<String?> sealedKey = const Value.absent(),
+                Value<int> usedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoCacheCompanion(
+                id: id,
+                bytes: bytes,
+                sealedKey: sealedKey,
+                usedAt: usedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required Uint8List bytes,
+                Value<String?> sealedKey = const Value.absent(),
+                required int usedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoCacheCompanion.insert(
+                id: id,
+                bytes: bytes,
+                sealedKey: sealedKey,
+                usedAt: usedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PhotoCacheTable, PhotoCacheRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PhotoCacheTable,
+                    PhotoCacheRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PhotoCacheTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PhotoCacheTable,
+      PhotoCacheRow,
+      $$PhotoCacheTableFilterComposer,
+      $$PhotoCacheTableOrderingComposer,
+      $$PhotoCacheTableAnnotationComposer,
+      $$PhotoCacheTableCreateCompanionBuilder,
+      $$PhotoCacheTableUpdateCompanionBuilder,
+      (
+        PhotoCacheRow,
+        BaseReferences<_$AppDatabase, $PhotoCacheTable, PhotoCacheRow>,
+      ),
+      PhotoCacheRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PhotoOpsTableCreateCompanionBuilder = PhotoOpsCompanion Function({
+  required String photoId,
+  required String op,
+  required int notBefore,
+  Value<int> attempts,
+  Value<int> rowid,
+});
+typedef $$PhotoOpsTableUpdateCompanionBuilder = PhotoOpsCompanion Function({
+  Value<String> photoId,
+  Value<String> op,
+  Value<int> notBefore,
+  Value<int> attempts,
+  Value<int> rowid,
+});
+
+class $$PhotoOpsTableFilterComposer
+    extends Composer<_$AppDatabase, $PhotoOpsTable> {
+  $$PhotoOpsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get notBefore => $composableBuilder(
+    column: $table.notBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PhotoOpsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PhotoOpsTable> {
+  $$PhotoOpsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get notBefore => $composableBuilder(
+    column: $table.notBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PhotoOpsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PhotoOpsTable> {
+  $$PhotoOpsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get photoId =>
+      $composableBuilder(column: $table.photoId, builder: (column) => column);
+
+  GeneratedColumn<String> get op =>
+      $composableBuilder(column: $table.op, builder: (column) => column);
+
+  GeneratedColumn<int> get notBefore =>
+      $composableBuilder(column: $table.notBefore, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+}
+
+class $$PhotoOpsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PhotoOpsTable,
+          PhotoOpRow,
+          $$PhotoOpsTableFilterComposer,
+          $$PhotoOpsTableOrderingComposer,
+          $$PhotoOpsTableAnnotationComposer,
+          $$PhotoOpsTableCreateCompanionBuilder,
+          $$PhotoOpsTableUpdateCompanionBuilder,
+          (
+            PhotoOpRow,
+            BaseReferences<_$AppDatabase, $PhotoOpsTable, PhotoOpRow>,
+          ),
+          PhotoOpRow,
+          PrefetchHooks Function()
+        > {
+  $$PhotoOpsTableTableManager(_$AppDatabase db, $PhotoOpsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PhotoOpsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PhotoOpsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PhotoOpsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> photoId = const Value.absent(),
+                Value<String> op = const Value.absent(),
+                Value<int> notBefore = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoOpsCompanion(
+                photoId: photoId,
+                op: op,
+                notBefore: notBefore,
+                attempts: attempts,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String photoId,
+                required String op,
+                required int notBefore,
+                Value<int> attempts = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoOpsCompanion.insert(
+                photoId: photoId,
+                op: op,
+                notBefore: notBefore,
+                attempts: attempts,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PhotoOpsTable, PhotoOpRow>(table),
+                  BaseReferences<_$AppDatabase, $PhotoOpsTable, PhotoOpRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PhotoOpsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PhotoOpsTable,
+      PhotoOpRow,
+      $$PhotoOpsTableFilterComposer,
+      $$PhotoOpsTableOrderingComposer,
+      $$PhotoOpsTableAnnotationComposer,
+      $$PhotoOpsTableCreateCompanionBuilder,
+      $$PhotoOpsTableUpdateCompanionBuilder,
+      (PhotoOpRow, BaseReferences<_$AppDatabase, $PhotoOpsTable, PhotoOpRow>),
+      PhotoOpRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14483,4 +15478,8 @@ class $AppDatabaseManager {
       $$LecturesTableTableManager(_db, _db.lectures);
   $$GradeItemsTableTableManager get gradeItems =>
       $$GradeItemsTableTableManager(_db, _db.gradeItems);
+  $$PhotoCacheTableTableManager get photoCache =>
+      $$PhotoCacheTableTableManager(_db, _db.photoCache);
+  $$PhotoOpsTableTableManager get photoOps =>
+      $$PhotoOpsTableTableManager(_db, _db.photoOps);
 }

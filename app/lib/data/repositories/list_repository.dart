@@ -6,6 +6,7 @@ import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../db/app_database.dart';
 import 'json_records.dart';
+import 'photo_repository.dart';
 import 'repository_base.dart';
 
 /// Reads and writes the Lists tab: lists, their items, seasons and episodes
@@ -15,7 +16,11 @@ import 'repository_base.dart';
 /// stored, so fields from a newer app version survive. Every write lands in
 /// the sync outbox through the database triggers.
 class ListRepository extends RepositoryBase with JsonRecords {
-  ListRepository(super.db, {required super.deviceId, super.clock});
+  ListRepository(super.db, {required super.deviceId, super.clock})
+    : photos = PhotoRepository(db, clock: clock);
+
+  /// This device's photo cache and outbox.
+  final PhotoRepository photos;
 
   // ----------------------------------------------------------- reading
 
@@ -214,6 +219,24 @@ class ListRepository extends RepositoryBase with JsonRecords {
         )
         .toJson(),
   );
+
+  /// Live items that have a photo.
+  Future<List<ListItem>> itemsWithPhotos() async => [
+    for (final item in await _getItems())
+      if (item.photoId != null) item,
+  ];
+
+  /// Gives the item another photo (null: none). The old one is deleted on
+  /// the server; the new one must be stored and queued already.
+  Future<void> setPhoto(String itemId, String? photoId) =>
+      db.transaction(() async {
+        final item = await getItem(itemId);
+        if (item == null || item.photoId == photoId) return;
+        await saveItem(item.copyWith(photoId: () => photoId));
+        if (item.photoId case final old?) {
+          await photos.queue(old, PhotoOp.delete);
+        }
+      });
 
   /// Tombstones the item, its seasons, episodes and logs; returns the time
   /// to pass to [restoreItem] for Undo.
@@ -587,7 +610,22 @@ class ListRepository extends RepositoryBase with JsonRecords {
     updates: {table},
   );
 
+  /// How long a deleted item's photo stays on the server, for Undo.
+  static const photoKeptAfterDelete = Duration(minutes: 10);
+
   Future<void> _deleteItemWithChildren(String id, DateTime at) async {
+    // Read the row itself: a list being deleted is already gone.
+    final row = await (db.select(
+      db.listItems,
+    )..where((i) => i.id.equals(id))).getSingleOrNull();
+    final photo = row == null || row.deleted ? null : toItem(row).photoId;
+    if (photo != null) {
+      await photos.queue(
+        photo,
+        PhotoOp.delete,
+        notBefore: at.add(photoKeptAfterDelete),
+      );
+    }
     await _tombstone(db.listItems, id, at);
     for (final table in <TableInfo<Table, Object?>>[
       db.listParts,
@@ -608,6 +646,14 @@ class ListRepository extends RepositoryBase with JsonRecords {
 
   Future<void> _restoreItemWithChildren(String id, DateTime at) async {
     await _revive(db.listItems, id, at);
+    if ((await getItem(id))?.photoId case final photo?) {
+      // Its delete is still waiting, or this device can upload it again.
+      if (!await photos.cancelDelete(photo) &&
+          await photos.cached(photo) != null &&
+          await photos.pending(photo) == null) {
+        await photos.queue(photo, PhotoOp.upload);
+      }
+    }
     for (final table in <TableInfo<Table, Object?>>[
       db.listParts,
       db.watchLogs,

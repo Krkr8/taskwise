@@ -37,6 +37,8 @@ part 'app_database.g.dart';
     ClassMarks,
     Lectures,
     GradeItems,
+    PhotoCache,
+    PhotoOps,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -45,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -99,6 +101,10 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           "UPDATE settings SET value = '0' WHERE id = 'sync_seq'",
         );
+      },
+      from7To8: (m, schema) async {
+        await m.createTable(schema.photoCache);
+        await m.createTable(schema.photoOps);
       },
     ),
   );

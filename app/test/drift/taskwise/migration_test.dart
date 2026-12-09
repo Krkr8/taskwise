@@ -180,4 +180,32 @@ void main() {
     expect(await db.select(db.syncOutbox).get(), isEmpty);
     await db.close();
   });
+
+  test('v7 to v8 keeps lists and adds photo tables that never sync', () async {
+    final schema = await verifier.schemaAt(7);
+    schema.rawDatabase.execute(
+      'INSERT INTO list_items (id, updated_at, deleted, list_id, data) '
+      "VALUES ('i1', 1000, 0, 'l1', '{\"title\":\"Dune\"}')",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 8);
+    expect((await db.select(db.listItems).getSingle()).id, 'i1');
+    await db.delete(db.syncOutbox).go();
+    await db
+        .into(db.photoCache)
+        .insert(
+          PhotoCacheCompanion.insert(
+            id: 'p1',
+            bytes: Uint8List.fromList([1, 2, 3]),
+            usedAt: 1000,
+          ),
+        );
+    await db
+        .into(db.photoOps)
+        .insert(
+          PhotoOpsCompanion.insert(photoId: 'p1', op: 'upload', notBefore: 0),
+        );
+    expect(await db.select(db.syncOutbox).get(), isEmpty);
+    await db.close();
+  });
 }

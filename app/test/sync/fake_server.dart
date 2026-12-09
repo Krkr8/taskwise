@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -141,6 +142,17 @@ class FakeSyncServer {
   /// doesn't say and refuses the list types.
   List<String>? types = allTypes;
 
+  /// Photo storage (M21): the quota in bytes, or null for a server without
+  /// photos (404 `photos_not_configured`).
+  int? photoQuota = 250 * 1024 * 1024;
+
+  /// Photos counted on the server (id → size) and the bytes in storage.
+  final photoSizes = <String, int>{};
+  final photoObjects = <String, Uint8List>{};
+
+  /// The next this many uploads to the storage fail.
+  int photoUploadFailures = 0;
+
   /// Requests seen, as "METHOD /path".
   final requests = <String>[];
 
@@ -148,9 +160,10 @@ class FakeSyncServer {
 
   Future<http.Response> _handle(http.Request request) async {
     if (offline) throw http.ClientException('offline');
+    if (request.url.host == 'storage.test') return _storage(request);
     final path = request.url.path.replaceFirst('/api/v1', '');
     requests.add('${request.method} $path');
-    final body = request.body.isEmpty
+    final body = request.bodyBytes.isEmpty
         ? null
         : jsonDecode(request.body) as Map<String, Object?>;
 
@@ -343,6 +356,14 @@ class FakeSyncServer {
       if (!owner) return _error(403, 'owner_only');
       return _people(request.method, path, body);
     }
+    if (path == '/photos' || path.startsWith('/photos/')) {
+      return _photos(
+        request.method,
+        path,
+        body,
+        request.headers['taskwise-key'],
+      );
+    }
     if (path == '/devices') return _json({'devices': devices.values.toList()});
     final me = devices[deviceId]!;
     if (path == '/devices/claim-main') {
@@ -380,6 +401,72 @@ class FakeSyncServer {
       return _json(device);
     }
     return _error(404, 'not_found');
+  }
+
+  http.Response _photos(
+    String method,
+    String path,
+    Map<String, Object?>? body,
+    String? key,
+  ) {
+    final quota = photoQuota;
+    if (quota == null) return _error(404, 'photos_not_configured');
+    int used() => photoSizes.values.fold(0, (a, b) => a + b);
+    if (path == '/photos' && method == 'GET') {
+      return _json({
+        'quotaBytes': quota,
+        'usedBytes': used(),
+        'maxBytes': 1024 * 1024,
+      });
+    }
+    if (path == '/photos' && method == 'POST') {
+      if (key != keyId) return _error(409, 'encryption_key');
+      final id = body!['id']! as String;
+      final size = body['size']! as int;
+      if (size > 1024 * 1024) return _error(413, 'photo_too_large');
+      if (used() - (photoSizes[id] ?? 0) + size > quota) {
+        return _error(409, 'quota_full');
+      }
+      photoSizes[id] = size;
+      return _json({
+        'url': 'https://storage.test/b/$id?sig=put',
+        'headers': {'content-length': '$size'},
+        'expiresAt': '2099-01-01T00:00:00.000Z',
+      }, 201);
+    }
+    final id = path.substring('/photos/'.length);
+    if (method == 'GET') {
+      if (!photoSizes.containsKey(id)) return _error(404, 'not_found');
+      return _json({
+        'url': 'https://storage.test/b/$id?sig=get',
+        'expiresAt': '2099-01-01T00:00:00.000Z',
+      });
+    }
+    photoSizes.remove(id);
+    photoObjects.remove(id);
+    return http.Response('', 204);
+  }
+
+  http.Response _storage(http.Request request) {
+    final id = request.url.pathSegments.last;
+    if (request.headers.containsKey('authorization')) {
+      return http.Response('<Error>two auths</Error>', 400);
+    }
+    if (request.method == 'PUT') {
+      if (photoUploadFailures > 0) {
+        photoUploadFailures--;
+        return http.Response('<Error>down</Error>', 500);
+      }
+      if (request.bodyBytes.length != photoSizes[id]) {
+        return http.Response('<Error>length</Error>', 403);
+      }
+      photoObjects[id] = Uint8List.fromList(request.bodyBytes);
+      return http.Response('', 200);
+    }
+    final bytes = photoObjects[id];
+    return bytes == null
+        ? http.Response('<Error>NoSuchKey</Error>', 404)
+        : http.Response.bytes(bytes, 200);
   }
 
   /// The endpoints of people who aren't signed in.

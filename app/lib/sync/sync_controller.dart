@@ -575,6 +575,8 @@ class SyncController extends Notifier<SyncState> {
       await _rememberKey(vault.keyId);
     });
     await syncNow(); // Seals what's on the server.
+    // The photos too: those this device lacks first, then each is sealed.
+    unawaited(_photosFollow());
   }
 
   /// Enters the encryption key or the recovery code on this device.
@@ -615,6 +617,8 @@ class SyncController extends Notifier<SyncState> {
   /// next sync seals it all again.
   Future<void> turnOffEncryption(String password) => _alone((engine) async {
     await engine.sync();
+    // While this device still has the key: every photo, to upload it plain.
+    await _fetchPhotos();
     var dropped = const <DroppedRecord>[];
     try {
       // First, to find out whether the password is right.
@@ -625,11 +629,31 @@ class SyncController extends Notifier<SyncState> {
       await engine.api.turnOffEncryption(password);
     }
     await _forgetKey(upload: false);
+    unawaited(matchPhotos?.call());
     // Removed because they didn't open: this device's copies go back.
     await ref.read(databaseProvider).queueForSync([
       for (final d in dropped) (d.type, d.id),
     ]);
   });
+
+  /// Set by the photo service: downloads every photo this device lacks.
+  Future<void> Function()? fetchPhotos;
+
+  /// Set by the photo service: re-uploads photos to match the encryption.
+  Future<void> Function()? matchPhotos;
+
+  Future<void> _fetchPhotos() async {
+    try {
+      await fetchPhotos?.call();
+    } on Object catch (e) {
+      appLog.warning('photos', 'Could not fetch the photos: $e');
+    }
+  }
+
+  Future<void> _photosFollow() async {
+    await _fetchPhotos();
+    await matchPhotos?.call();
+  }
 
   /// Gives up on what's sealed on the server: it's deleted, encryption is
   /// off, and the tasks on this device are uploaded.

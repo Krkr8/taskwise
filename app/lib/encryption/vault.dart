@@ -179,6 +179,44 @@ class Vault {
     ]),
   );
 
+  // ---------------------------------------------------------------- photos
+
+  static List<int> _photoAad(String photoId) =>
+      utf8.encode('taskwise photo 1:$photoId');
+
+  /// [plain] sealed for the photo storage: `TWP1`, the key id's length, the
+  /// key id, then nonce, ciphertext and tag. Tied to [photoId], so the server
+  /// can't swap two photos.
+  Future<Uint8List> sealPhoto(String photoId, List<int> plain) async {
+    final id = ascii.encode(keyId);
+    final box = await _seal(_key, plain, _photoAad(photoId));
+    return Uint8List.fromList([
+      ...ascii.encode('TWP1'),
+      id.length,
+      ...id,
+      ...box,
+    ]);
+  }
+
+  /// What [sealPhoto] got. Throws [VaultException] for another key, another
+  /// photo, or a changed byte.
+  Future<Uint8List> openPhoto(String photoId, List<int> sealed) async {
+    final head = [
+      ...ascii.encode('TWP1'),
+      keyId.length,
+      ...ascii.encode(keyId),
+    ];
+    if (sealed.length < head.length) throw const VaultException('Too short');
+    for (var i = 0; i < head.length; i++) {
+      if (sealed[i] != head[i]) {
+        throw const VaultException('Sealed with another key');
+      }
+    }
+    return Uint8List.fromList(
+      await _open(_key, sealed.sublist(head.length), _photoAad(photoId)),
+    );
+  }
+
   // --------------------------------------------------------- notifications
 
   static const _textPrefix = 'enc1:';

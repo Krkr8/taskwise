@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException, HandshakeException;
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:taskwise_shared/taskwise_shared.dart';
@@ -118,6 +119,12 @@ typedef PullPage = ({
 
 /// A record to remove from the server: sealed in a way nobody can open.
 typedef DroppedRecord = ({String type, String id, String updatedAt});
+
+/// The account's photo space (M21): all in bytes.
+typedef PhotoQuota = ({int quotaBytes, int usedBytes, int maxBytes});
+
+/// Where to PUT a photo's bytes, with exactly these headers.
+typedef PhotoUpload = ({Uri url, Map<String, String> headers});
 
 /// HTTP client for the sync API (docs/sync-api.md).
 class SyncApi {
@@ -589,6 +596,91 @@ class SyncApi {
   /// Revokes a device's token (this device too: that's signing out).
   Future<void> revokeDevice(String id) =>
       _send('DELETE', '/devices/${Uri.encodeComponent(id)}');
+
+  // ---------------------------------------------------------------- photos
+
+  /// The account's photo space. Throws [SyncHttpException] 404 (code
+  /// `photos_not_configured`, or `not_found` before 1.11.0) when the server
+  /// has no photos.
+  Future<PhotoQuota> photoQuota() async {
+    final json = await _send('GET', '/photos');
+    return (
+      quotaBytes: json['quotaBytes']! as int,
+      usedBytes: json['usedBytes']! as int,
+      maxBytes: json['maxBytes']! as int,
+    );
+  }
+
+  /// Counts photo [id] of [size] bytes and gets its upload link.
+  Future<PhotoUpload> photoUpload(String id, int size) async {
+    final json = await _send('POST', '/photos', body: {'id': id, 'size': size});
+    return (
+      url: Uri.parse(json['url']! as String),
+      headers: (json['headers']! as Map).cast<String, String>(),
+    );
+  }
+
+  /// The download link of photo [id].
+  Future<Uri> photoDownload(String id) async => Uri.parse(
+    (await _send('GET', '/photos/${Uri.encodeComponent(id)}'))['url']!
+        as String,
+  );
+
+  Future<void> deletePhoto(String id) =>
+      _send('DELETE', '/photos/${Uri.encodeComponent(id)}');
+
+  /// PUTs [bytes] to the storage (no token: the link is signed).
+  Future<void> putPhotoBytes(PhotoUpload upload, List<int> bytes) async {
+    final request = http.Request('PUT', upload.url)
+      ..bodyBytes = bytes
+      ..headers.addAll({
+        // The length is set from the body (a browser refuses to set it).
+        for (final MapEntry(:key, :value) in upload.headers.entries)
+          if (key.toLowerCase() != 'content-length') key: value,
+      });
+    final response = await _storageCall(() => _client.send(request));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SyncHttpException(
+        response.statusCode,
+        'storage_${response.statusCode}',
+        'The photo storage answered ${response.statusCode}',
+      );
+    }
+  }
+
+  /// GETs a photo's bytes from the storage; null when it isn't there.
+  Future<Uint8List?> getPhotoBytes(Uri url) async {
+    final response = await _storageCall(
+      () => _client.send(http.Request('GET', url)),
+    );
+    if (response.statusCode == 404) return null;
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SyncHttpException(
+        response.statusCode,
+        'storage_${response.statusCode}',
+        'The photo storage answered ${response.statusCode}',
+      );
+    }
+    return response.bodyBytes;
+  }
+
+  Future<http.Response> _storageCall(
+    Future<http.StreamedResponse> Function() send,
+  ) async {
+    try {
+      return await http.Response.fromStream(
+        await send().timeout(const Duration(seconds: 60)),
+      ).timeout(const Duration(seconds: 60));
+    } on TimeoutException {
+      throw const SyncNetworkException('The photo storage took too long');
+    } on SocketException catch (e) {
+      throw SyncNetworkException(e.message);
+    } on HandshakeException catch (e) {
+      throw SyncNetworkException(e.message);
+    } on http.ClientException catch (e) {
+      throw SyncNetworkException(e.message);
+    }
+  }
 
   void close() => _client.close();
 

@@ -24,6 +24,7 @@ import 'ui/shared/web/open_task_listener.dart';
 import 'update/update_controller.dart';
 import 'notifications/push_plan_uploader.dart';
 import 'notifications/web_push_renewer.dart';
+import 'photos/photo_providers.dart';
 
 /// Root widget: theme, language/RTL and time format come from settings.
 class TaskwiseApp extends ConsumerWidget {
@@ -35,7 +36,7 @@ class TaskwiseApp extends ConsumerWidget {
     final design = ref.watch(appDesignProvider);
     final spec = designSpec(design);
     // Starts the reminder scheduler, missed repeats, location reminders,
-    // Siri's inbox, the update checks, sync and the web push renewal (kept
+    // Siri's inbox, the update checks, sync, photos and the web push renewal (kept
     // alive by these watches).
     ref
       ..watch(reminderSchedulerProvider)
@@ -45,6 +46,7 @@ class TaskwiseApp extends ConsumerWidget {
       ..watch(assistantSyncProvider)
       ..watch(updateControllerProvider)
       ..watch(locationReminderSyncProvider)
+      ..watch(photoServiceProvider)
       ..watch(syncControllerProvider);
     ref.listen(
       appSettingsProvider,

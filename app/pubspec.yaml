@@ -38,6 +38,7 @@ dependencies:
   # Taskwise's own Android code (location reminders, saving files).
   taskwise_android:
     path: packages/taskwise_android
+  image: 4.13.1
 
 dev_dependencies:
   flutter_test:

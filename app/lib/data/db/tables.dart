@@ -210,3 +210,35 @@ class GradeItems extends Table with SyncColumns {
   TextColumn get subjectId => text()();
   TextColumn get data => text()();
 }
+
+// Photos (1.11.0): local to each device, never synced. The item record only
+// names its photo (`photoId`); the bytes live in S3 storage on the server.
+
+/// The photos this device has, plain (opened). [sealedKey] says how the
+/// server's copy is sealed: the key id, '' when plain, null when unknown.
+@DataClassName('PhotoCacheRow')
+class PhotoCache extends Table {
+  TextColumn get id => text()();
+  BlobColumn get bytes => blob()();
+  TextColumn get sealedKey => text().nullable()();
+
+  /// When this device last showed or stored it (UTC ms).
+  IntColumn get usedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// What this device still has to do on the server for a photo: `upload` it
+/// (from [PhotoCache]) or `delete` it, not before [notBefore] (UTC ms; a
+/// deleted item's photo waits so that Undo can cancel it).
+@DataClassName('PhotoOpRow')
+class PhotoOps extends Table {
+  TextColumn get photoId => text()();
+  TextColumn get op => text()();
+  IntColumn get notBefore => integer()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {photoId};
+}

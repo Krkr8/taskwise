@@ -247,12 +247,12 @@ void main() {
     final codec = RecordCodec(db);
     await codec.write('listItem', {
       ...item.toJson(),
-      'photoId': 'p1',
+      'coverTint': 'p1',
       'updatedAt': '2026-12-09T19:00:01.000Z',
     });
     await lists.saveItem(item.copyWith(notes: 'Edited'));
     final stored = await codec.read('listItem', item.id);
-    expect(stored!['photoId'], 'p1');
+    expect(stored!['coverTint'], 'p1');
     expect(stored['notes'], 'Edited');
   });
 
