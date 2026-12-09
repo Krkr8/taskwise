@@ -188,6 +188,19 @@ flutter drive --profile -d linux \
 
 Peak: 284 MB. Between runs the numbers move by about 10 MB (the Dart garbage collector decides when to give memory back). Opening the details after each new task costs no lasting memory: the second round with the details open ended lower than the round with them closed, so nothing leaks.
 
+## Lists (1.9.0)
+
+Since 1.9.0 the test also fills five lists with 500 items (a 300-item series list, a third of it rated and in progress, plus four lists of 50) and, after the calendar, times opening the Lists tab, opening the 300-item list, and flinging through it. Run it for one design with `--dart-define=DESIGNS=brutal`.
+
+Profile build, 2,000 tasks and 500 list items, Brutal, Fedora laptop, 2026-12-09:
+
+| design | look | design→list | tab→list | scroll frame p50/p90/max | scroll frames >16ms | open task | tick done | search | month view | next month | lists tab | open 300-item list | list scroll p50/p90/max | list frames >16ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| brutal | desktop | 46 (22.0) | 19 (1.6) | 0.2/1.0/5.7 | 0/805 | 47 (13.0) | 316 (22.9) | 234 (31.1) | 44 (22.4) | 39 (19.2) | 21 (3.7) | 46 (10.8) | 0.2/0.8/2.3 | 0/800 |
+| brutal | phone | 30 (10.3) | 18 (0.9) | 0.2/1.0/2.0 | 0/803 | 40 (4.8) | 309 (18.4) | 150 (9.2) | 34 (13.6) | 34 (14.9) | 21 (4.3) | 36 (7.3) | 0.2/0.7/3.3 | 0/802 |
+
+The Lists tab shows in about 20 ms, the 300-item list in under 50 ms, and no list frame took more than 16 ms. The 500 items didn't slow the task screens either.
+
 ## Web
 
 Measured on 2026-11-27 with the release web build (`flutter build web --pwa-strategy=none`, the same files the site serves under `/app/`), in Chrome for Testing 158 on the Fedora laptop, **headless with software rendering** (no GPU). Real browsers with a GPU should do at least as well. 2,000 tasks, spread like the desktop test's, were imported with Settings → Backup → Import from a file (a file made with the same generator idea; no subtasks, tags or reminders).

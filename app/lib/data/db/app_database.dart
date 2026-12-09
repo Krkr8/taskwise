@@ -176,7 +176,14 @@ class AppDatabase extends _$AppDatabase {
   /// Whether there is anything a person made here: what signing in as
   /// someone else asks about.
   Future<bool> hasUserData() async {
-    for (final table in ['tasks', 'categories', 'tags', 'places']) {
+    for (final table in [
+      'tasks',
+      'categories',
+      'tags',
+      'places',
+      'task_lists',
+      'list_items',
+    ]) {
       final found = await customSelect(
         'SELECT 1 FROM $table WHERE deleted = 0 LIMIT 1',
       ).get();
@@ -198,6 +205,10 @@ class AppDatabase extends _$AppDatabase {
           reminders,
           places,
           taskTargetDevices,
+          taskLists,
+          listItems,
+          listParts,
+          watchLogs,
           syncOutbox,
         ]) {
           await delete(table).go();

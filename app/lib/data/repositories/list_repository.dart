@@ -23,31 +23,49 @@ class ListRepository extends RepositoryBase {
         (rows) => rows.map(toList).toList()..sort(_bySortOrder),
       );
 
-  Future<List<TaskList>> getLists() => watchLists().first;
+  /// One-shot reads (also safe inside a transaction, unlike a stream).
+  Future<List<TaskList>> getLists() async =>
+      (await (db.select(
+          db.taskLists,
+        )..where((l) => l.deleted.not())).get()).map(toList).toList()
+        ..sort(_bySortOrder);
+
+  Future<List<ListItem>> _getItems([String? listId]) async =>
+      (await _liveItems(listId: listId).get())..sort(_itemOrder);
+
+  /// Live items (optionally one [id], or those of [listId]). An item
+  /// counts only while it and its list do: deleting a list tombstones the
+  /// items this device knows, and one another device added meanwhile
+  /// arrives later, live; this keeps it out everywhere (no reminder, stats
+  /// or search) without writing anything.
+  Selectable<ListItem> _liveItems({String? id, String? listId}) => db
+      .customSelect(
+        'SELECT i.* FROM list_items i '
+        'JOIN task_lists l ON l.id = i.list_id AND l.deleted = 0 '
+        'WHERE i.deleted = 0'
+        '${id == null ? '' : ' AND i.id = ?'}'
+        '${listId == null ? '' : ' AND i.list_id = ?'}',
+        variables: [
+          if (id != null) Variable.withString(id),
+          if (listId != null) Variable.withString(listId),
+        ],
+        readsFrom: {db.listItems, db.taskLists},
+      )
+      .asyncMap((row) async => toItem(await db.listItems.mapFromRow(row)));
 
   Stream<List<ListItem>> watchItems(String listId) =>
-      (db.select(db.listItems)
-            ..where((i) => i.listId.equals(listId) & i.deleted.not()))
+      _liveItems(listId: listId)
           .watch()
-          .map((rows) => rows.map(toItem).toList()..sort(_itemOrder));
+          .map((items) => items..sort(_itemOrder));
 
   Stream<List<ListItem>> watchAllItems() =>
-      (db.select(db.listItems)..where((i) => i.deleted.not())).watch().map(
-        (rows) => rows.map(toItem).toList()..sort(_itemOrder),
-      );
+      _liveItems().watch().map((items) => items..sort(_itemOrder));
 
-  /// The item, or null if it doesn't exist or is deleted.
-  Future<ListItem?> getItem(String id) async {
-    final row = await (db.select(
-      db.listItems,
-    )..where((i) => i.id.equals(id) & i.deleted.not())).getSingleOrNull();
-    return row == null ? null : toItem(row);
-  }
+  /// The item, or null if it, or its list, doesn't exist or is deleted.
+  Future<ListItem?> getItem(String id) => _liveItems(id: id).getSingleOrNull();
 
   Stream<ListItem?> watchItem(String id) =>
-      (db.select(db.listItems)..where((i) => i.id.equals(id) & i.deleted.not()))
-          .watchSingleOrNull()
-          .map((row) => row == null ? null : toItem(row));
+      _liveItems(id: id).watchSingleOrNull();
 
   /// Seasons first, then episodes, in order.
   Stream<List<ListPart>> watchParts(String itemId) =>
@@ -92,8 +110,10 @@ class ListRepository extends RepositoryBase {
     final today = this.today();
     return statsFor(
       lists: await getLists(),
-      items: await watchAllItems().first,
-      logs: await watchLogs().first,
+      items: await _getItems(),
+      logs: (await (db.select(
+        db.watchLogs,
+      )..where((l) => l.deleted.not())).get()).map(toLog).toList(),
       month: LocalDate(today.year, today.month, 1),
     );
   }
@@ -200,7 +220,7 @@ class ListRepository extends RepositoryBase {
   /// Puts the items of [listId] in the order of [ids] (by hand).
   Future<void> reorderItems(String listId, List<String> ids) =>
       db.transaction(() async {
-        final items = {for (final i in await watchItems(listId).first) i.id: i};
+        final items = {for (final i in await _getItems(listId)) i.id: i};
         for (final (index, id) in ids.indexed) {
           final item = items[id];
           if (item != null && item.sortOrder != index) {
@@ -279,7 +299,7 @@ class ListRepository extends RepositoryBase {
         if (type == null ? watchable.contains(l.type) : l.type == type) l.id,
     };
     final candidates = [
-      for (final item in await watchAllItems().first)
+      for (final item in await _getItems())
         if (lists.contains(item.listId) &&
             item.status == ItemStatus.planned &&
             !item.done)
@@ -553,7 +573,7 @@ class ListRepository extends RepositoryBase {
   }
 
   Future<int> _nextItemOrder(String listId) async {
-    final items = await watchItems(listId).first;
+    final items = await _getItems(listId);
     return items.isEmpty ? 0 : items.map((i) => i.sortOrder).reduce(max) + 1;
   }
 

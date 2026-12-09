@@ -118,10 +118,16 @@ void main() {
   ) async {
     await app.tester.runAsync(() => app.settings.setShowListsTab(false));
     final repo = app.container.read(listRepositoryProvider);
-    final item = (await app.tester.runAsync(() async {
-      final list = await repo.createList('Anime', ListType.anime, 0xFF1E88E5);
-      return repo.addItem(list.id, 'One Piece');
-    }))!;
+    // One write at a time, letting the widgets' queries catch up between
+    // them: a query the first write wakes runs on the test's fake clock and
+    // would hold the database while the second write waits on real time.
+    final list = (await app.tester.runAsync(
+      () => repo.createList('Anime', ListType.anime, 0xFF1E88E5),
+    ))!;
+    await settle(app.tester);
+    final item = (await app.tester.runAsync(
+      () => repo.addItem(list.id, 'One Piece'),
+    ))!;
     await settle(app.tester);
     app.container
         .read(openTaskRequestProvider.notifier)

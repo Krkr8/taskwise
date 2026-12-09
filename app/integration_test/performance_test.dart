@@ -83,6 +83,9 @@ class Result {
   late Timed search;
   late Timed month;
   late Timed nextMonth;
+  late Timed listsTab;
+  late Timed openList;
+  late FrameStats listScroll;
 }
 
 /// How long an action took until the screen showed its result, and the
@@ -144,6 +147,8 @@ void main() {
     seedWatch.stop();
     // ignore: avoid_print
     print('Seeded $taskCount tasks in ${seedWatch.elapsedMilliseconds} ms');
+    await seedLists(container);
+    await settle(tester);
 
     // Show every design once first, so loading its fonts the first time
     // doesn't count against it.
@@ -329,6 +334,43 @@ Future<void> measure(
   await settle(tester);
   await tester.tap(_labelled(l10n.calendarWeek));
   await settle(tester);
+
+  // 10. The Lists tab, 11. opening the 300-item list, 12. scrolling it.
+  bool listsShown() => find.text(l10n.listsPick).evaluate().isNotEmpty;
+  r.listsTab = await time(
+    () async =>
+        container.read(shellTabProvider.notifier).select(ShellTab.lists),
+    listsShown,
+  );
+  await settle(tester);
+  bool itemsShown() => find.text(_bigListFirst).evaluate().isNotEmpty;
+  r.openList = await time(
+    () => tester.tap(find.text(_bigList).last),
+    itemsShown,
+  );
+  await settle(tester);
+  // The first item scrolls away: fling from where the list is.
+  final from = tester
+      .getRect(
+        find
+            .ancestor(
+              of: find.text(_bigListFirst),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      )
+      .center;
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  r.listScroll = await frameStats(() async {
+    for (final dy in const <double>[-1500, -1500, -1500, 1500, 1500, 1500]) {
+      await tester.flingFrom(from, Offset(0, dy), 2500);
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+    }
+  });
+  binding.framePolicy = policy;
+  await settle(tester);
+  tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+  await settle(tester);
   // ignore: avoid_print
   print('${r.design}/${r.look} done');
 }
@@ -389,16 +431,20 @@ String table(List<Result> results) {
     ..writeln(
       '| design | look | design→list | tab→list | scroll frame p50/p90/max '
       '| scroll frames >16ms | open task '
-      '| tick done | search (6 letters, clear) | month view | next month |',
+      '| tick done | search (6 letters, clear) | month view | next month '
+      '| lists tab | open 300-item list | list scroll p50/p90/max '
+      '| list frames >16ms |',
     )
-    ..writeln('|---|---|---|---|---|---|---|---|---|---|---|');
+    ..writeln('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (final r in results) {
     final s = r.scroll;
     b.writeln(
       '| ${r.design} | ${r.look} | ${t(r.designSwitch)} | ${t(r.tab)} '
       '| ${s.buildText} | ${s.slow}/${s.frames} '
       '| ${t(r.open)} | ${t(r.tick)} | ${t(r.search)} '
-      '| ${t(r.month)} | ${t(r.nextMonth)} |',
+      '| ${t(r.month)} | ${t(r.nextMonth)} '
+      '| ${t(r.listsTab)} | ${t(r.openList)} '
+      '| ${r.listScroll.buildText} | ${r.listScroll.slow}/${r.listScroll.frames} |',
     );
   }
   return b.toString();
@@ -556,3 +602,42 @@ const _words = [
   'library books',
   'tax forms',
 ];
+
+const _bigList = 'Perf series';
+const _bigListFirst = 'Show 000';
+
+/// 500 list items: a 300-item series list (some rated, some watched) and
+/// four smaller lists.
+Future<void> seedLists(ProviderContainer container) async {
+  final lists = container.read(listRepositoryProvider);
+  final random = math.Random(7);
+  final big = await lists.createList(_bigList, ListType.series, 0xFF3949AB);
+  for (var i = 0; i < 300; i++) {
+    final item = await lists.addItem(
+      big.id,
+      'Show ${i.toString().padLeft(3, '0')}',
+    );
+    if (i % 3 == 0) {
+      await lists.saveItem(
+        item.copyWith(
+          rating: () => 1 + random.nextInt(10),
+          season: () => 1 + random.nextInt(4),
+          episode: () => random.nextInt(12),
+          status: ItemStatus.watching,
+        ),
+      );
+    }
+    if (i % 10 == 0) await lists.addEpisode(item.id);
+  }
+  for (final (name, type) in [
+    ('Perf anime', ListType.anime),
+    ('Perf films', ListType.films),
+    ('Perf later', ListType.watchLater),
+    ('Perf books', ListType.custom),
+  ]) {
+    final list = await lists.createList(name, type, 0xFFD81B60);
+    for (var i = 0; i < 50; i++) {
+      await lists.addItem(list.id, '$name $i');
+    }
+  }
+}

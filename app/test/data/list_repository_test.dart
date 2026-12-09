@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show Variable;
+
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -218,6 +220,76 @@ void main() {
     await sub.cancel();
     expect(seen.last, 1);
   });
+
+  test(
+    'lists are the account\'s data: asked about, and removed with it',
+    () async {
+      final list = await lists.createList('Films', ListType.films, 1);
+      final item = await lists.addItem(list.id, 'Dune');
+      await lists.addEpisode(item.id);
+      await lists.savePart(item.id, season: 1, rating: () => 8);
+      expect(await db.hasUserData(), isTrue, reason: 'only lists here');
+
+      await db.deleteSyncedData(deviceId: 'dev');
+      expect(await lists.getLists(), isEmpty);
+      for (final table in ['list_items', 'list_parts', 'watch_logs']) {
+        final rows = await db.customSelect('SELECT id FROM $table').get();
+        expect(rows, isEmpty, reason: table);
+      }
+      expect(await db.hasUserData(), isFalse);
+    },
+  );
+
+  test(
+    'an item that arrives after its list was deleted stays hidden',
+    () async {
+      // Another device added it offline while this one deleted the list.
+      final list = await lists.createList('Anime', ListType.anime, 1);
+      final seen = <List<String>>[];
+      final sub = lists.watchAllItems().listen(
+        (items) => seen.add([for (final i in items) i.title]),
+      );
+      final early = await lists.addItem(list.id, 'Early');
+      await lists.saveItem(
+        early.copyWith(
+          schedule: () => ContinuingSchedule(
+            rule: RecurrenceRule(
+              frequency: Frequency.weekly,
+              start: LocalDate(2026, 10, 20),
+            ).toString(),
+            minutes: 1200,
+            remind: true,
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(seen.last, ['Early']);
+
+      // The list's tombstone arrives from the other device, without its
+      // children (they reach that device only later).
+      await db.customUpdate(
+        'UPDATE task_lists SET deleted = 1 WHERE id = ?',
+        variables: [Variable.withString(list.id)],
+        updates: {db.taskLists},
+      );
+      final late = ListItem(
+        id: 'late',
+        listId: list.id,
+        title: 'Late',
+        createdAt: clock.current,
+        updatedAt: clock.current,
+      );
+      await lists.saveItem(late);
+      await pumpEventQueue(times: 50);
+      await sub.cancel();
+
+      expect(seen.last, isEmpty, reason: 'no reminder, no stats, no search');
+      expect(await lists.getItem(early.id), isNull);
+      expect(await lists.getItem('late'), isNull);
+      expect(await lists.watchItems(list.id).first, isEmpty);
+      expect((await lists.watchStats().first).rated, 0);
+    },
+  );
 
   test('items can be put in any order', () async {
     final list = await lists.createList('Films', ListType.films, 1);
