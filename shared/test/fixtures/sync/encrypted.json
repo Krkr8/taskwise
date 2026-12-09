@@ -1,0 +1,35 @@
+{
+  "_comment": "A vault and what it sealed (docs/encryption.md). Made once: later versions must still open it.",
+  "key": "correct horse battery staple — مفتاح",
+  "recoveryCode": "F90S-JF5Z-4E9G-GFW9-FTS0-JQ0H",
+  "keyId": "9fba7cc9c0c39bc7bdb6e58aede616dc",
+  "wrapped": {
+    "v": 1,
+    "salt": "x6fRDVCDHnd7cDWLXYtw8w==",
+    "byKey": "XD96vxt5s1d5o81K2chNT4MsB9Ud4BErVqdoMj3QFDp/qeoyJEM86wogsu27MAIiGIK6h7AfZzF7jXt4",
+    "byCode": "0IPjK90oTk4/pgkZZFr3tRZW046Y1bPvVTPJQWyITbvuGGvjwZ/fuQYsRyiVzOj1G4m8aI2yNqkX+2Xa"
+  },
+  "vault": "1.9fba7cc9c0c39bc7bdb6e58aede616dc.2i7+rknhtRbmuGXOwYDlrLKhmydTtBBn3W1AKcolZAM=",
+  "type": "subtask",
+  "record": {
+    "id": "0199a3c0-0000-7000-8000-000000000011",
+    "updatedAt": "2026-10-30T09:00:00.000Z",
+    "deleted": false,
+    "updatedByDevice": "laptop",
+    "taskId": "0199a3c0-0000-7000-8000-000000000001",
+    "title": "Check the date — حليب",
+    "done": false,
+    "position": 1
+  },
+  "sealed": {
+    "id": "0199a3c0-0000-7000-8000-000000000011",
+    "updatedAt": "2026-10-30T09:00:00.000Z",
+    "deleted": false,
+    "updatedByDevice": "laptop",
+    "taskId": "0199a3c0-0000-7000-8000-000000000001",
+    "enc": "1.9fba7cc9c0c39bc7bdb6e58aede616dc.qWr8CTT7c96D7wc5QXb+BO5TzGooIbdiMa2LWSeEjBjCoUQ1gAv8CSJyTBMP0l9lMalRQglmGk2V8bYCor+TA/paziZz2ODIds1l+nt3JLnN9Jfqjy/ypDIL2obj"
+  },
+  "text": "{\"title\":\"Pay rent\",\"body\":\"اليوم\"}",
+  "sealedText": "enc1:M8T0qMA8rfjtd7JYFAxmSFEoF8FalZ1Kg5yjdDXFomKHmuxQ/EiomyhzCJZOf/rNmvM8yEA6z8ImHDZAPDZlceentss=",
+  "pushKey": "nVVING6IdoPg/uCJmjA/9aoONMjlL3mZXvJMXC5QBYo="
+}
