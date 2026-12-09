@@ -829,11 +829,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncStatusLocked =>
-      'Locked. Enter your encryption key to see your tasks here.';
+      'Locked. Enter your encryption key to sync this device.';
 
   @override
   String get syncStatusEncryptionOff =>
-      'Encryption was turned off. Open Settings to continue.';
+      'Encryption was turned off. Syncing has stopped here.';
 
   @override
   String get syncStatusPaused =>
@@ -1036,6 +1036,179 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownerResetButton => 'Set password and sign in';
+
+  @override
+  String get encryptionTitle => 'Encryption';
+
+  @override
+  String get encryptionStatusOff => 'Off';
+
+  @override
+  String get encryptionStatusOn => 'On. Only your devices can read your tasks.';
+
+  @override
+  String get encryptionIntro =>
+      'Lock your tasks with a key before they leave your device, so that nobody can read them on the server. Not even the person who runs it.';
+
+  @override
+  String get encryptionPointKey =>
+      'You choose an encryption key and enter it once on each device.';
+
+  @override
+  String get encryptionPointLoss =>
+      'If you lose the key, the recovery code and all your devices, your tasks are gone for good. Nobody can bring them back.';
+
+  @override
+  String get encryptionPointDevices =>
+      'All your devices need Taskwise 1.8.0 or newer. Older ones stop syncing.';
+
+  @override
+  String get encryptionPointVisible =>
+      'The server still knows how many tasks you have, when you change them and when your browser should remind you.';
+
+  @override
+  String get encryptionTurnOn => 'Turn on encryption';
+
+  @override
+  String get encryptionKey => 'Encryption key';
+
+  @override
+  String get encryptionKeyAgain => 'Encryption key again';
+
+  @override
+  String get encryptionKeyHint =>
+      'At least 12 characters. Four random words are a good key.';
+
+  @override
+  String get encryptionKeyTooShort => 'At least 12 characters';
+
+  @override
+  String get encryptionKeyMismatch => 'The two keys aren\'t the same.';
+
+  @override
+  String get encryptionKeyIsPassword =>
+      'Choose a key that isn\'t your password. The server sees your password when you sign in.';
+
+  @override
+  String get encryptionPassword => 'Your Taskwise password';
+
+  @override
+  String get encryptionContinue => 'Continue';
+
+  @override
+  String get encryptionShowKey => 'Show key';
+
+  @override
+  String get encryptionHideKey => 'Hide key';
+
+  @override
+  String get recoveryTitle => 'Save your recovery code';
+
+  @override
+  String get recoveryText =>
+      'If you forget your encryption key, this code opens your tasks. Write it down, or save it somewhere safe. Taskwise won\'t show it again.';
+
+  @override
+  String get recoveryCopy => 'Copy the code';
+
+  @override
+  String get recoveryCopied => 'Recovery code copied';
+
+  @override
+  String get recoveryConfirm => 'The last 4 characters of the code';
+
+  @override
+  String get recoveryConfirmWrong =>
+      'That isn\'t how the code ends. Save it first, then type its last 4 characters.';
+
+  @override
+  String get encryptionTurnedOn => 'Encryption is on';
+
+  @override
+  String get encryptionOnText =>
+      'Only your devices can read your tasks. When you sign in on a new device, enter your encryption key there.';
+
+  @override
+  String get encryptionChangeKey => 'Change the encryption key';
+
+  @override
+  String get encryptionChangeKeyHint =>
+      'Also if you forgot it. You get a new recovery code too.';
+
+  @override
+  String get encryptionChangeKeyText =>
+      'The old key and the old recovery code stop working. Your devices stay unlocked.';
+
+  @override
+  String get encryptionKeyChanged => 'Encryption key changed';
+
+  @override
+  String get encryptionTurnOff => 'Turn off encryption';
+
+  @override
+  String get encryptionTurnOffText =>
+      'Your tasks become readable on the server again. Your other devices ask before they sync without encryption.';
+
+  @override
+  String get encryptionTurnedOff => 'Encryption is off';
+
+  @override
+  String get encryptionServerOld =>
+      'Your server doesn\'t have encryption yet. Ask the person who runs it to update it.';
+
+  @override
+  String get encryptionAlreadyOn =>
+      'Encryption was just turned on on another device. Go back and enter that key.';
+
+  @override
+  String get unlockTitle => 'Unlock your tasks';
+
+  @override
+  String get unlockText =>
+      'Your account is encrypted. Enter your encryption key or your recovery code, once on this device.';
+
+  @override
+  String get unlockField => 'Encryption key or recovery code';
+
+  @override
+  String get unlockButton => 'Unlock';
+
+  @override
+  String get unlockWrong =>
+      'That isn\'t your encryption key or your recovery code.';
+
+  @override
+  String get unlockDone => 'Unlocked';
+
+  @override
+  String get unlockForgot => 'Forgot it?';
+
+  @override
+  String get unlockForgotText =>
+      'Is one of your other devices unlocked? Open Settings → Sync → Encryption there and change the key. Then enter the new one here.\n\nYour recovery code works too.\n\nIf you have neither, start over: the encrypted tasks on the server are deleted, encryption is turned off, and the tasks on this device are uploaded again. Tasks that aren\'t on any of your devices are lost.';
+
+  @override
+  String get startOver => 'Start over';
+
+  @override
+  String get startOverTitle => 'Delete the encrypted tasks?';
+
+  @override
+  String get startOverText =>
+      'This deletes your encrypted tasks on the server. It can\'t be undone. The tasks on this device stay.';
+
+  @override
+  String get encryptionOffTitle => 'Encryption was turned off';
+
+  @override
+  String get encryptionOffText =>
+      'Your server says that your account isn\'t encrypted any more.\n\nDid you turn it off or start over on another device? Then turn it off here too. Your tasks are uploaded without encryption.\n\nIf it wasn\'t you, sign out and ask the person who runs your server.';
+
+  @override
+  String get encryptionOffAccept => 'Turn it off here too';
+
+  @override
+  String get encryptionOffShow => 'What now?';
 
   @override
   String get changePassword => 'Change password';

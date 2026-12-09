@@ -282,16 +282,25 @@ List<int> _wrapAad(String keyId, String by) =>
 const _codeLetters = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const _codeLength = 24; // 120 bits.
 
+String _plainCode(String text) => text
+    .toUpperCase()
+    .replaceAll(RegExp(r'[\s\-–—]'), '')
+    .replaceAll('O', '0')
+    .replaceAll(RegExp('[IL]'), '1');
+
 /// A typed recovery code without its dashes, or null if it can't be one.
 String? _parseCode(String text) {
-  final code = text
-      .toUpperCase()
-      .replaceAll(RegExp(r'[\s\-–—]'), '')
-      .replaceAll('O', '0')
-      .replaceAll(RegExp('[IL]'), '1');
+  final code = _plainCode(text);
   return RegExp('^[$_codeLetters]{$_codeLength}\$').hasMatch(code)
       ? code
       : null;
+}
+
+/// Whether [typed] is how [code] ends (its last 4 characters): what a person
+/// who saved it can tell.
+bool isEndOfCode(String typed, String code) {
+  final plain = _plainCode(typed);
+  return plain.length == 4 && _plainCode(code).endsWith(plain);
 }
 
 Future<SecretKeyData> _fromCode(String code, List<int> salt) async {

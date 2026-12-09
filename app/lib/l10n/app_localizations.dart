@@ -1361,13 +1361,13 @@ abstract class AppLocalizations {
   /// No description provided for @syncStatusLocked.
   ///
   /// In en, this message translates to:
-  /// **'Locked. Enter your encryption key to see your tasks here.'**
+  /// **'Locked. Enter your encryption key to sync this device.'**
   String get syncStatusLocked;
 
   /// No description provided for @syncStatusEncryptionOff.
   ///
   /// In en, this message translates to:
-  /// **'Encryption was turned off. Open Settings to continue.'**
+  /// **'Encryption was turned off. Syncing has stopped here.'**
   String get syncStatusEncryptionOff;
 
   /// No description provided for @syncStatusPaused.
@@ -1675,6 +1675,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set password and sign in'**
   String get ownerResetButton;
+
+  /// No description provided for @encryptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption'**
+  String get encryptionTitle;
+
+  /// No description provided for @encryptionStatusOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get encryptionStatusOff;
+
+  /// No description provided for @encryptionStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Only your devices can read your tasks.'**
+  String get encryptionStatusOn;
+
+  /// No description provided for @encryptionIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock your tasks with a key before they leave your device, so that nobody can read them on the server. Not even the person who runs it.'**
+  String get encryptionIntro;
+
+  /// No description provided for @encryptionPointKey.
+  ///
+  /// In en, this message translates to:
+  /// **'You choose an encryption key and enter it once on each device.'**
+  String get encryptionPointKey;
+
+  /// No description provided for @encryptionPointLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'If you lose the key, the recovery code and all your devices, your tasks are gone for good. Nobody can bring them back.'**
+  String get encryptionPointLoss;
+
+  /// No description provided for @encryptionPointDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'All your devices need Taskwise 1.8.0 or newer. Older ones stop syncing.'**
+  String get encryptionPointDevices;
+
+  /// No description provided for @encryptionPointVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'The server still knows how many tasks you have, when you change them and when your browser should remind you.'**
+  String get encryptionPointVisible;
+
+  /// No description provided for @encryptionTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on encryption'**
+  String get encryptionTurnOn;
+
+  /// No description provided for @encryptionKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption key'**
+  String get encryptionKey;
+
+  /// No description provided for @encryptionKeyAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption key again'**
+  String get encryptionKeyAgain;
+
+  /// No description provided for @encryptionKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters. Four random words are a good key.'**
+  String get encryptionKeyHint;
+
+  /// No description provided for @encryptionKeyTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters'**
+  String get encryptionKeyTooShort;
+
+  /// No description provided for @encryptionKeyMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The two keys aren\'t the same.'**
+  String get encryptionKeyMismatch;
+
+  /// No description provided for @encryptionKeyIsPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a key that isn\'t your password. The server sees your password when you sign in.'**
+  String get encryptionKeyIsPassword;
+
+  /// No description provided for @encryptionPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Taskwise password'**
+  String get encryptionPassword;
+
+  /// No description provided for @encryptionContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get encryptionContinue;
+
+  /// No description provided for @encryptionShowKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get encryptionShowKey;
+
+  /// No description provided for @encryptionHideKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get encryptionHideKey;
+
+  /// No description provided for @recoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your recovery code'**
+  String get recoveryTitle;
+
+  /// No description provided for @recoveryText.
+  ///
+  /// In en, this message translates to:
+  /// **'If you forget your encryption key, this code opens your tasks. Write it down, or save it somewhere safe. Taskwise won\'t show it again.'**
+  String get recoveryText;
+
+  /// No description provided for @recoveryCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the code'**
+  String get recoveryCopy;
+
+  /// No description provided for @recoveryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code copied'**
+  String get recoveryCopied;
+
+  /// No description provided for @recoveryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The last 4 characters of the code'**
+  String get recoveryConfirm;
+
+  /// No description provided for @recoveryConfirmWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t how the code ends. Save it first, then type its last 4 characters.'**
+  String get recoveryConfirmWrong;
+
+  /// No description provided for @encryptionTurnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption is on'**
+  String get encryptionTurnedOn;
+
+  /// No description provided for @encryptionOnText.
+  ///
+  /// In en, this message translates to:
+  /// **'Only your devices can read your tasks. When you sign in on a new device, enter your encryption key there.'**
+  String get encryptionOnText;
+
+  /// No description provided for @encryptionChangeKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the encryption key'**
+  String get encryptionChangeKey;
+
+  /// No description provided for @encryptionChangeKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Also if you forgot it. You get a new recovery code too.'**
+  String get encryptionChangeKeyHint;
+
+  /// No description provided for @encryptionChangeKeyText.
+  ///
+  /// In en, this message translates to:
+  /// **'The old key and the old recovery code stop working. Your devices stay unlocked.'**
+  String get encryptionChangeKeyText;
+
+  /// No description provided for @encryptionKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption key changed'**
+  String get encryptionKeyChanged;
+
+  /// No description provided for @encryptionTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off encryption'**
+  String get encryptionTurnOff;
+
+  /// No description provided for @encryptionTurnOffText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tasks become readable on the server again. Your other devices ask before they sync without encryption.'**
+  String get encryptionTurnOffText;
+
+  /// No description provided for @encryptionTurnedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption is off'**
+  String get encryptionTurnedOff;
+
+  /// No description provided for @encryptionServerOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server doesn\'t have encryption yet. Ask the person who runs it to update it.'**
+  String get encryptionServerOld;
+
+  /// No description provided for @encryptionAlreadyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption was just turned on on another device. Go back and enter that key.'**
+  String get encryptionAlreadyOn;
+
+  /// No description provided for @unlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock your tasks'**
+  String get unlockTitle;
+
+  /// No description provided for @unlockText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is encrypted. Enter your encryption key or your recovery code, once on this device.'**
+  String get unlockText;
+
+  /// No description provided for @unlockField.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption key or recovery code'**
+  String get unlockField;
+
+  /// No description provided for @unlockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlockButton;
+
+  /// No description provided for @unlockWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t your encryption key or your recovery code.'**
+  String get unlockWrong;
+
+  /// No description provided for @unlockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocked'**
+  String get unlockDone;
+
+  /// No description provided for @unlockForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot it?'**
+  String get unlockForgot;
+
+  /// No description provided for @unlockForgotText.
+  ///
+  /// In en, this message translates to:
+  /// **'Is one of your other devices unlocked? Open Settings → Sync → Encryption there and change the key. Then enter the new one here.\n\nYour recovery code works too.\n\nIf you have neither, start over: the encrypted tasks on the server are deleted, encryption is turned off, and the tasks on this device are uploaded again. Tasks that aren\'t on any of your devices are lost.'**
+  String get unlockForgotText;
+
+  /// No description provided for @startOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get startOver;
+
+  /// No description provided for @startOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the encrypted tasks?'**
+  String get startOverTitle;
+
+  /// No description provided for @startOverText.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes your encrypted tasks on the server. It can\'t be undone. The tasks on this device stay.'**
+  String get startOverText;
+
+  /// No description provided for @encryptionOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption was turned off'**
+  String get encryptionOffTitle;
+
+  /// No description provided for @encryptionOffText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server says that your account isn\'t encrypted any more.\n\nDid you turn it off or start over on another device? Then turn it off here too. Your tasks are uploaded without encryption.\n\nIf it wasn\'t you, sign out and ask the person who runs your server.'**
+  String get encryptionOffText;
+
+  /// No description provided for @encryptionOffAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it off here too'**
+  String get encryptionOffAccept;
+
+  /// No description provided for @encryptionOffShow.
+  ///
+  /// In en, this message translates to:
+  /// **'What now?'**
+  String get encryptionOffShow;
 
   /// No description provided for @changePassword.
   ///

@@ -41,14 +41,20 @@ class AccountFormPage extends StatelessWidget {
   );
 }
 
+/// The shortest encryption key.
+const minEncryptionKeyLength = 12;
+
 /// A password, hidden until the eye is tapped. With [isNew] it has to be
-/// long enough.
+/// long enough. With [encryptionKey] it's one of those (or a recovery code):
+/// browsers must not save it as the account's password.
 class PasswordFormField extends StatefulWidget {
   const PasswordFormField({
     super.key,
     required this.controller,
     required this.label,
     this.isNew = false,
+    this.encryptionKey = false,
+    this.validator,
     this.textInputAction = TextInputAction.next,
     this.onSubmitted,
   });
@@ -56,6 +62,10 @@ class PasswordFormField extends StatefulWidget {
   final TextEditingController controller;
   final String label;
   final bool isNew;
+  final bool encryptionKey;
+
+  /// Checked after the rest.
+  final String? Function(String value)? validator;
   final TextInputAction textInputAction;
   final VoidCallback? onSubmitted;
 
@@ -73,10 +83,23 @@ class _PasswordFormFieldState extends State<PasswordFormField> {
       controller: widget.controller,
       decoration: InputDecoration(
         labelText: widget.label,
-        helperText: widget.isNew ? l10n.passwordTooShort : null,
-        prefixIcon: const Icon(Icons.lock_outline),
+        helperText: !widget.isNew
+            ? null
+            : widget.encryptionKey
+            ? l10n.encryptionKeyHint
+            : l10n.passwordTooShort,
+        helperMaxLines: 3,
+        errorMaxLines: 3,
+        prefixIcon: Icon(
+          widget.encryptionKey ? Icons.key_outlined : Icons.lock_outline,
+        ),
         suffixIcon: IconButton(
-          tooltip: _show ? l10n.passwordHide : l10n.passwordShow,
+          tooltip: switch ((widget.encryptionKey, _show)) {
+            (true, true) => l10n.encryptionHideKey,
+            (true, false) => l10n.encryptionShowKey,
+            (false, true) => l10n.passwordHide,
+            (false, false) => l10n.passwordShow,
+          },
           icon: Icon(
             _show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           ),
@@ -87,16 +110,20 @@ class _PasswordFormFieldState extends State<PasswordFormField> {
       autocorrect: false,
       enableSuggestions: false,
       textInputAction: widget.textInputAction,
-      autofillHints: [
-        widget.isNew ? AutofillHints.newPassword : AutofillHints.password,
-      ],
+      autofillHints: widget.encryptionKey
+          ? null
+          : [widget.isNew ? AutofillHints.newPassword : AutofillHints.password],
       onFieldSubmitted: (_) => widget.onSubmitted?.call(),
       validator: (value) {
         if ((value ?? '').isEmpty) return l10n.fieldRequired;
-        if (widget.isNew && value!.length < minPasswordLength) {
+        if (widget.isNew && widget.encryptionKey) {
+          if (value!.trim().length < minEncryptionKeyLength) {
+            return l10n.encryptionKeyTooShort;
+          }
+        } else if (widget.isNew && value!.length < minPasswordLength) {
           return l10n.passwordTooShort;
         }
-        return null;
+        return widget.validator?.call(value!);
       },
     );
   }

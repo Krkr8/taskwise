@@ -14,6 +14,7 @@ import 'sync/sync_controller.dart';
 import 'ui/designs/design.dart';
 import 'ui/shared/assistant/assistant_action_listener.dart';
 import 'ui/shared/common/storage_warning_bar.dart';
+import 'ui/shared/settings/unlock_page.dart';
 import 'ui/shared/settings/account_link_page.dart';
 import 'ui/shared/update/update_listener.dart';
 import 'ui/shared/web/add_to_home_screen_page.dart';
@@ -102,9 +103,11 @@ class TaskwiseApp extends ConsumerWidget {
         child: NewVersionBar(
           child: AssistantActionListener(
             child: StorageWarningBar(
-              child: AddToHomeScreenGate(
-                child: AccountLinkListener(
-                  child: WebOpenTaskListener(child: spec.shell()),
+              child: UnlockBar(
+                child: AddToHomeScreenGate(
+                  child: AccountLinkListener(
+                    child: WebOpenTaskListener(child: spec.shell()),
+                  ),
                 ),
               ),
             ),

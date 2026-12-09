@@ -10,8 +10,10 @@ import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'change_password_page.dart';
 import 'devices_page.dart';
+import 'encryption_page.dart';
 import 'people_page.dart';
 import 'sign_in_page.dart';
+import 'unlock_page.dart';
 
 /// Settings → Sync: connect to a server, or the connection's status with
 /// "Sync now", "Sign out" and the device list.
@@ -42,6 +44,7 @@ class SyncSection extends ConsumerWidget {
     }
 
     final signedOut = sync.phase == SyncPhase.signedOut;
+    final waiting = isWaitingForKey(sync);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -67,6 +70,16 @@ class SyncSection extends ConsumerWidget {
                 label: Text(l10n.syncSignInAgain),
                 onPressed: () => showSignInPage(context),
               )
+            else if (waiting)
+              FilledButton.icon(
+                icon: const Icon(Icons.lock_open_outlined),
+                label: Text(
+                  sync.phase == SyncPhase.locked
+                      ? l10n.unlockButton
+                      : l10n.encryptionOffShow,
+                ),
+                onPressed: () => showUnlockPage(context),
+              )
             else
               FilledButton.tonalIcon(
                 icon: const Icon(Icons.sync),
@@ -78,7 +91,7 @@ class SyncSection extends ConsumerWidget {
             OutlinedButton.icon(
               icon: const Icon(Icons.logout),
               label: Text(l10n.syncSignOut),
-              onPressed: () => _confirmSignOut(context, ref, sync),
+              onPressed: () => confirmSignOut(context, ref),
             ),
           ],
         ),
@@ -118,63 +131,76 @@ class SyncSection extends ConsumerWidget {
                 ),
               ),
             ),
+          if (!waiting && (sync.account != null || sync.encrypted))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.key_outlined),
+              title: Text(l10n.encryptionTitle),
+              subtitle: Text(
+                sync.encrypted
+                    ? l10n.encryptionStatusOn
+                    : l10n.encryptionStatusOff,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const EncryptionPage()),
+              ),
+            ),
         ],
       ],
     );
   }
+}
 
-  Future<void> _confirmSignOut(
-    BuildContext context,
-    WidgetRef ref,
-    SyncState sync,
-  ) async {
-    final l10n = context.l10n;
-    final host = Uri.parse(sync.serverUrl!).host;
-    // The web: on a shared computer the tasks shouldn't stay in the browser,
-    // so removing them is offered, and ticked.
-    final web = appTarget.isWeb;
-    var removeData = web;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          content: web
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.syncSignOutConfirmWeb(host)),
-                    const SizedBox(height: Spacing.sm),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: removeData,
-                      title: Text(l10n.syncSignOutRemoveData),
-                      onChanged: (value) =>
-                          setState(() => removeData = value ?? false),
-                    ),
-                  ],
-                )
-              : Text(l10n.syncSignOutConfirm(host)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.syncSignOut),
-            ),
-          ],
-        ),
+/// Asks, then signs this device out. Whether it did.
+Future<bool> confirmSignOut(BuildContext context, WidgetRef ref) async {
+  final l10n = context.l10n;
+  final sync = ref.read(syncControllerProvider);
+  final host = Uri.parse(sync.serverUrl!).host;
+  // The web: on a shared computer the tasks shouldn't stay in the browser,
+  // so removing them is offered, and ticked.
+  final web = appTarget.isWeb;
+  var removeData = web;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        content: web
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.syncSignOutConfirmWeb(host)),
+                  const SizedBox(height: Spacing.sm),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: removeData,
+                    title: Text(l10n.syncSignOutRemoveData),
+                    onChanged: (value) =>
+                        setState(() => removeData = value ?? false),
+                  ),
+                ],
+              )
+            : Text(l10n.syncSignOutConfirm(host)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.syncSignOut),
+          ),
+        ],
       ),
-    );
-    if (ok ?? false) {
-      await ref
-          .read(syncControllerProvider.notifier)
-          .signOut(removeLocalData: removeData);
-    }
-  }
+    ),
+  );
+  if (!(ok ?? false)) return false;
+  await ref
+      .read(syncControllerProvider.notifier)
+      .signOut(removeLocalData: removeData);
+  return true;
 }
 
 /// One line about the sync state: "Synced 2 min ago", "Offline...".

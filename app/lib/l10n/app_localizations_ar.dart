@@ -864,11 +864,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم تسجيل الخروج. سجّل الدخول مجددًا لمتابعة المزامنة.';
 
   @override
-  String get syncStatusLocked => 'مقفل. أدخل مفتاح التشفير لترى مهامك هنا.';
+  String get syncStatusLocked => 'مقفل. أدخل مفتاح التشفير لمزامنة هذا الجهاز.';
 
   @override
-  String get syncStatusEncryptionOff =>
-      'أُوقف التشفير. افتح الإعدادات للمتابعة.';
+  String get syncStatusEncryptionOff => 'أُوقف التشفير، فتوقفت المزامنة هنا.';
 
   @override
   String get syncStatusPaused =>
@@ -1073,6 +1072,178 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ownerResetButton => 'حفظ كلمة المرور وتسجيل الدخول';
+
+  @override
+  String get encryptionTitle => 'التشفير';
+
+  @override
+  String get encryptionStatusOff => 'متوقف';
+
+  @override
+  String get encryptionStatusOn => 'يعمل. أجهزتك وحدها تستطيع قراءة مهامك.';
+
+  @override
+  String get encryptionIntro =>
+      'اقفل مهامك بمفتاح قبل أن تغادر جهازك، فلا يستطيع أحد قراءتها على الخادم، ولا حتى الشخص الذي يديره.';
+
+  @override
+  String get encryptionPointKey =>
+      'تختار مفتاح تشفير، وتدخله مرة واحدة على كل جهاز.';
+
+  @override
+  String get encryptionPointLoss =>
+      'إذا فقدت المفتاح ورمز الاسترداد وكل أجهزتك، ضاعت مهامك نهائيًا، ولا يستطيع أحد استعادتها.';
+
+  @override
+  String get encryptionPointDevices =>
+      'تحتاج كل أجهزتك إلى الإصدار 1.8.0 من Taskwise أو أحدث. الإصدارات الأقدم تتوقف عن المزامنة.';
+
+  @override
+  String get encryptionPointVisible =>
+      'يبقى الخادم يعرف عدد مهامك، ومتى تغيّرها، ومتى يجب أن يذكّرك متصفحك.';
+
+  @override
+  String get encryptionTurnOn => 'تشغيل التشفير';
+
+  @override
+  String get encryptionKey => 'مفتاح التشفير';
+
+  @override
+  String get encryptionKeyAgain => 'مفتاح التشفير مرة أخرى';
+
+  @override
+  String get encryptionKeyHint =>
+      '12 حرفًا على الأقل. أربع كلمات عشوائية مفتاح جيد.';
+
+  @override
+  String get encryptionKeyTooShort => '12 حرفًا على الأقل';
+
+  @override
+  String get encryptionKeyMismatch => 'المفتاحان غير متطابقين.';
+
+  @override
+  String get encryptionKeyIsPassword =>
+      'اختر مفتاحًا غير كلمة مرورك، فالخادم يرى كلمة مرورك عند تسجيل الدخول.';
+
+  @override
+  String get encryptionPassword => 'كلمة مرورك في Taskwise';
+
+  @override
+  String get encryptionContinue => 'متابعة';
+
+  @override
+  String get encryptionShowKey => 'إظهار المفتاح';
+
+  @override
+  String get encryptionHideKey => 'إخفاء المفتاح';
+
+  @override
+  String get recoveryTitle => 'احفظ رمز الاسترداد';
+
+  @override
+  String get recoveryText =>
+      'إذا نسيت مفتاح التشفير، يفتح هذا الرمز مهامك. اكتبه أو احفظه في مكان آمن، فلن يظهر مرة أخرى.';
+
+  @override
+  String get recoveryCopy => 'نسخ الرمز';
+
+  @override
+  String get recoveryCopied => 'نُسخ رمز الاسترداد';
+
+  @override
+  String get recoveryConfirm => 'آخر 4 أحرف من الرمز';
+
+  @override
+  String get recoveryConfirmWrong =>
+      'ليست هذه نهاية الرمز. احفظه أولًا، ثم اكتب آخر 4 أحرف منه.';
+
+  @override
+  String get encryptionTurnedOn => 'يعمل التشفير الآن';
+
+  @override
+  String get encryptionOnText =>
+      'أجهزتك وحدها تستطيع قراءة مهامك. عند تسجيل الدخول على جهاز جديد، أدخل مفتاح التشفير هناك.';
+
+  @override
+  String get encryptionChangeKey => 'تغيير مفتاح التشفير';
+
+  @override
+  String get encryptionChangeKeyHint =>
+      'وأيضًا إذا نسيته. ستحصل على رمز استرداد جديد كذلك.';
+
+  @override
+  String get encryptionChangeKeyText =>
+      'يتوقف المفتاح القديم ورمز الاسترداد القديم عن العمل، وتبقى أجهزتك مفتوحة.';
+
+  @override
+  String get encryptionKeyChanged => 'تغيّر مفتاح التشفير';
+
+  @override
+  String get encryptionTurnOff => 'إيقاف التشفير';
+
+  @override
+  String get encryptionTurnOffText =>
+      'تصبح مهامك مقروءة على الخادم من جديد. وتسألك أجهزتك الأخرى قبل أن تزامن دون تشفير.';
+
+  @override
+  String get encryptionTurnedOff => 'أُوقف التشفير';
+
+  @override
+  String get encryptionServerOld =>
+      'خادمك لا يدعم التشفير بعد. اطلب من الشخص الذي يديره تحديثه.';
+
+  @override
+  String get encryptionAlreadyOn =>
+      'شُغّل التشفير للتو على جهاز آخر. ارجع وأدخل ذلك المفتاح.';
+
+  @override
+  String get unlockTitle => 'افتح مهامك';
+
+  @override
+  String get unlockText =>
+      'حسابك مشفّر. أدخل مفتاح التشفير أو رمز الاسترداد، مرة واحدة على هذا الجهاز.';
+
+  @override
+  String get unlockField => 'مفتاح التشفير أو رمز الاسترداد';
+
+  @override
+  String get unlockButton => 'فتح';
+
+  @override
+  String get unlockWrong => 'ليس هذا مفتاح التشفير ولا رمز الاسترداد.';
+
+  @override
+  String get unlockDone => 'فُتحت مهامك';
+
+  @override
+  String get unlockForgot => 'هل نسيته؟';
+
+  @override
+  String get unlockForgotText =>
+      'هل أحد أجهزتك الأخرى مفتوح؟ افتح عليه الإعدادات ← المزامنة ← التشفير وغيّر المفتاح، ثم أدخل الجديد هنا.\n\nرمز الاسترداد يعمل أيضًا.\n\nإن لم يكن لديك أي منهما، فابدأ من جديد: تُحذف المهام المشفّرة على الخادم، ويتوقف التشفير، وتُرفع المهام الموجودة على هذا الجهاز من جديد. أما المهام التي ليست على أي من أجهزتك فتضيع.';
+
+  @override
+  String get startOver => 'البدء من جديد';
+
+  @override
+  String get startOverTitle => 'هل تريد حذف المهام المشفّرة؟';
+
+  @override
+  String get startOverText =>
+      'يحذف هذا مهامك المشفّرة على الخادم، ولا يمكن التراجع عنه. تبقى المهام الموجودة على هذا الجهاز.';
+
+  @override
+  String get encryptionOffTitle => 'أُوقف التشفير';
+
+  @override
+  String get encryptionOffText =>
+      'يقول خادمك إن حسابك لم يعد مشفّرًا.\n\nهل أوقفت التشفير أو بدأت من جديد على جهاز آخر؟ إذن أوقفه هنا أيضًا، وستُرفع مهامك دون تشفير.\n\nإن لم تفعل ذلك، فسجّل الخروج واسأل الشخص الذي يدير خادمك.';
+
+  @override
+  String get encryptionOffAccept => 'إيقافه هنا أيضًا';
+
+  @override
+  String get encryptionOffShow => 'ماذا أفعل؟';
 
   @override
   String get changePassword => 'تغيير كلمة المرور';
