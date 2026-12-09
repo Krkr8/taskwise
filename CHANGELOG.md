@@ -6,6 +6,24 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-09
+
+### Added
+
+- **A Lists tab** for what you watch and what you want to keep track of: Tasks · Calendar · Lists · Settings, in every design and the web app. Don't need it? Hide it on a device in **Settings → Tasks**.
+- **Series and anime:** seasons and episodes, progress like "S2 · E5" with a **+1** button, a status (plan to watch, watching, completed, on hold, dropped), and half-star ratings for the show, each season and each episode. Add where you watch it, who recommended it, how often you rewatched it, notes, and mark favourites.
+- **Films:** a rating, the date you watched it, rewatches, and a collection with its part number.
+- **Watch later:** a priority, **Pick something for me**, and **Start watching**, which moves the item into one of your series, anime or films lists.
+- **Your own lists** with check boxes, for books, games or shopping.
+- **Continuing series:** set the day, time and repeat of new episodes, and turn on a reminder if you want one. It says "New episode: …" on every device, opens the show, and never shows in your tasks.
+- **Stats and search:** episodes this month, hours watched and your average rating, and a search across all your lists.
+
+### Changed
+
+- Lists sync between your devices, are covered by encryption, and are part of the backup file. Each person has their own lists.
+- **Update all your devices to see lists on each of them.** Older versions keep syncing your tasks and simply don't show lists.
+- **Update the server too** if you run your own, so it keeps your lists. There's no database change this time. Until then, your lists stay on the device that made them.
+
 ## [1.8.1] - 2026-12-09
 
 ### Fixed

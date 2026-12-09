@@ -224,6 +224,13 @@ Two types, a task can mix both:
 - Maintainer's choices (2026-12-09): a setting per person, off by default, with an encryption key they pick. No "approve on your old device": typing the key once does the same.
 - Reading a record, the server sees only its id, time, deleted mark and (for a subtask, reminder or tag link) which task it belongs to. A device that has seen its account encrypted never sends readable tasks on the server's word; it stops and asks.
 
+### 3.14 Lists (M19)
+- Design for M19-M21: `docs/superpowers/specs/2026-12-09-lists-design.md`; plan: `docs/superpowers/plans/2026-12-09-m19-lists.md`. Maintainer's choices (2026-12-09): a Lists tab, on by default and hideable per device (Settings → Tasks); each person has their own lists; reminders and showing in the task list only when turned on. Lessons come in M20, photos (Cloudflare R2) in M21.
+- Five list types: series, anime, films, watch later and custom (check boxes). Series and anime have seasons and episodes, "S2 · E5" progress with +1, a status, half-star ratings (stored 1-10) for the show, each season and each episode; episodes are stored only when rated or noted. Films have a date watched, rewatches and a collection with a part. Watch later has a priority, "Pick something for me" and "Start watching" (moves the item to a series, anime or films list). Stats: episodes this month, hours watched, average rating. Search across all lists.
+- Sync: four record types `list`, `listItem`, `listPart`, `watchLog` in the server's generic records table (no migration). `GET /sync` answers the `types` it accepts; an app holds back types an older server doesn't list. Older apps skip the new types. Sealed by encryption like tasks; in the backup file.
+- A continuing series (day, time, daily/weekly/monthly) with its reminder on becomes an in-memory task + reminder with id `list:<itemId>` for the existing planners (this device and web push); it has no Done button, opens the item, and never shows in the task list. An item counts only while its list is live.
+- Screens are built once in `app/lib/ui/shared/lists/`; each design gives a `ListsSkin` (Brutal: ticket stubs, by Opus 5.5; Lapis: planner sheets with an index edge, by Codex; Slate: stacked folios, by Antigravity; Classic: by Antigravity).
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -233,7 +240,7 @@ Two types, a task can mix both:
   - **Slate & Indigo** (Gemini 3.8 Flash): indigo, cards, a daily progress bar; Noto fonts.
   - **Brutal** (Opus 5.5, neo-brutalism, **the default**): cream paper, 2 px ink outlines, hard shadows, flat yellow/tomato/lilac/mint/cobalt blocks; dark mode is "warm charcoal"; Space Grotesk + Alexandria. The app icon is Brutal's.
 - **Simple hover animations** on desktop: subtle background/elevation change on task rows and buttons (~150 ms), smooth check animation when completing a task, gentle slide/fade for panels. Respect "reduce motion" settings.
-- Responsive: phone layout (bottom nav: Tasks / Calendar / Settings), desktop layout (side nav + optional detail panel).
+- Responsive: phone layout (bottom nav: Tasks / Calendar / Lists / Settings), desktop layout (side nav + optional detail panel).
 - Accessible: proper contrast in both themes, readable sizes, screen-reader labels.
 
 ---
@@ -367,6 +374,10 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 ### M18 — Optional encryption
 - Asked for on 2026-12-09 with M16: each person can choose to encrypt their tasks with a key only they know. Plus what was left: remembered sorting, dragging in the calendar, the banner's gap on phones. Details in 3.13.
 - **Done when:** tests pass (including an account that turns it on and off in a real browser), nothing readable is left in an encrypted account's database, and 1.8.0 is published.
+
+### M19 — Lists
+- Asked for on 2026-12-09: lists for what friends watch (series, anime, films), what to watch later, and their own check lists, with ratings, progress and reminders for continuing series. Details in 3.14.
+- **Done when:** tests pass (shared, server, app in every design, the live test with lists), the design tour shows the Lists screens in every design, a continuing-series reminder fires on Linux, Android and the web, and 1.9.0 is built as a draft release.
 
 ---
 

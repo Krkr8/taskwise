@@ -1,7 +1,7 @@
 name: taskwise
 description: "Personal self-hosted to-do and reminders app."
 publish_to: none
-version: 1.8.1+23
+version: 1.9.0+24
 resolution: workspace
 
 environment:
