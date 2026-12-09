@@ -180,6 +180,13 @@ The server stores records of these types and doesn't look inside them beyond the
 | `listItem` | `ListItem` | since 1.9.0: has `listId`; `rating` is 1–10 (half stars); `schedule` is `{rule, minutes, remind}` for a continuing series |
 | `listPart` | `ListPart` | since 1.9.0: a season or an episode (`kind`), has `itemId` |
 | `watchLog` | `WatchLog` | since 1.9.0: episodes of `itemId` watched on `day`; the id is derived from both |
+| `semester` | `Semester` | since 1.10.0: `name`, `colorValue`, `start`, `end`, `totalCredits`, `grading` (`{system: custom\|bologna\|semester, passMark, bands: [{label, min}]}`) |
+| `subject` | `Subject` | since 1.10.0: has `semesterId`; `credits`, `classTimes` (`[{id, weekday 1–7, start, end, room}]`, minutes after midnight), `absenceLimit` (percent), `remindMinutes` (null: no reminder) |
+| `classMark` | `ClassMark` | since 1.10.0: has `subjectId`; one class (`date`, `slotId` = a class time's `id`) marked `attended`, `absent` or `cancelled`; the id is derived from the three |
+| `lecture` | `Lecture` | since 1.10.0: has `subjectId`; `status` (`none`, `attended`, `studied`, `revised`), `links`, `notes` |
+| `gradeItem` | `GradeItem` | since 1.10.0: has `subjectId`; `kind` (`quiz`, `midterm`, `final`, `assignment`, `other`), `score` (null until graded), `fullMark`, and for an exam `date`, `timeMinutes`, `remindMinutes` |
+
+The synced setting `lesson_defaults` (since 1.10.0) holds the Lessons defaults as JSON (`{system, scales, absenceLimit, remindMinutes}`); older apps keep it untouched.
 
 Devices are not synced as records; use `/devices`.
 

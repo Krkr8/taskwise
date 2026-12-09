@@ -19,6 +19,12 @@ export const recordTypes = [
   'listItem',
   'listPart',
   'watchLog',
+  // Lessons (1.10.0).
+  'semester',
+  'subject',
+  'classMark',
+  'lecture',
+  'gradeItem',
 ] as const;
 export type RecordType = (typeof recordTypes)[number];
 

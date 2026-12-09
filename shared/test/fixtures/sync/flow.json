@@ -782,7 +782,12 @@
             "list",
             "listItem",
             "listPart",
-            "watchLog"
+            "watchLog",
+            "semester",
+            "subject",
+            "classMark",
+            "lecture",
+            "gradeItem"
           ]
         }
       }
