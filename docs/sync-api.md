@@ -176,6 +176,10 @@ The server stores records of these types and doesn't look inside them beyond the
 | `place` | `Place` | |
 | `setting` | (none) | `{id: <setting key>, value: <string>, …}`. Only settings marked synced are pushed. |
 | `taskTargetDevice` | `TaskTargetDevice` | has `taskId`, `deviceId` |
+| `list` | `TaskList` | since 1.9.0: `name`, `type` (`series`, `anime`, `films`, `watchLater`, `custom`), `colorValue`, `sortOrder` |
+| `listItem` | `ListItem` | since 1.9.0: has `listId`; `rating` is 1–10 (half stars); `schedule` is `{rule, minutes, remind}` for a continuing series |
+| `listPart` | `ListPart` | since 1.9.0: a season or an episode (`kind`), has `itemId` |
+| `watchLog` | `WatchLog` | since 1.9.0: episodes of `itemId` watched on `day`; the id is derived from both |
 
 Devices are not synced as records; use `/devices`.
 
@@ -221,6 +225,7 @@ Every stored change gets the next number in a server-wide **change sequence**. A
 - `limit` defaults to 500, maximum 1000.
 - Keep pulling with `since = nextSince` while `hasMore` is true. After a full pull, save `nextSince` for next time.
 - With `include=account` (since v1.6.0) the last page, the one with `"hasMore": false`, also has `"devices": [...]` (as `GET /devices`) and `"account": {"username": "…", "owner": true}`, so a sync with nothing to send is one request. Older servers ignore it; the app then asks `GET /devices`.
+- Since 1.9.0 that last page also has `"types": [...]`, the record types the server takes. An app keeps changes of other types in its outbox until the server is updated (a missing `types` means the nine types before lists), so a newer app works with an older self-hosted server.
 - The numbers can have gaps (stale pushes use up a number).
 - A pull also returns the device's own changes. Applying them again is harmless.
 

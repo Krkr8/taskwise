@@ -5,7 +5,7 @@ import { readJson, requireKey, type AppDeps, type AppEnv } from '../context.js';
 import { DeviceStore, deviceToJson } from '../devices.js';
 import { ApiError, badRequest } from '../errors.js';
 import { log } from '../log.js';
-import { parsePush } from '../sync/records.js';
+import { parsePush, recordTypes } from '../sync/records.js';
 import {
   defaultPullLimit,
   maxPullLimit,
@@ -46,6 +46,9 @@ export function syncRoutes(deps: AppDeps) {
         ...page,
         devices: devices.map(deviceToJson),
         account: accountToJson(account),
+        // Since 1.9.0: an app keeps records of other types until the
+        // server takes them (a self-hosted server may be older).
+        types: recordTypes,
       });
     })
     .post('/sync', async (c) => {

@@ -14,6 +14,11 @@ export const recordTypes = [
   'place',
   'setting',
   'taskTargetDevice',
+  // Lists (1.9.0).
+  'list',
+  'listItem',
+  'listPart',
+  'watchLog',
 ] as const;
 export type RecordType = (typeof recordTypes)[number];
 

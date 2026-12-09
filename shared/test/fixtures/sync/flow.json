@@ -768,7 +768,22 @@
             "owner": true,
             "encryption": null,
             "resets": 0
-          }
+          },
+          "types": [
+            "task",
+            "subtask",
+            "category",
+            "tag",
+            "taskTag",
+            "reminder",
+            "place",
+            "setting",
+            "taskTargetDevice",
+            "list",
+            "listItem",
+            "listPart",
+            "watchLog"
+          ]
         }
       }
     },
