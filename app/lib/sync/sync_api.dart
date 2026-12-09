@@ -111,6 +111,9 @@ typedef PullPage = ({
 
   /// How often the person started over (servers since 1.8.1).
   int? resets,
+
+  /// The record types the server takes (servers since 1.9.0).
+  List<String>? types,
 });
 
 /// A record to remove from the server: sealed in a way nobody can open.
@@ -387,6 +390,7 @@ class SyncApi {
         {'resets': final int resets} => resets,
         _ => null,
       },
+      types: (body['types'] as List<Object?>?)?.cast<String>(),
     );
   }
 

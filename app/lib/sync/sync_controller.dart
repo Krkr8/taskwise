@@ -356,6 +356,8 @@ class SyncController extends Notifier<SyncState> {
       }
       // Everything goes up below: the count of fresh starts is just noted.
       await settings.setEncryptionResets(null);
+      // Another server may take fewer record types: its first pull says.
+      await settings.setServerTypes(null);
       // Plans uploaded to another account or server don't count here.
       await settings.setPushPlanHashes(const {});
       await (db.update(db.devices)..where((d) => d.id.equals(deviceId))).write(

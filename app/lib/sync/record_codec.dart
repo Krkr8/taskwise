@@ -4,6 +4,7 @@ import 'package:taskwise_shared/taskwise_shared.dart';
 import '../data/db/app_database.dart';
 import '../data/db/tables.dart';
 import '../data/repositories/category_repository.dart';
+import '../data/repositories/list_repository.dart';
 import '../data/repositories/place_repository.dart';
 import '../data/repositories/reminder_repository.dart';
 import '../data/repositories/task_repository.dart';
@@ -128,6 +129,27 @@ class RecordCodec {
           updatedByDevice: Value(t.updatedByDevice),
         );
       },
+    ),
+    // Lists (1.9.0) keep their record as JSON.
+    'list': _Adapter<$TaskListsTable, TaskListRow>(
+      db.taskLists,
+      ListRepository.listJson,
+      ListRepository.listCompanion,
+    ),
+    'listItem': _Adapter<$ListItemsTable, ListItemRow>(
+      db.listItems,
+      ListRepository.itemJson,
+      ListRepository.itemCompanion,
+    ),
+    'listPart': _Adapter<$ListPartsTable, ListPartRow>(
+      db.listParts,
+      ListRepository.partJson,
+      ListRepository.partCompanion,
+    ),
+    'watchLog': _Adapter<$WatchLogsTable, WatchLogRow>(
+      db.watchLogs,
+      ListRepository.logJson,
+      ListRepository.logCompanion,
     ),
     // Settings have no shared model: `{id: key, value, updatedAt, ...}`.
     // Only synced keys are ever pushed, so pulled ones are synced too.

@@ -7,6 +7,7 @@ import '../data/app_settings.dart';
 import '../data/db/app_database.dart';
 import '../data/repositories/category_repository.dart';
 import '../data/repositories/device_repository.dart';
+import '../data/repositories/list_repository.dart';
 import '../data/repositories/place_repository.dart';
 import '../data/repositories/reminder_repository.dart';
 import '../data/repositories/repository_base.dart';
@@ -39,6 +40,43 @@ final taskRepositoryProvider = Provider(
     deviceId: ref.watch(deviceIdProvider),
     clock: ref.watch(clockProvider),
   ),
+);
+
+final listRepositoryProvider = Provider(
+  (ref) => ListRepository(
+    ref.watch(databaseProvider),
+    deviceId: ref.watch(deviceIdProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+/// The Lists tab (1.9.0).
+final listsProvider = StreamProvider<List<TaskList>>(
+  (ref) => ref.watch(listRepositoryProvider).watchLists(),
+);
+
+final listItemsProvider = StreamProvider.family<List<ListItem>, String>(
+  (ref, listId) => ref.watch(listRepositoryProvider).watchItems(listId),
+);
+
+final allListItemsProvider = StreamProvider<List<ListItem>>(
+  (ref) => ref.watch(listRepositoryProvider).watchAllItems(),
+);
+
+final listItemProvider = StreamProvider.family<ListItem?, String>(
+  (ref, id) => ref.watch(listRepositoryProvider).watchItem(id),
+);
+
+final listPartsProvider = StreamProvider.family<List<ListPart>, String>(
+  (ref, itemId) => ref.watch(listRepositoryProvider).watchParts(itemId),
+);
+
+final listStatsProvider = StreamProvider<ListStats>(
+  (ref) => ref.watch(listRepositoryProvider).watchStats(),
+);
+
+final listSearchProvider = StreamProvider.family<List<ListItem>, String>(
+  (ref, query) => ref.watch(listRepositoryProvider).search(query),
 );
 
 final categoryRepositoryProvider = Provider(

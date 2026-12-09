@@ -65,6 +65,7 @@ abstract final class SettingKeys {
 
   /// See [SettingsRepository.getEncryptionResets].
   static const encryptionResets = 'sync_encryption_resets';
+  static const serverTypes = 'sync_server_types';
 
   // Updates (device only, M12).
   static const updateAutoCheck = 'update_auto_check';
@@ -354,6 +355,20 @@ class SettingsRepository extends RepositoryBase {
 
   Future<void> setEncryptionResets(int? resets) =>
       _setDeviceValue(SettingKeys.encryptionResets, resets?.toString());
+
+  /// The record types the server said it takes (servers since 1.9.0);
+  /// null: not known, so only the types every server takes are sent.
+  Future<Set<String>?> getServerTypes() async {
+    final value = await _deviceValue(SettingKeys.serverTypes);
+    return value == null
+        ? null
+        : {...(jsonDecode(value) as List<Object?>).cast<String>()};
+  }
+
+  Future<void> setServerTypes(Iterable<String>? types) => _setDeviceValue(
+    SettingKeys.serverTypes,
+    types == null ? null : jsonEncode(types.toList()),
+  );
 
   Future<String?> _deviceValue(String key) async => (await (db.select(
     db.settings,

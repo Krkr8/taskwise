@@ -120,6 +120,38 @@ Map<String, Object?> _sample(String type) {
       'deviceId': 'dev-2',
       ...sync,
     },
+    // Lists keep the record as JSON: a field this version doesn't know
+    // comes back too.
+    'list' => {
+      'id': 'l1',
+      'name': 'Anime',
+      'type': 'anime',
+      'colorValue': 1,
+      'sortOrder': 0,
+      'fromNewerApp': true,
+      ...sync,
+    },
+    'listItem' => {
+      'id': 'i1',
+      'listId': 'l1',
+      'title': 'Frieren',
+      'schedule': {'rule': 'r', 'minutes': 60, 'remind': true},
+      ...sync,
+    },
+    'listPart' => {
+      'id': 'p1',
+      'itemId': 'i1',
+      'kind': 'season',
+      'season': 1,
+      ...sync,
+    },
+    'watchLog' => {
+      'id': 'w1',
+      'itemId': 'i1',
+      'day': '2026-12-09',
+      'episodes': 2,
+      ...sync,
+    },
     _ => throw ArgumentError(type),
   };
 }

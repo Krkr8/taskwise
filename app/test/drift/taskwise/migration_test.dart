@@ -115,4 +115,28 @@ void main() {
     expect(row.skipped, isFalse);
     await db.close();
   });
+
+  test('v5 to v6 keeps tasks and syncs new list rows', () async {
+    final schema = await verifier.schemaAt(5);
+    schema.rawDatabase.execute(
+      'INSERT INTO tasks (id, title, done, skipped, created_at, updated_at, '
+      "deleted) VALUES ('t1', 'Old', 0, 0, 1000, 1000, 0)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 6);
+    expect((await db.select(db.tasks).getSingle()).title, 'Old');
+    await db.delete(db.syncOutbox).go();
+    await db
+        .into(db.taskLists)
+        .insert(
+          TaskListsCompanion.insert(
+            id: 'l1',
+            updatedAt: DateTime.utc(2026, 12, 9),
+            data: '{}',
+          ),
+        );
+    final queued = await db.select(db.syncOutbox).getSingle();
+    expect((queued.recordType, queued.recordId), ('list', 'l1'));
+    await db.close();
+  });
 }

@@ -57,6 +57,10 @@ class Backup {
     'taskTag',
     'reminder',
     'taskTargetDevice',
+    'list',
+    'listItem',
+    'listPart',
+    'watchLog',
   ];
 
   final AppDatabase db;

@@ -28,6 +28,10 @@ part 'app_database.g.dart';
     TaskTargetDevices,
     Settings,
     SyncOutbox,
+    TaskLists,
+    ListItems,
+    ListParts,
+    WatchLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -36,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -61,6 +65,16 @@ class AppDatabase extends _$AppDatabase {
       from4To5: (m, schema) async {
         await m.addColumn(schema.tasks, schema.tasks.skipped);
       },
+      from5To6: (m, schema) async {
+        await m.createTable(schema.taskLists);
+        await m.createTable(schema.listItems);
+        await m.createTable(schema.listParts);
+        await m.createTable(schema.watchLogs);
+        await m.createIndex(schema.listItemsList);
+        await m.createIndex(schema.listPartsItem);
+        await m.createIndex(schema.watchLogsItem);
+        await _createSyncTriggers();
+      },
     ),
   );
 
@@ -74,6 +88,10 @@ class AppDatabase extends _$AppDatabase {
     ('reminders', 'reminder', null),
     ('places', 'place', null),
     ('task_target_devices', 'taskTargetDevice', null),
+    ('task_lists', 'list', null),
+    ('list_items', 'listItem', null),
+    ('list_parts', 'listPart', null),
+    ('watch_logs', 'watchLog', null),
     // Device-only settings (theme, language...) stay on this device.
     ('settings', 'setting', ' WHERE synced = 1'),
   ];
@@ -82,18 +100,26 @@ class AppDatabase extends _$AppDatabase {
   /// [SyncOutbox]. Devices aren't synced as records (the server owns them).
   static Iterable<String> get syncTriggers sync* {
     for (final (table, type, where) in syncedTables) {
-      final when = where == null ? '' : ' WHEN NEW.synced = 1';
-      for (final event in ['INSERT', 'UPDATE']) {
-        // An upsert, not INSERT OR REPLACE: inside a trigger SQLite lets
-        // the outer statement's conflict clause override OR REPLACE, so a
-        // second write of a row would fail.
-        yield 'CREATE TRIGGER IF NOT EXISTS ${table}_outbox_${event.toLowerCase()} '
-            'AFTER $event ON $table$when BEGIN '
-            'INSERT INTO sync_outbox (record_type, record_id, updated_at) '
-            "VALUES ('$type', NEW.id, NEW.updated_at) "
-            'ON CONFLICT (record_type, record_id) '
-            'DO UPDATE SET updated_at = excluded.updated_at; END';
-      }
+      yield* _triggersFor(table, type, where);
+    }
+  }
+
+  static Iterable<String> _triggersFor(
+    String table,
+    String type,
+    String? where,
+  ) sync* {
+    final when = where == null ? '' : ' WHEN NEW.synced = 1';
+    for (final event in ['INSERT', 'UPDATE']) {
+      // An upsert, not INSERT OR REPLACE: inside a trigger SQLite lets the
+      // outer statement's conflict clause override OR REPLACE, so a second
+      // write of a row would fail.
+      yield 'CREATE TRIGGER IF NOT EXISTS ${table}_outbox_${event.toLowerCase()} '
+          'AFTER $event ON $table$when BEGIN '
+          'INSERT INTO sync_outbox (record_type, record_id, updated_at) '
+          "VALUES ('$type', NEW.id, NEW.updated_at) "
+          'ON CONFLICT (record_type, record_id) '
+          'DO UPDATE SET updated_at = excluded.updated_at; END';
     }
   }
 
@@ -111,7 +137,9 @@ class AppDatabase extends _$AppDatabase {
   /// Queues every synced row for upload, e.g. when signing in to a server
   /// that may not have them yet. Rows it already has come back `stale`.
   Future<void> queueAllForSync() async {
+    final existing = await _tableNames();
     for (final (table, type, where) in syncedTables) {
+      if (!existing.contains(table)) continue;
       await customStatement(
         'INSERT OR REPLACE INTO sync_outbox '
         '(record_type, record_id, updated_at) '
@@ -178,11 +206,24 @@ class AppDatabase extends _$AppDatabase {
         await (delete(devices)..where((d) => d.id.equals(deviceId).not())).go();
       });
 
+  /// Creates the triggers for the synced tables that exist: an early
+  /// migration step runs before later tables are made.
   Future<void> _createSyncTriggers() async {
-    for (final statement in syncTriggers) {
-      await customStatement(statement);
+    final existing = await _tableNames();
+    for (final (table, type, where) in syncedTables) {
+      if (!existing.contains(table)) continue;
+      for (final statement in _triggersFor(table, type, where)) {
+        await customStatement(statement);
+      }
     }
   }
+
+  Future<Set<String>> _tableNames() async => {
+    for (final row in await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).get())
+      row.read<String>('name'),
+  };
 
   /// This device's database: a file in the app-support folder, or in the
   /// browser the best storage it offers (drift's WebAssembly build of

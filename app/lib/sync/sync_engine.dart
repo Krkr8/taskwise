@@ -77,9 +77,30 @@ class SyncEngine {
   /// Rounds of pushing per sync, so a stream of edits can't keep it busy.
   static const _maxPushRounds = 20;
 
+  /// The record types every server takes (before 1.9.0 servers didn't
+  /// say which they take, and refused the others).
+  static const baseTypes = {
+    'task',
+    'subtask',
+    'category',
+    'tag',
+    'taskTag',
+    'reminder',
+    'place',
+    'setting',
+    'taskTargetDevice',
+  };
+
   Future<SyncReport> sync() async {
-    final pushed = await push();
+    var pushed = await push();
+    final before = await _settings.getServerTypes();
     final pulled = await pull();
+    // The server now takes types it didn't (it was updated, or this is the
+    // first sync): send what waited for it.
+    final after = await _settings.getServerTypes();
+    if (after != null && !(before ?? baseTypes).containsAll(after)) {
+      pushed += await push();
+    }
     final page = _lastPage;
     if (page?.account case final account?) onAccount?.call(account);
     // A server older than 1.6.0 doesn't send the devices with the pull.
@@ -90,11 +111,16 @@ class SyncEngine {
   // ------------------------------------------------------------------ push
 
   /// Sends queued local changes; returns how many were sent.
+  ///
+  /// Records of types the server doesn't take (an older self-hosted server)
+  /// stay queued until it does.
   Future<int> push() async {
+    final types = await _settings.getServerTypes() ?? baseTypes;
     var sent = 0;
     for (var round = 0; round < _maxPushRounds; round++) {
       final entries =
           await (db.select(db.syncOutbox)
+                ..where((o) => o.recordType.isIn(types))
                 ..orderBy([(o) => OrderingTerm.asc(o.updatedAt)])
                 ..limit(pushBatch))
               .get();
@@ -119,7 +145,17 @@ class SyncEngine {
         }
       }
       for (final part in _parts(batch, (b) => b.$2)) {
-        await api.push([for (final (_, change) in part) change]);
+        try {
+          await api.push([for (final (_, change) in part) change]);
+        } on SyncHttpException catch (e) {
+          // A server that was swapped for an older one refuses the newer
+          // types: go back to the ones every server takes until it says.
+          if (e.status == 400 &&
+              part.any((b) => !baseTypes.contains(b.$2.type))) {
+            await _settings.setServerTypes(null);
+          }
+          rethrow;
+        }
         // Only entries whose row is still the version that was sent: an
         // edit made meanwhile stays queued for the next round.
         await db.transaction(() async {
@@ -197,6 +233,7 @@ class SyncEngine {
       if (!page.hasMore) {
         _lastPage = (devices: page.devices, account: page.account);
         lastResets = page.resets ?? lastResets;
+        await _settings.setServerTypes(page.types);
         return applied;
       }
     }

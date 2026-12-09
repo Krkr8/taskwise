@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/backup.dart';
 import 'package:taskwise/data/repositories/category_repository.dart';
+import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
@@ -135,4 +136,24 @@ void main() {
       await db.close();
     },
   );
+
+  test('lists are in the backup', () async {
+    final a = openTestDatabase();
+    final lists = ListRepository(a, deviceId: 'a');
+    final films = await lists.createList('Films', ListType.films, 1);
+    final item = await lists.addItem(films.id, 'Dune');
+    await lists.addEpisode(item.id);
+    await lists.savePart(item.id, season: 1, rating: () => 8);
+    final json = await Backup(a, deviceId: 'a').export();
+
+    final b = openTestDatabase();
+    final report = await Backup(b, deviceId: 'b').import(json);
+    expect(report.added, 4); // list, item, part, watch log
+    final copy = ListRepository(b, deviceId: 'b');
+    expect((await copy.getItem(item.id))?.title, 'Dune');
+    expect(await copy.watchParts(item.id).first, hasLength(1));
+    expect(await copy.watchLogs().first, hasLength(1));
+    await a.close();
+    await b.close();
+  });
 }

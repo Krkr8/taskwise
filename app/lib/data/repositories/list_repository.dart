@@ -1,0 +1,558 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:drift/drift.dart';
+import 'package:taskwise_shared/taskwise_shared.dart';
+
+import '../db/app_database.dart';
+import 'repository_base.dart';
+
+/// Reads and writes the Lists tab: lists, their items, seasons and episodes
+/// ([ListPart]) and the episodes watched per day ([WatchLog]).
+///
+/// Each row keeps its record as JSON (`data`); a save merges into what's
+/// stored, so fields from a newer app version survive. Every write lands in
+/// the sync outbox through the database triggers.
+class ListRepository extends RepositoryBase {
+  ListRepository(super.db, {required super.deviceId, super.clock});
+
+  // ----------------------------------------------------------- reading
+
+  Stream<List<TaskList>> watchLists() =>
+      (db.select(db.taskLists)..where((l) => l.deleted.not())).watch().map(
+        (rows) => rows.map(toList).toList()..sort(_bySortOrder),
+      );
+
+  Future<List<TaskList>> getLists() => watchLists().first;
+
+  Stream<List<ListItem>> watchItems(String listId) =>
+      (db.select(db.listItems)
+            ..where((i) => i.listId.equals(listId) & i.deleted.not()))
+          .watch()
+          .map((rows) => rows.map(toItem).toList()..sort(_itemOrder));
+
+  Stream<List<ListItem>> watchAllItems() =>
+      (db.select(db.listItems)..where((i) => i.deleted.not())).watch().map(
+        (rows) => rows.map(toItem).toList()..sort(_itemOrder),
+      );
+
+  /// The item, or null if it doesn't exist or is deleted.
+  Future<ListItem?> getItem(String id) async {
+    final row = await (db.select(
+      db.listItems,
+    )..where((i) => i.id.equals(id) & i.deleted.not())).getSingleOrNull();
+    return row == null ? null : toItem(row);
+  }
+
+  Stream<ListItem?> watchItem(String id) =>
+      (db.select(db.listItems)..where((i) => i.id.equals(id) & i.deleted.not()))
+          .watchSingleOrNull()
+          .map((row) => row == null ? null : toItem(row));
+
+  /// Seasons first, then episodes, in order.
+  Stream<List<ListPart>> watchParts(String itemId) =>
+      (db.select(
+        db.listParts,
+      )..where((p) => p.itemId.equals(itemId) & p.deleted.not())).watch().map(
+        (rows) => rows.map(toPart).toList()
+          ..sort((a, b) {
+            final bySeason = a.season.compareTo(b.season);
+            if (bySeason != 0) return bySeason;
+            return (a.episode ?? -1).compareTo(b.episode ?? -1);
+          }),
+      );
+
+  Stream<List<WatchLog>> watchLogs() =>
+      (db.select(db.watchLogs)..where((l) => l.deleted.not())).watch().map(
+        (rows) => rows.map(toLog).toList(),
+      );
+
+  /// Items whose title contains [query], ignoring case, in every list.
+  Stream<List<ListItem>> search(String query) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return Stream.value(const []);
+    return watchAllItems().map(
+      (items) => [
+        for (final item in items)
+          if (item.title.toLowerCase().contains(needle)) item,
+      ],
+    );
+  }
+
+  /// [statsFor] over everything, again whenever lists change.
+  Stream<ListStats> watchStats() async* {
+    yield await _stats();
+    await for (final _ in db.tableUpdates(
+      TableUpdateQuery.onAllTables([db.taskLists, db.listItems, db.watchLogs]),
+    )) {
+      yield await _stats();
+    }
+  }
+
+  Future<ListStats> _stats() async {
+    final today = this.today();
+    return statsFor(
+      lists: await getLists(),
+      items: await watchAllItems().first,
+      logs: await watchLogs().first,
+      month: LocalDate(today.year, today.month, 1),
+    );
+  }
+
+  // ----------------------------------------------------------- lists
+
+  Future<TaskList> createList(String name, ListType type, int colorValue) =>
+      db.transaction(() async {
+        final lists = await getLists();
+        final list = TaskList(
+          id: newId(),
+          name: Task.validateTitle(name),
+          type: type,
+          colorValue: colorValue,
+          sortOrder: lists.isEmpty ? 0 : lists.last.sortOrder + 1,
+          updatedAt: now(),
+          updatedByDevice: deviceId,
+        );
+        await _put('list', list.toJson());
+        return list;
+      });
+
+  Future<void> saveList(TaskList list) => _put(
+    'list',
+    list
+        .copyWith(
+          name: Task.validateTitle(list.name),
+          updatedAt: now(),
+          updatedByDevice: () => deviceId,
+        )
+        .toJson(),
+  );
+
+  /// Tombstones the list with everything in it; returns the time to pass
+  /// to [restoreList] for Undo.
+  Future<DateTime> deleteList(String id) => db.transaction(() async {
+    final at = now();
+    await _tombstone(db.taskLists, id, at);
+    final items = await (db.select(
+      db.listItems,
+    )..where((i) => i.listId.equals(id) & i.deleted.not())).get();
+    for (final item in items) {
+      await _deleteItemWithChildren(item.id, at);
+    }
+    return at;
+  });
+
+  /// Brings back what [deleteList] removed at [deletedAt].
+  Future<void> restoreList(String id, DateTime deletedAt) =>
+      db.transaction(() async {
+        await _revive(db.taskLists, id, deletedAt);
+        final items = await (db.select(
+          db.listItems,
+        )..where((i) => i.listId.equals(id))).get();
+        for (final item in items) {
+          await _restoreItemWithChildren(item.id, deletedAt);
+        }
+      });
+
+  // ----------------------------------------------------------- items
+
+  Future<ListItem> addItem(
+    String listId,
+    String title, {
+    ItemStatus status = ItemStatus.planned,
+  }) => db.transaction(() async {
+    final at = now();
+    final item = ListItem(
+      id: newId(),
+      listId: listId,
+      title: Task.validateTitle(title),
+      status: status,
+      sortOrder: await _nextItemOrder(listId),
+      createdAt: at,
+      updatedAt: at,
+      updatedByDevice: deviceId,
+    );
+    await _put('listItem', item.toJson());
+    return item;
+  });
+
+  Future<void> saveItem(ListItem item) => _put(
+    'listItem',
+    item
+        .copyWith(
+          title: Task.validateTitle(item.title),
+          updatedAt: now(),
+          updatedByDevice: () => deviceId,
+        )
+        .toJson(),
+  );
+
+  /// Tombstones the item, its seasons, episodes and logs; returns the time
+  /// to pass to [restoreItem] for Undo.
+  Future<DateTime> deleteItem(String id) => db.transaction(() async {
+    final at = now();
+    await _deleteItemWithChildren(id, at);
+    return at;
+  });
+
+  Future<void> restoreItem(String id, DateTime deletedAt) =>
+      db.transaction(() => _restoreItemWithChildren(id, deletedAt));
+
+  /// One more episode watched: progress +1 (a first episode starts season
+  /// 1 and the status "watching") and today's count +1.
+  Future<void> addEpisode(String itemId) => db.transaction(() async {
+    final item = await getItem(itemId);
+    if (item == null) return;
+    await saveItem(
+      item.copyWith(
+        season: () => item.season ?? 1,
+        episode: () => (item.episode ?? 0) + 1,
+        status: item.status == ItemStatus.planned
+            ? ItemStatus.watching
+            : item.status,
+      ),
+    );
+    final day = today();
+    final id = derivedId('watch/$itemId/${day.toIso()}');
+    final row = await (db.select(
+      db.watchLogs,
+    )..where((l) => l.id.equals(id))).getSingleOrNull();
+    final before = row == null || row.deleted ? 0 : toLog(row).episodes;
+    await _put(
+      'watchLog',
+      WatchLog(
+        id: id,
+        itemId: itemId,
+        day: day,
+        episodes: before + 1,
+        updatedAt: now(),
+        updatedByDevice: deviceId,
+      ).toJson(),
+    );
+  });
+
+  /// Moves the progress to the next season's start.
+  Future<void> nextSeason(String itemId) => db.transaction(() async {
+    final item = await getItem(itemId);
+    if (item == null) return;
+    await saveItem(
+      item.copyWith(season: () => (item.season ?? 0) + 1, episode: () => 0),
+    );
+  });
+
+  /// Moves a watch-later item to [toListId] and starts it.
+  Future<void> startWatching(String itemId, String toListId) =>
+      db.transaction(() async {
+        final item = await getItem(itemId);
+        if (item == null) return;
+        await saveItem(
+          item.copyWith(
+            listId: toListId,
+            status: ItemStatus.watching,
+            sortOrder: await _nextItemOrder(toListId),
+          ),
+        );
+      });
+
+  /// Something not started yet from a watch list (series, anime, films,
+  /// watch later), or only from lists of [type]; null if there's nothing.
+  Future<ListItem?> pickRandom({ListType? type, Random? random}) async {
+    const watchable = {
+      ListType.series,
+      ListType.anime,
+      ListType.films,
+      ListType.watchLater,
+    };
+    final lists = {
+      for (final l in await getLists())
+        if (type == null ? watchable.contains(l.type) : l.type == type) l.id,
+    };
+    final candidates = [
+      for (final item in await watchAllItems().first)
+        if (lists.contains(item.listId) &&
+            item.status == ItemStatus.planned &&
+            !item.done)
+          item,
+    ];
+    if (candidates.isEmpty) return null;
+    return candidates[(random ?? Random()).nextInt(candidates.length)];
+  }
+
+  // ----------------------------------------------------------- parts
+
+  /// The id of a season (no [episode]) or an episode; the same on every
+  /// device, so two devices rating it write one record.
+  String partId(String itemId, int season, int? episode) =>
+      derivedId('part/$itemId/$season/${episode ?? 'season'}');
+
+  /// Creates or updates a season (no [episode]) or an episode.
+  Future<void> savePart(
+    String itemId, {
+    required int season,
+    int? episode,
+    int? Function()? rating,
+    String? notes,
+    String? title,
+    int? Function()? episodeCount,
+  }) => db.transaction(() async {
+    final id = partId(itemId, season, episode);
+    final row = await (db.select(
+      db.listParts,
+    )..where((p) => p.id.equals(id))).getSingleOrNull();
+    final current = row == null || row.deleted
+        ? ListPart(
+            id: id,
+            itemId: itemId,
+            kind: episode == null ? PartKind.season : PartKind.episode,
+            season: season,
+            episode: episode,
+            updatedAt: now(),
+          )
+        : toPart(row);
+    await _put(
+      'listPart',
+      current
+          .copyWith(
+            rating: rating,
+            notes: notes,
+            title: title,
+            episodeCount: episodeCount,
+            deleted: false,
+            updatedAt: now(),
+            updatedByDevice: () => deviceId,
+          )
+          .toJson(),
+    );
+  });
+
+  Future<void> deletePart(String id) => _tombstone(db.listParts, id, now());
+
+  // ----------------------------------------------------------- rows
+
+  static const _envelope = {'id', 'updatedAt', 'deleted', 'updatedByDevice'};
+
+  /// A row's record: its JSON with the envelope from the columns.
+  static Map<String, Object?> recordOf({
+    required String data,
+    required String id,
+    required DateTime updatedAt,
+    required bool deleted,
+    required String? updatedByDevice,
+  }) => {
+    ...(jsonDecode(data) as Map).cast<String, Object?>(),
+    'id': id,
+    'updatedAt': JsonFields.dateTime(updatedAt),
+    'deleted': deleted,
+    'updatedByDevice': updatedByDevice,
+  };
+
+  static String dataOf(Map<String, Object?> record) => jsonEncode({
+    for (final MapEntry(:key, :value) in record.entries)
+      if (!_envelope.contains(key)) key: value,
+  });
+
+  static Map<String, Object?> listJson(TaskListRow r) => recordOf(
+    data: r.data,
+    id: r.id,
+    updatedAt: r.updatedAt,
+    deleted: r.deleted,
+    updatedByDevice: r.updatedByDevice,
+  );
+
+  static Map<String, Object?> itemJson(ListItemRow r) => recordOf(
+    data: r.data,
+    id: r.id,
+    updatedAt: r.updatedAt,
+    deleted: r.deleted,
+    updatedByDevice: r.updatedByDevice,
+  );
+
+  static Map<String, Object?> partJson(ListPartRow r) => recordOf(
+    data: r.data,
+    id: r.id,
+    updatedAt: r.updatedAt,
+    deleted: r.deleted,
+    updatedByDevice: r.updatedByDevice,
+  );
+
+  static Map<String, Object?> logJson(WatchLogRow r) => recordOf(
+    data: r.data,
+    id: r.id,
+    updatedAt: r.updatedAt,
+    deleted: r.deleted,
+    updatedByDevice: r.updatedByDevice,
+  );
+
+  static TaskList toList(TaskListRow r) => TaskList.fromJson(listJson(r));
+  static ListItem toItem(ListItemRow r) => ListItem.fromJson(itemJson(r));
+  static ListPart toPart(ListPartRow r) => ListPart.fromJson(partJson(r));
+  static WatchLog toLog(WatchLogRow r) => WatchLog.fromJson(logJson(r));
+
+  static Insertable<TaskListRow> listCompanion(Map<String, Object?> json) =>
+      TaskListsCompanion.insert(
+        id: json['id']! as String,
+        updatedAt: JsonFields.parseRequiredDateTime(json['updatedAt']),
+        deleted: Value(json['deleted'] as bool? ?? false),
+        updatedByDevice: Value(json['updatedByDevice'] as String?),
+        data: dataOf(json),
+      );
+
+  static Insertable<ListItemRow> itemCompanion(Map<String, Object?> json) =>
+      ListItemsCompanion.insert(
+        id: json['id']! as String,
+        listId: json['listId'] as String? ?? '',
+        updatedAt: JsonFields.parseRequiredDateTime(json['updatedAt']),
+        deleted: Value(json['deleted'] as bool? ?? false),
+        updatedByDevice: Value(json['updatedByDevice'] as String?),
+        data: dataOf(json),
+      );
+
+  static Insertable<ListPartRow> partCompanion(Map<String, Object?> json) =>
+      ListPartsCompanion.insert(
+        id: json['id']! as String,
+        itemId: json['itemId'] as String? ?? '',
+        updatedAt: JsonFields.parseRequiredDateTime(json['updatedAt']),
+        deleted: Value(json['deleted'] as bool? ?? false),
+        updatedByDevice: Value(json['updatedByDevice'] as String?),
+        data: dataOf(json),
+      );
+
+  static Insertable<WatchLogRow> logCompanion(Map<String, Object?> json) =>
+      WatchLogsCompanion.insert(
+        id: json['id']! as String,
+        itemId: json['itemId'] as String? ?? '',
+        updatedAt: JsonFields.parseRequiredDateTime(json['updatedAt']),
+        deleted: Value(json['deleted'] as bool? ?? false),
+        updatedByDevice: Value(json['updatedByDevice'] as String?),
+        data: dataOf(json),
+      );
+
+  /// Stores [json] as a record of [type], keeping fields the stored row
+  /// has and this version doesn't know.
+  Future<void> _put(String type, Map<String, Object?> json) async {
+    final table = switch (type) {
+      'list' => 'task_lists',
+      'listItem' => 'list_items',
+      'listPart' => 'list_parts',
+      'watchLog' => 'watch_logs',
+      _ => throw ArgumentError.value(type, 'type'),
+    };
+    final stored = await db
+        .customSelect(
+          'SELECT data FROM $table WHERE id = ?',
+          variables: [Variable.withString(json['id']! as String)],
+        )
+        .getSingleOrNull();
+    final merged = {
+      if (stored != null)
+        ...(jsonDecode(stored.read<String>('data')) as Map)
+            .cast<String, Object?>(),
+      ...json,
+    };
+    switch (type) {
+      case 'list':
+        await db
+            .into(db.taskLists)
+            .insertOnConflictUpdate(listCompanion(merged));
+      case 'listItem':
+        await db
+            .into(db.listItems)
+            .insertOnConflictUpdate(itemCompanion(merged));
+      case 'listPart':
+        await db
+            .into(db.listParts)
+            .insertOnConflictUpdate(partCompanion(merged));
+      case 'watchLog':
+        await db
+            .into(db.watchLogs)
+            .insertOnConflictUpdate(logCompanion(merged));
+    }
+  }
+
+  Future<void> _tombstone(
+    TableInfo<Table, Object?> table,
+    String id,
+    DateTime at,
+  ) => db.customUpdate(
+    'UPDATE ${table.actualTableName} SET deleted = 1, updated_at = ?, '
+    'updated_by_device = ? WHERE id = ? AND deleted = 0',
+    variables: [
+      Variable.withInt(at.millisecondsSinceEpoch),
+      Variable.withString(deviceId),
+      Variable.withString(id),
+    ],
+    updates: {table},
+  );
+
+  /// Undoes a [_tombstone] made at [at] (and only that one).
+  Future<void> _revive(
+    TableInfo<Table, Object?> table,
+    String id,
+    DateTime at,
+  ) => db.customUpdate(
+    'UPDATE ${table.actualTableName} SET deleted = 0, updated_at = ?, '
+    'updated_by_device = ? WHERE id = ? AND deleted = 1 AND updated_at = ?',
+    variables: [
+      Variable.withInt(now().millisecondsSinceEpoch),
+      Variable.withString(deviceId),
+      Variable.withString(id),
+      Variable.withInt(at.millisecondsSinceEpoch),
+    ],
+    updates: {table},
+  );
+
+  Future<void> _deleteItemWithChildren(String id, DateTime at) async {
+    await _tombstone(db.listItems, id, at);
+    for (final table in <TableInfo<Table, Object?>>[
+      db.listParts,
+      db.watchLogs,
+    ]) {
+      await db.customUpdate(
+        'UPDATE ${table.actualTableName} SET deleted = 1, updated_at = ?, '
+        'updated_by_device = ? WHERE item_id = ? AND deleted = 0',
+        variables: [
+          Variable.withInt(at.millisecondsSinceEpoch),
+          Variable.withString(deviceId),
+          Variable.withString(id),
+        ],
+        updates: {table},
+      );
+    }
+  }
+
+  Future<void> _restoreItemWithChildren(String id, DateTime at) async {
+    await _revive(db.listItems, id, at);
+    for (final table in <TableInfo<Table, Object?>>[
+      db.listParts,
+      db.watchLogs,
+    ]) {
+      await db.customUpdate(
+        'UPDATE ${table.actualTableName} SET deleted = 0, updated_at = ?, '
+        'updated_by_device = ? WHERE item_id = ? AND deleted = 1 '
+        'AND updated_at = ?',
+        variables: [
+          Variable.withInt(now().millisecondsSinceEpoch),
+          Variable.withString(deviceId),
+          Variable.withString(id),
+          Variable.withInt(at.millisecondsSinceEpoch),
+        ],
+        updates: {table},
+      );
+    }
+  }
+
+  Future<int> _nextItemOrder(String listId) async {
+    final items = await watchItems(listId).first;
+    return items.isEmpty ? 0 : items.map((i) => i.sortOrder).reduce(max) + 1;
+  }
+
+  static int _bySortOrder(TaskList a, TaskList b) {
+    final byOrder = a.sortOrder.compareTo(b.sortOrder);
+    return byOrder != 0 ? byOrder : a.id.compareTo(b.id);
+  }
+
+  static int _itemOrder(ListItem a, ListItem b) {
+    final byOrder = a.sortOrder.compareTo(b.sortOrder);
+    return byOrder != 0 ? byOrder : a.createdAt.compareTo(b.createdAt);
+  }
+}

@@ -144,3 +144,33 @@ class SyncOutbox extends Table {
   @override
   Set<Column<Object>> get primaryKey => {recordType, recordId};
 }
+
+// Lists (1.9.0). Each row keeps the whole record as JSON in `data`, plus the
+// columns queries need: new fields need no migration, and fields written by
+// a newer app version survive an edit made here.
+
+@DataClassName('TaskListRow')
+class TaskLists extends Table with SyncColumns {
+  TextColumn get data => text()();
+}
+
+@DataClassName('ListItemRow')
+@TableIndex(name: 'list_items_list', columns: {#listId})
+class ListItems extends Table with SyncColumns {
+  TextColumn get listId => text()();
+  TextColumn get data => text()();
+}
+
+@DataClassName('ListPartRow')
+@TableIndex(name: 'list_parts_item', columns: {#itemId})
+class ListParts extends Table with SyncColumns {
+  TextColumn get itemId => text()();
+  TextColumn get data => text()();
+}
+
+@DataClassName('WatchLogRow')
+@TableIndex(name: 'watch_logs_item', columns: {#itemId})
+class WatchLogs extends Table with SyncColumns {
+  TextColumn get itemId => text()();
+  TextColumn get data => text()();
+}

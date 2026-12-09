@@ -114,6 +114,27 @@ class FakeSyncServer {
   /// The next this many plan uploads answer 500.
   int pushPlanFailures = 0;
 
+  /// Every record type, as a 1.9.0 server takes them.
+  static const allTypes = [
+    'task',
+    'subtask',
+    'category',
+    'tag',
+    'taskTag',
+    'reminder',
+    'place',
+    'setting',
+    'taskTargetDevice',
+    'list',
+    'listItem',
+    'listPart',
+    'watchLog',
+  ];
+
+  /// The record types the server takes; null: a server before 1.9.0, which
+  /// doesn't say and refuses the list types.
+  List<String>? types = allTypes;
+
   /// Requests seen, as "METHOD /path".
   final requests = <String>[];
 
@@ -186,6 +207,12 @@ class FakeSyncServer {
       await onPush?.call();
       if (key != keyId) return _error(409, 'encryption_key');
       for (final change in body!['changes']! as List) {
+        final type = (change as Map)['type'];
+        if (!(types ?? allTypes.take(9)).contains(type)) {
+          return _error(400, 'bad_request');
+        }
+      }
+      for (final change in body['changes']! as List) {
         _checkForm((change as Map)['record'] as Map, sealed: keyId != null);
       }
       final results = <Map<String, Object?>>[];
@@ -231,6 +258,7 @@ class FakeSyncServer {
             changes.length <= limit) ...{
           'devices': devices.values.toList(),
           'account': _account,
+          'types': ?types,
         },
       });
     }

@@ -38,6 +38,10 @@ void main() {
         'place',
         'setting',
         'taskTargetDevice',
+        'list',
+        'listItem',
+        'listPart',
+        'watchLog',
       });
       for (final MapEntry(key: type, value: record) in all.entries) {
         final sealed = await vault.seal(type, record);
@@ -60,6 +64,21 @@ void main() {
       });
       expect(sealed['enc'], startsWith('1.${vault.keyId}.'));
       expect(jsonEncode(sealed), isNot(contains('Secret')));
+    });
+
+    test('of a list item hides which list it is in', () async {
+      final sealed = await vault.seal(
+        'listItem',
+        record({'listId': 'l1', 'title': 'Secret', 'rating': 9}),
+      );
+      expect(sealed.keys.toSet(), {
+        'id',
+        'updatedAt',
+        'deleted',
+        'updatedByDevice',
+        'enc',
+      });
+      expect(jsonEncode(sealed), isNot(contains('l1')));
     });
 
     test('is sealed differently every time', () async {

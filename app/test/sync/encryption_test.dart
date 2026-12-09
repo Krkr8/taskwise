@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:taskwise/background/background_sync.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
 import 'package:taskwise/encryption/vault.dart';
@@ -42,6 +43,8 @@ class _Device {
   SyncState get state => container.read(syncControllerProvider);
   TaskRepository get tasks =>
       TaskRepository(db, deviceId: id, clock: clock.call);
+  ListRepository get lists =>
+      ListRepository(db, deviceId: id, clock: clock.call);
   SettingsRepository get settings => SettingsRepository(db, deviceId: id);
 
   Future<void> open() async {
@@ -847,4 +850,39 @@ void main() {
     expect(stored(), contains('Plain'));
     expect(server.requests.where((r) => r.contains('encryption')), isEmpty);
   });
+
+  test(
+    'lists are sealed too, open on the other device, and turn readable',
+    () async {
+      final pc = await device();
+      final films = await pc.lists.createList(
+        'Secret films',
+        ListType.films,
+        1,
+      );
+      final item = await pc.lists.addItem(films.id, 'Hidden title');
+      await pc.lists.savePart(item.id, season: 1, notes: 'Part notes');
+      await pc.lists.addEpisode(item.id);
+      await pc.settle();
+      expect(stored(), contains('Hidden title'));
+
+      await pc.turnOn();
+      expect(stored(), isNot(contains('Hidden title')));
+      expect(stored(), isNot(contains('Secret films')));
+      expect(stored(), isNot(contains('Part notes')));
+
+      final phone = await device();
+      expect(await phone.controller.unlock(_key), UnlockResult.ok);
+      await phone.settle();
+      expect((await phone.lists.getItem(item.id))?.title, 'Hidden title');
+      expect(
+        (await phone.lists.watchLists().first).single.name,
+        'Secret films',
+      );
+
+      await pc.controller.turnOffEncryption(server.password);
+      await pc.settle();
+      expect(stored(), contains('Hidden title'));
+    },
+  );
 }
