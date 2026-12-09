@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../assistant/assistant_sync.dart';
@@ -62,6 +63,7 @@ void backgroundDispatcher() {
 /// places and Siri's list up to date.
 Future<void> runBackgroundSync() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await prepareBackgroundRun();
   final boot = await AppBootstrap.start();
   final container = ProviderContainer(overrides: boot.overrides);
   try {
@@ -73,6 +75,11 @@ Future<void> runBackgroundSync() async {
     await boot.db.close();
   }
 }
+
+/// What the background run needs that the app on screen sets up itself:
+/// the date and time names for the notification texts ("Fri, 8:00 PM"),
+/// which the app's MaterialApp loads.
+Future<void> prepareBackgroundRun() => initializeDateFormatting();
 
 /// Moves the tasks Siri added while Taskwise was closed into the database,
 /// so the sync that follows uploads them.

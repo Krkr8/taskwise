@@ -24,6 +24,10 @@ When a version is released, its section becomes the text of the draft GitHub rel
 - **Update all your devices to see lists on each of them.** Older versions keep syncing your tasks and simply don't show lists.
 - **Update the server too** if you run your own, so it keeps your lists. There's no database change this time. Until then, your lists stay on the device that made them.
 
+### Fixed
+
+- **Android: reminders added on another device are set while Taskwise is closed.** The background sync stopped before setting them, so they only arrived once you opened the app.
+
 ## [1.8.1] - 2026-12-09
 
 ### Fixed
