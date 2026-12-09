@@ -82,6 +82,14 @@ typedef Invite = ({int id, String label, DateTime expiresAt});
 
 typedef People = ({List<Person> people, List<Invite> invites, int limit});
 
+/// A link the iPhone's Shortcut opens on arriving at a place or leaving it,
+/// and when it last did.
+typedef PlaceLink = ({
+  String placeId,
+  LocationTrigger trigger,
+  DateTime? calledAt,
+});
+
 /// One page of a pull.
 typedef PullPage = ({
   List<({String type, int seq, Map<String, Object?> record})> changes,
@@ -426,6 +434,47 @@ class SyncApi {
       'items': [for (final i in items) i.toJson()],
     },
   );
+
+  // ----------------------------------------- place links (since 1.7.0)
+
+  /// Replaces the reminders at places of a web device.
+  Future<void> putPlacePlan(String deviceId, List<PlacePlanItem> items) =>
+      _send(
+        'PUT',
+        '/push/places/${Uri.encodeComponent(deviceId)}',
+        body: {
+          'items': [for (final i in items) i.toJson()],
+        },
+      );
+
+  /// This device's links for the iPhone's Shortcuts app.
+  Future<List<PlaceLink>> placeLinks() async {
+    final links = (await _send('GET', '/push/place-links'))['links']! as List;
+    return [
+      for (final link in links.cast<Map<String, Object?>>())
+        (
+          placeId: link['placeId']! as String,
+          trigger: LocationTrigger.values.byName(link['trigger']! as String),
+          calledAt: JsonFields.parseDateTime(link['calledAt']),
+        ),
+    ];
+  }
+
+  /// Makes this device's link for a place (its old one stops working) and
+  /// returns its address, which the Shortcut opens.
+  Future<String> createPlaceLink(
+    String placeId,
+    LocationTrigger trigger,
+  ) async {
+    final token =
+        (await _send(
+              'POST',
+              '/push/place-links',
+              body: {'placeId': placeId, 'trigger': trigger.name},
+            ))['token']!
+            as String;
+    return '$baseUri${AppInfo.apiBasePath}/place/$token';
+  }
 
   /// Makes another device the main one (only the main device may).
   Future<Device> makeMain(String id) async => Device.fromJson(

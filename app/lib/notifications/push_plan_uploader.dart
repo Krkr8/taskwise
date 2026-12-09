@@ -24,7 +24,8 @@ final pushPlanBackoffProvider = Provider<Duration>(
 );
 
 /// Uploads each web device's push plan (the reminders the server sends as
-/// Web Push) from every device that shares its time zone. Read it once (the
+/// Web Push) from every device that shares its time zone, and its reminders
+/// at places (for the iPhone's Shortcut) from every device. Read it once (the
 /// app root does) to start it. The web notification settings call
 /// [PushPlanUploader.uploadNow] after subscribing or unsubscribing.
 final pushPlanUploaderProvider = Provider<PushPlanUploader>((ref) {
@@ -95,6 +96,9 @@ class PushPlanUploader {
   bool _notConfigured = false;
   DateTime? _retryAfter;
 
+  /// The server is older than 1.7.0 (no place links).
+  bool _noPlaces = false;
+
   /// Web devices already logged as skipped for their time zone.
   final _zoneSkipped = <String>{};
 
@@ -102,6 +106,8 @@ class PushPlanUploader {
     _ref
       ..listen(taskEntriesProvider, (_, _) => _schedule())
       ..listen(timeRemindersProvider, (_, _) => _schedule())
+      ..listen(locationRemindersProvider, (_, _) => _schedule())
+      ..listen(placesProvider, (_, _) => _schedule())
       ..listen(taskTargetsProvider, (_, _) => _schedule())
       ..listen(devicesProvider, (_, _) => _schedule())
       ..listen(appSettingsProvider, (_, _) => _schedule())
@@ -122,6 +128,7 @@ class PushPlanUploader {
       // Another account or server: start over.
       ..listen(syncControllerProvider.select((s) => s.serverUrl), (_, _) {
         _notConfigured = false;
+        _noPlaces = false;
         _zoneSkipped.clear();
         _ref.read(ownPushPlanFailedProvider.notifier).set(false);
       });
@@ -249,14 +256,13 @@ class PushPlanUploader {
       return same;
     }
 
-    final targets = [
+    final subscribed = [
       for (final d in devices)
-        if (!d.deleted &&
-            d.type == DeviceType.web &&
-            d.pushEnabled &&
-            allDayOf(d) != null &&
-            (d.id == myId || sameZone(d)))
-          d,
+        if (!d.deleted && d.type == DeviceType.web && d.pushEnabled) d,
+    ];
+    final targets = [
+      for (final d in subscribed)
+        if (allDayOf(d) != null && (d.id == myId || sameZone(d))) d,
     ];
     if (!targets.any((d) => d.id == myId)) _ownFailed(false);
 
@@ -264,13 +270,18 @@ class PushPlanUploader {
     final hashes = await settingsRepo.getPushPlanHashes();
     // Forget devices that are gone or no longer notify.
     final before = hashes.length;
-    hashes.removeWhere((id, _) => !targets.any((d) => d.id == id));
+    final kept = {
+      for (final d in targets) d.id,
+      for (final d in subscribed) _placeHashKey(d.id),
+    };
+    hashes.removeWhere((key, _) => !kept.contains(key));
     var changed = hashes.length != before;
 
     final l10n = lookupAppLocalizations(resolvedLocale(settings));
     final taskTargets = _ref.read(taskTargetsProvider).value ?? const {};
     final tasks = [for (final e in entries) e.task];
 
+    var offline = false;
     for (final device in targets) {
       final own = device.id == myId;
       final items = buildPushPlan(
@@ -302,6 +313,7 @@ class PushPlanUploader {
         appLog.warning('push', 'Plan upload failed: ${e.message}');
         if (own) _ownFailed(true);
         _backOff();
+        offline = true;
         break;
       }
       if (own) _ownFailed(false);
@@ -309,16 +321,86 @@ class PushPlanUploader {
       changed = true;
       appLog.info('push', 'Uploaded a plan of ${items.length} reminders');
     }
+    if (!offline && !_notConfigured) {
+      final uploaded = await _uploadPlaces(
+        context.api,
+        subscribed,
+        tasks: tasks,
+        taskTargets: taskTargets,
+        l10n: l10n,
+        hashes: hashes,
+        force: force,
+      );
+      changed = changed || uploaded;
+    }
     // Signed out or in again meanwhile: these hashes are for the old one.
     if (!identical(sync.pushContext?.api, context.api)) return;
     if (changed) await settingsRepo.setPushPlanHashes(hashes);
   }
 
+  static String _placeHashKey(String deviceId) => 'place:$deviceId';
+
+  /// Uploads the reminders at places of the [subscribed] web devices, and
+  /// notes what was uploaded in [hashes]. Returns whether anything was.
+  Future<bool> _uploadPlaces(
+    SyncApi api,
+    List<Device> subscribed, {
+    required List<Task> tasks,
+    required Map<String, Set<String>> taskTargets,
+    required AppLocalizations l10n,
+    required Map<String, String> hashes,
+    required bool force,
+  }) async {
+    final reminders = _ref.read(locationRemindersProvider).value;
+    final places = _ref.read(placesProvider).value;
+    // Not loaded yet: this runs again when they are.
+    if (_noPlaces || reminders == null || places == null) return false;
+    var changed = false;
+    for (final device in subscribed) {
+      final items = buildPlacePlan(
+        tasks: tasks,
+        reminders: reminders,
+        places: places,
+        notifiesDevice: (t) => notifiesHere(t, taskTargets, device.id),
+        body: (place, trigger) => switch (trigger) {
+          LocationTrigger.arrive => l10n.locNotifArrived(place.name),
+          LocationTrigger.leave => l10n.locNotifLeft(place.name),
+        },
+      );
+      final hash = placePlanHash(items);
+      final key = _placeHashKey(device.id);
+      if (!force && hashes[key] == hash) continue;
+      try {
+        await api.putPlacePlan(device.id, items);
+      } on SyncHttpException catch (e) {
+        if (e.status == 404 && await _lacks(api.placeLinks)) {
+          _noPlaces = true;
+          appLog.info('push', 'The server has no place links yet');
+          break;
+        }
+        appLog.warning('push', 'Place upload refused: ${e.status} ${e.code}');
+        _backOff();
+        continue;
+      } on SyncNetworkException catch (e) {
+        appLog.warning('push', 'Place upload failed: ${e.message}');
+        _backOff();
+        break;
+      }
+      hashes[key] = hash;
+      changed = true;
+      appLog.info('push', 'Uploaded ${items.length} reminders at places');
+    }
+    return changed;
+  }
+
   /// After a 404 from `/push/plan`: a server from before 1.4.0 answers 404
   /// (`not_found`) to `/push/key` too.
-  Future<bool> _serverLacksPush(SyncApi api) async {
+  Future<bool> _serverLacksPush(SyncApi api) => _lacks(api.pushKey);
+
+  /// Whether the server answers [request] with a 404.
+  Future<bool> _lacks(Future<Object?> Function() request) async {
     try {
-      await api.pushKey();
+      await request();
       return false;
     } on SyncHttpException catch (e) {
       return e.status == 404;

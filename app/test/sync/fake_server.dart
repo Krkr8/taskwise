@@ -71,6 +71,22 @@ class FakeSyncServer {
   final pushPlans = <String, List<Map<String, Object?>>>{};
   int pushPlanUploads = 0;
 
+  /// True: a server before 1.7.0 (no place links).
+  bool placesMissing = false;
+
+  /// Web devices whose place uploads get a 404, and failing uploads to come.
+  final placePlanNotFound = <String>{};
+  int placePlanFailures = 0;
+
+  /// Uploaded reminders at places by web device id, and how many uploads
+  /// were made.
+  final placePlans = <String, List<Map<String, Object?>>>{};
+  int placePlanUploads = 0;
+
+  /// Place links made, as `device|place|trigger`, with their last call.
+  final placeLinks = <String, DateTime?>{};
+  int placeLinksMade = 0;
+
   /// Push subscription endpoints by device id.
   final subscriptions = <String, Set<String>>{};
 
@@ -204,6 +220,35 @@ class FakeSyncServer {
         return http.Response('', 204);
       }
       if (path == '/push/key') return _json({'publicKey': 'test-key'});
+      if (path.startsWith('/push/places/') && !placesMissing) {
+        if (placePlanFailures > 0) {
+          placePlanFailures--;
+          return _error(500, 'internal');
+        }
+        final id = Uri.decodeComponent(path.substring('/push/places/'.length));
+        if (placePlanNotFound.contains(id)) return _error(404, 'not_found');
+        placePlans[id] = (body!['items']! as List).cast<Map<String, Object?>>();
+        placePlanUploads++;
+        return http.Response('', 204);
+      }
+      if (path == '/push/place-links' && !placesMissing) {
+        if (request.method == 'POST') {
+          placeLinks['$deviceId|${body!['placeId']}|${body['trigger']}'] = null;
+          return _json({'token': 'tw_place${++placeLinksMade}'}, 201);
+        }
+        return _json({
+          'links': [
+            for (final MapEntry(:key, :value) in placeLinks.entries)
+              if (key.split('|') case [final id, final place, final trigger]
+                  when id == deviceId)
+                {
+                  'placeId': place,
+                  'trigger': trigger,
+                  'calledAt': value?.toUtc().toIso8601String(),
+                },
+          ],
+        });
+      }
       if (path == '/push/subscription') {
         final endpoint = body!['endpoint']! as String;
         final mine = subscriptions.putIfAbsent(deviceId, () => {});

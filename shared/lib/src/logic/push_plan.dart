@@ -106,19 +106,25 @@ List<PushPlanItem> uniquePushPlanKeys(List<PushPlanItem> items) {
   ];
 }
 
-/// A stable hash of a plan (FNV-1a, 32 bits, as hex) that doesn't depend on
-/// the order of [items]; it tells whether a plan changed since the last upload.
+/// A stable hash of a plan that doesn't depend on the order of [items]; it
+/// tells whether a plan changed since the last upload.
 String pushPlanHash(List<PushPlanItem> items) {
   final sorted = [...items]
     ..sort((a, b) {
       final byKey = a.key.compareTo(b.key);
       return byKey != 0 ? byKey : a.fireAt.compareTo(b.fireAt);
     });
+  return stableHash([
+    for (final i in sorted)
+      '${i.key}|${i.fireAt.millisecondsSinceEpoch}|${i.taskId}|${i.title}|${i.body}\n',
+  ]);
+}
+
+/// FNV-1a of [lines], 32 bits, as hex: the same on every run.
+String stableHash(Iterable<String> lines) {
   var hash = 0x811c9dc5;
-  for (final i in sorted) {
-    final text =
-        '${i.key}|${i.fireAt.millisecondsSinceEpoch}|${i.taskId}|${i.title}|${i.body}\n';
-    for (final unit in text.codeUnits) {
+  for (final line in lines) {
+    for (final unit in line.codeUnits) {
       hash ^= unit;
       hash = (hash * 0x01000193) & 0xFFFFFFFF;
     }

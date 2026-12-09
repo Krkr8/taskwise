@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/place_repository.dart';
 import 'package:taskwise/data/repositories/reminder_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
@@ -125,7 +126,9 @@ void main() {
           onOtherAccountData: () async => LocalDataChoice.cancel,
         );
     await container.read(syncControllerProvider.notifier).syncNow();
-    container.read(pushPlanUploaderProvider);
+    // Listened to, like in the app: a provider that isn't pauses the ones it
+    // listens to.
+    container.listen(pushPlanUploaderProvider, (_, _) {});
   }
 
   PushPlanUploader uploader() => container.read(pushPlanUploaderProvider);
@@ -469,5 +472,92 @@ void main() {
     container.invalidate(deviceTimeZoneProvider);
     await container.read(syncControllerProvider.notifier).syncNow();
     expect(server.devices[deviceId]!['timeZone'], 'Asia/Baghdad');
+  });
+
+  group('reminders at places (the iPhone\'s Shortcut)', () {
+    late Place home;
+
+    setUp(() async {
+      home = await PlaceRepository(
+        db,
+        deviceId: deviceId,
+      ).createPlace(name: 'Home', latitude: 33.3, longitude: 44.4);
+      await ReminderRepository(db, deviceId: deviceId).addLocation(
+        task.id,
+        trigger: LocationTrigger.arrive,
+        radiusMeters: 30,
+        placeId: home.id,
+      );
+    });
+
+    test('every subscribed web device gets them, whatever its time zone or '
+        'all-day time', () async {
+      addWebDevice('near');
+      addWebDevice('far', timeZone: 'Asia/Tokyo', allDayMinutes: null);
+      addWebDevice('off', pushEnabled: false);
+      await signInAndStart();
+      await uploader().uploadNow();
+      expect(server.placePlans.keys, ['near', 'far']);
+      expect(server.placePlans['far']!.single, {
+        'placeId': home.id,
+        'trigger': 'arrive',
+        'taskId': task.id,
+        'title': 'Pay rent',
+        'body': "You're at Home",
+      });
+    });
+
+    test('unchanged data is uploaded once, a change again', () async {
+      addWebDevice('web1');
+      await signInAndStart();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(server.placePlanUploads, 1);
+      await container.read(syncControllerProvider.notifier).syncNow();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(server.placePlanUploads, 1);
+      await tasks.setDone(task.id, done: true);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(server.placePlanUploads, 2);
+      expect(server.placePlans['web1'], isEmpty);
+    });
+
+    test('a server before 1.7.0 is asked once, and time reminders still go '
+        'out', () async {
+      addWebDevice('web1');
+      server.placesMissing = true;
+      await signInAndStart();
+      await uploader().uploadNow();
+      int asked() =>
+          server.requests.where((r) => r.contains('/push/places/')).length;
+      expect(asked(), 1);
+      await tasks.saveTask(task.copyWith(title: 'Pay rent today'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(asked(), 1);
+      expect(server.pushPlans['web1']!.single['title'], 'Pay rent today');
+      expect(container.read(syncControllerProvider).phase, SyncPhase.idle);
+    });
+
+    test('a 404 for one device does not stop the others', () async {
+      addWebDevice('gone');
+      addWebDevice('web1');
+      server.placePlanNotFound.add('gone');
+      await signInAndStart();
+      await uploader().uploadNow();
+      expect(server.placePlans.keys, ['web1']);
+      server.placePlanNotFound.clear();
+      await uploader().uploadNow();
+      expect(server.placePlans.keys, containsAll(['gone', 'web1']));
+    });
+
+    test('a failed upload is tried again', () async {
+      addWebDevice('web1');
+      server.placePlanFailures = 1;
+      await signInAndStart();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(server.placePlans, isEmpty);
+      now = now.add(const Duration(seconds: 1));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(server.placePlans.keys, ['web1']);
+    });
   });
 }
