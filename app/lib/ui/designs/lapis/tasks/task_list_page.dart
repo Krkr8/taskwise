@@ -491,7 +491,17 @@ class _Sections extends ConsumerWidget {
               return Padding(
                 key: row.key,
                 padding: const EdgeInsets.only(bottom: Spacing.sm),
-                child: const TodayExtras(skin: LapisListsSkin()),
+                // Its own small sheet, like the sections below it.
+                child: Container(
+                  foregroundDecoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(Radii.lg),
+                    border: Border.all(color: LapisColors.of(context).line),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.lg),
+                    child: const TodayExtras(skin: LapisListsSkin()),
+                  ),
+                ),
               );
             }
             final entry = row.entry;

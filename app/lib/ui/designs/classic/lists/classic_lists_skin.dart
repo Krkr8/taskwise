@@ -13,6 +13,71 @@ class ClassicListsSkin extends ListsSkin {
   @override
   double get cardExtent => 338;
 
+  /// Material 3's current progress bar (a gap before the track and a stop
+  /// dot at its end) in Classic's teal; amber close to the limit, the error
+  /// colour over it, each with an icon and a heavier label.
+  @override
+  Widget meter(
+    BuildContext context, {
+    required double value,
+    MeterLevel level = MeterLevel.normal,
+    String? label,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final (Color color, IconData? icon) = switch (level) {
+      MeterLevel.normal => (scheme.primary, null),
+      MeterLevel.warn => (
+        dark ? const Color(0xFFFFCC80) : const Color(0xFFB45309),
+        Icons.warning_amber_rounded,
+      ),
+      MeterLevel.over => (scheme.error, Icons.error_outline),
+    };
+    final normal = level == MeterLevel.normal;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.xs),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 16, color: color),
+                  const SizedBox(width: Spacing.xs),
+                ],
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: normal ? scheme.onSurfaceVariant : color,
+                      fontWeight: normal ? null : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        LinearProgressIndicator(
+          value: value.clamp(0.0, 1.0).toDouble(),
+          // The only switch to the 2024 look (gap and stop dot) for now;
+          // deprecated until it becomes the default.
+          // ignore: deprecated_member_use
+          year2023: false,
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(3),
+          color: color,
+          stopIndicatorColor: color,
+          backgroundColor: normal
+              ? scheme.secondaryContainer
+              : color.withValues(alpha: 0.22),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget pageTitle(BuildContext context, String text) =>
       Text(text, style: Theme.of(context).textTheme.headlineSmall);

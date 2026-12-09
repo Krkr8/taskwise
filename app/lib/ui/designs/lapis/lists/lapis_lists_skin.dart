@@ -11,6 +11,56 @@ class LapisListsSkin extends ListsSkin {
   @override
   double get cardExtent => 332;
 
+  /// A slim planner line: inked in lapis as you go; close to the limit the
+  /// filled part is only outlined in vermilion (pencilled in), and over the
+  /// limit it is inked in vermilion. Saffron stays reserved for "today".
+  @override
+  Widget meter(
+    BuildContext context, {
+    required double value,
+    MeterLevel level = MeterLevel.normal,
+    String? label,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = level == MeterLevel.normal ? scheme.primary : scheme.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.xs + 2),
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: level == MeterLevel.normal
+                    ? scheme.onSurfaceVariant
+                    : color,
+                fontWeight: switch (level) {
+                  MeterLevel.normal => null,
+                  MeterLevel.warn => FontWeight.w600,
+                  MeterLevel.over => FontWeight.w700,
+                },
+              ),
+            ),
+          ),
+        SizedBox(
+          height: 6,
+          child: CustomPaint(
+            painter: _PlannerLinePainter(
+              value: value.clamp(0.0, 1.0).toDouble(),
+              level: level,
+              color: color,
+              track: scheme.surfaceContainerHighest,
+              rtl: Directionality.of(context) == TextDirection.rtl,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget pageTitle(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.only(bottom: Spacing.xs),
@@ -255,4 +305,55 @@ class LapisListsSkin extends ListsSkin {
       child: Material(type: MaterialType.transparency, child: child),
     ),
   );
+}
+
+class _PlannerLinePainter extends CustomPainter {
+  const _PlannerLinePainter({
+    required this.value,
+    required this.level,
+    required this.color,
+    required this.track,
+    required this.rtl,
+  });
+
+  final double value;
+  final MeterLevel level;
+  final Color color;
+  final Color track;
+  final bool rtl;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = Radius.circular(size.height / 2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, radius),
+      Paint()..color = track,
+    );
+    if (value <= 0) return;
+    final width = (size.width * value).clamp(size.height, size.width);
+    final rect = rtl
+        ? Rect.fromLTWH(size.width - width, 0, width, size.height)
+        : Rect.fromLTWH(0, 0, width, size.height);
+    final bar = RRect.fromRectAndRadius(rect, radius);
+    if (level == MeterLevel.warn) {
+      canvas.drawRRect(bar, Paint()..color = color.withValues(alpha: 0.16));
+      canvas.drawRRect(
+        bar.deflate(0.75),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+    } else {
+      canvas.drawRRect(bar, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PlannerLinePainter old) =>
+      old.value != value ||
+      old.level != level ||
+      old.color != color ||
+      old.track != track ||
+      old.rtl != rtl;
 }

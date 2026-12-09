@@ -131,16 +131,24 @@ void main() {
       expect(lesson.isLesson, isTrue);
       expect(lesson.dimmed, isFalse);
       expect(
-        CalendarItem(task: task('Repeat', due: day), date: day, projected: true)
-            .dimmed,
+        CalendarItem(
+          task: task('Repeat', due: day),
+          date: day,
+          projected: true,
+        ).dimmed,
         isTrue,
       );
       expect(
-        CalendarItem(task: task('Done', due: day, done: true), date: day)
-            .dimmed,
+        CalendarItem(
+          task: task('Done', due: day, done: true),
+          date: day,
+        ).dimmed,
         isTrue,
       );
-      final open = CalendarItem(task: task('Open', due: day), date: day);
+      final open = CalendarItem(
+        task: task('Open', due: day),
+        date: day,
+      );
       expect(open.dimmed, isFalse);
       expect(open.isLesson, isFalse);
     });

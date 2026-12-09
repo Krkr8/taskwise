@@ -189,10 +189,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     // Centred, so no bottom bar covers it.
-    await Scrollable.ensureVisible(
-      app.tester.element(toggle),
-      alignment: 0.5,
-    );
+    await Scrollable.ensureVisible(app.tester.element(toggle), alignment: 0.5);
     await app.tester.pumpAndSettle();
     await app.tester.tap(toggle);
     await settle(app.tester);

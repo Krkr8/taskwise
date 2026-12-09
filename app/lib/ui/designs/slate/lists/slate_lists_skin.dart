@@ -260,6 +260,206 @@ class SlateListsSkin extends ListsSkin {
       ),
     );
   }
+
+  @override
+  Widget meter(
+    BuildContext context, {
+    required double value,
+    MeterLevel level = MeterLevel.normal,
+    String? label,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final skip = SkipColors.of(scheme);
+    final clamped = value.clamp(0.0, 1.0).toDouble();
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
+    final (
+      Color fill,
+      Color track,
+      Color border,
+      double borderWidth,
+      Color labelColor,
+      FontWeight labelWeight,
+      IconData? icon,
+    ) = switch (level) {
+      MeterLevel.normal => (
+        scheme.primary,
+        scheme.surfaceContainerLow,
+        scheme.outlineVariant.withValues(alpha: 0.9),
+        1.0,
+        scheme.onSurfaceVariant,
+        FontWeight.w500,
+        null,
+      ),
+      MeterLevel.warn => (
+        dark ? skip.text : skip.accent,
+        skip.container.withValues(alpha: dark ? 0.35 : 0.55),
+        skip.accent.withValues(alpha: dark ? 0.6 : 0.55),
+        1.25,
+        skip.text,
+        FontWeight.w600,
+        Icons.warning_amber_rounded,
+      ),
+      MeterLevel.over => (
+        scheme.error,
+        scheme.errorContainer.withValues(alpha: dark ? 0.35 : 0.45),
+        scheme.error.withValues(alpha: dark ? 0.75 : 0.7),
+        1.5,
+        scheme.error,
+        FontWeight.w700,
+        Icons.error_outline_rounded,
+      ),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.xs + 1),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (icon != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(icon, size: 14, color: labelColor),
+                  ),
+                  const SizedBox(width: Spacing.xs),
+                ],
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: labelColor,
+                      fontWeight: labelWeight,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        SizedBox(
+          height: 7,
+          child: CustomPaint(
+            painter: _StudioMeterPainter(
+              value: clamped,
+              level: level,
+              fill: fill,
+              track: track,
+              border: border,
+              borderWidth: borderWidth,
+              notchColor: scheme.surface.withValues(alpha: dark ? 0.7 : 0.85),
+              rtl: rtl,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Slim, hairline-framed studio progress gauge for Slate's [ListsSkin.meter].
+/// Normal is smooth; warn divides the fill with vertical studio ticks; over
+/// adds crisp 45-degree hatch lines so the three levels differ beyond colour.
+class _StudioMeterPainter extends CustomPainter {
+  const _StudioMeterPainter({
+    required this.value,
+    required this.level,
+    required this.fill,
+    required this.track,
+    required this.border,
+    required this.borderWidth,
+    required this.notchColor,
+    required this.rtl,
+  });
+
+  final double value;
+  final MeterLevel level;
+  final Color fill;
+  final Color track;
+  final Color border;
+  final double borderWidth;
+  final Color notchColor;
+  final bool rtl;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Offset.zero & size;
+    final radius = Radius.circular(size.height / 2);
+    final outer = RRect.fromRectAndRadius(box, radius);
+
+    canvas.drawRRect(outer, Paint()..color = track);
+
+    if (value > 0) {
+      final fillWidth = (size.width * value).clamp(0.0, size.width);
+      final fillRect = rtl
+          ? Rect.fromLTWH(size.width - fillWidth, 0, fillWidth, size.height)
+          : Rect.fromLTWH(0, 0, fillWidth, size.height);
+
+      canvas.save();
+      canvas.clipRRect(outer);
+      canvas.clipRect(fillRect);
+
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(fillRect, radius),
+        Paint()..color = fill,
+      );
+
+      if (level == MeterLevel.warn) {
+        final tickPaint = Paint()
+          ..color = notchColor
+          ..strokeWidth = 1.5;
+        const step = 12.0;
+        if (rtl) {
+          for (var x = size.width - step; x > fillRect.left; x -= step) {
+            canvas.drawLine(Offset(x, 0), Offset(x, size.height), tickPaint);
+          }
+        } else {
+          for (var x = step; x < fillRect.right; x += step) {
+            canvas.drawLine(Offset(x, 0), Offset(x, size.height), tickPaint);
+          }
+        }
+      } else if (level == MeterLevel.over) {
+        final hatchPaint = Paint()
+          ..color = notchColor.withValues(alpha: 0.45)
+          ..strokeWidth = 1.5;
+        const step = 7.0;
+        for (var x = -size.height; x < size.width + size.height; x += step) {
+          canvas.drawLine(
+            Offset(x, size.height),
+            Offset(x + size.height, 0),
+            hatchPaint,
+          );
+        }
+      }
+
+      canvas.restore();
+    }
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box.deflate(borderWidth / 2), radius),
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = borderWidth,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StudioMeterPainter old) =>
+      old.value != value ||
+      old.level != level ||
+      old.fill != fill ||
+      old.track != track ||
+      old.border != border ||
+      old.borderWidth != borderWidth ||
+      old.notchColor != notchColor ||
+      old.rtl != rtl;
 }
 
 /// A list card styled as a layered studio folio: a tinted backing sheet peeks
