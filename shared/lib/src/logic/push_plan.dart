@@ -1,3 +1,4 @@
+import '../models/local_date.dart';
 import '../models/reminder.dart';
 import '../models/task.dart';
 import 'reminder_schedule.dart';
@@ -72,6 +73,7 @@ List<PushPlanItem> buildPushPlan({
   Duration horizon = const Duration(days: 60),
   int limit = 500,
   int allDayMinutes = 9 * 60,
+  bool Function(String taskId, LocalDate occurrence)? skip,
 }) {
   final targeted = tasks.where(notifiesDevice).toList();
   final plan = planNotifications(
@@ -82,6 +84,7 @@ List<PushPlanItem> buildPushPlan({
     horizon: horizon,
     allDayMinutes: allDayMinutes,
     limit: limit,
+    skip: skip,
   );
   return uniquePushPlanKeys([
     for (final p in plan)

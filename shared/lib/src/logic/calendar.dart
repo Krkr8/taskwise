@@ -64,12 +64,13 @@ Map<LocalDate, List<CalendarItem>> calendarItems(
     }
   }
   for (final items in byDay.values) {
-    items.sort(_compareItems);
+    items.sort(compareCalendarItems);
   }
   return byDay;
 }
 
-int _compareItems(CalendarItem a, CalendarItem b) {
+/// A day's order: all-day items first, then by time, then by title.
+int compareCalendarItems(CalendarItem a, CalendarItem b) {
   final at = a.timeMinutes ?? -1;
   final bt = b.timeMinutes ?? -1;
   if (at != bt) return at.compareTo(bt);

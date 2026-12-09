@@ -111,6 +111,7 @@ final class PlannedNotification {
 ///   [horizon] ahead, including ones that aren't tasks yet (projected).
 /// - Only notifications after [after] (default [now]) and before
 ///   `now + horizon` are returned, at most [limit] (iOS allows 64 pending).
+/// - Occurrences [skip] names are left out (a cancelled class).
 List<PlannedNotification> planNotifications({
   required Iterable<Task> tasks,
   required Iterable<Reminder> reminders,
@@ -120,6 +121,7 @@ List<PlannedNotification> planNotifications({
   int allDayMinutes = 9 * 60,
   Iterable<Snooze> snoozes = const [],
   int? limit,
+  bool Function(String taskId, LocalDate occurrence)? skip,
 }) {
   final from = after ?? now;
   final until = now.add(horizon);
@@ -130,7 +132,11 @@ List<PlannedNotification> planNotifications({
   final plan = <PlannedNotification>[];
 
   void add(PlannedNotification p) {
-    if (p.fireAt.isAfter(from) && !p.fireAt.isAfter(until)) plan.add(p);
+    if (p.fireAt.isAfter(from) &&
+        !p.fireAt.isAfter(until) &&
+        !(skip?.call(p.taskId, p.occurrence) ?? false)) {
+      plan.add(p);
+    }
   }
 
   for (final reminder in reminders) {

@@ -15,9 +15,81 @@ String listTaskId(String itemId) => '$_listTaskPrefix$itemId';
 /// Whether [taskId] stands for a list item (see [listReminderSources]).
 bool isListTaskId(String taskId) => taskId.startsWith(_listTaskPrefix);
 
-/// The list item behind [taskId], or null for a real task.
-String? listItemIdOf(String taskId) =>
-    isListTaskId(taskId) ? taskId.substring(_listTaskPrefix.length) : null;
+/// The list item behind [taskId], or null for a real task (or a class or
+/// an exam).
+String? listItemIdOf(String taskId) => switch (parseListTarget(taskId)) {
+  ItemTarget(:final itemId) => itemId,
+  _ => null,
+};
+
+/// The id a class time's reminders and calendar entries use.
+String classTaskId(String subjectId, String slotId) =>
+    '${_listTaskPrefix}class:$subjectId:$slotId';
+
+/// The id an exam's reminder and calendar entry use.
+String examTaskId(String gradeItemId) => '${_listTaskPrefix}exam:$gradeItemId';
+
+/// What a `list:` id stands for.
+sealed class ListTarget {
+  const ListTarget();
+}
+
+/// A list item (a continuing series).
+final class ItemTarget extends ListTarget {
+  const ItemTarget(this.itemId);
+
+  final String itemId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ItemTarget && other.itemId == itemId;
+
+  @override
+  int get hashCode => itemId.hashCode;
+}
+
+/// One weekly class time of a subject.
+final class ClassTarget extends ListTarget {
+  const ClassTarget(this.subjectId, this.slotId);
+
+  final String subjectId;
+  final String slotId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ClassTarget &&
+      other.subjectId == subjectId &&
+      other.slotId == slotId;
+
+  @override
+  int get hashCode => Object.hash(subjectId, slotId);
+}
+
+/// An exam (a grade item with a date).
+final class ExamTarget extends ListTarget {
+  const ExamTarget(this.gradeItemId);
+
+  final String gradeItemId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExamTarget && other.gradeItemId == gradeItemId;
+
+  @override
+  int get hashCode => gradeItemId.hashCode;
+}
+
+/// What [taskId] stands for; null for a real task.
+ListTarget? parseListTarget(String taskId) {
+  if (!isListTaskId(taskId)) return null;
+  final rest = taskId.substring(_listTaskPrefix.length);
+  if (rest.startsWith('class:')) {
+    final parts = rest.substring(6).split(':');
+    return parts.length == 2 ? ClassTarget(parts[0], parts[1]) : null;
+  }
+  if (rest.startsWith('exam:')) return ExamTarget(rest.substring(5));
+  return ItemTarget(rest);
+}
 
 /// Continuing series with their reminder on, as tasks and reminders the
 /// notification planners (`planNotifications`, `buildPushPlan`) understand.

@@ -23,6 +23,11 @@ final _models = <String, _Json Function(_Json)>{
   'listItem': (json) => ListItem.fromJson(json).toJson(),
   'listPart': (json) => ListPart.fromJson(json).toJson(),
   'watchLog': (json) => WatchLog.fromJson(json).toJson(),
+  'semester': (json) => Semester.fromJson(json).toJson(),
+  'subject': (json) => Subject.fromJson(json).toJson(),
+  'classMark': (json) => ClassMark.fromJson(json).toJson(),
+  'lecture': (json) => Lecture.fromJson(json).toJson(),
+  'gradeItem': (json) => GradeItem.fromJson(json).toJson(),
   // Settings are key/value rows in the app database, without a model.
   'setting': (json) => json,
 };

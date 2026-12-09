@@ -156,6 +156,98 @@
       "updatedAt": "2026-12-09T10:00:00.000Z",
       "deleted": false,
       "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
+    },
+    "semester": {
+      "id": "0199a3c0-0000-7000-8000-000000000201",
+      "name": "Spring 2027",
+      "colorValue": 4283215696,
+      "start": "2027-02-01",
+      "end": "2027-06-15",
+      "totalCredits": 30.0,
+      "grading": {
+        "system": "bologna",
+        "passMark": 50.0,
+        "bands": [
+          {
+            "label": "A",
+            "min": 90.0
+          },
+          {
+            "label": "E",
+            "min": 50.0
+          },
+          {
+            "label": "F",
+            "min": 0.0
+          }
+        ]
+      },
+      "sortOrder": 0,
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
+    },
+    "subject": {
+      "id": "0199a3c0-0000-7000-8000-000000000202",
+      "semesterId": "0199a3c0-0000-7000-8000-000000000201",
+      "name": "Maths",
+      "credits": 6.0,
+      "classTimes": [
+        {
+          "id": "0199a3c0-0000-7000-8000-000000000203",
+          "weekday": 1,
+          "start": 600,
+          "end": 690,
+          "room": "12"
+        }
+      ],
+      "absenceLimit": 15,
+      "remindMinutes": 15,
+      "notes": "",
+      "sortOrder": 0,
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
+    },
+    "classMark": {
+      "id": "0199a3c0-0000-7000-8000-000000000204",
+      "subjectId": "0199a3c0-0000-7000-8000-000000000202",
+      "date": "2027-02-01",
+      "slotId": "0199a3c0-0000-7000-8000-000000000203",
+      "state": "absent",
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
+    },
+    "lecture": {
+      "id": "0199a3c0-0000-7000-8000-000000000205",
+      "subjectId": "0199a3c0-0000-7000-8000-000000000202",
+      "title": "Limits",
+      "date": "2027-02-01",
+      "status": "studied",
+      "links": [
+        "https://example.com/limits.pdf"
+      ],
+      "notes": "",
+      "sortOrder": 0,
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
+    },
+    "gradeItem": {
+      "id": "0199a3c0-0000-7000-8000-000000000206",
+      "subjectId": "0199a3c0-0000-7000-8000-000000000202",
+      "name": "Final",
+      "kind": "final",
+      "score": null,
+      "fullMark": 60.0,
+      "date": "2027-06-10",
+      "timeMinutes": 540,
+      "remindMinutes": 1440,
+      "sortOrder": 0,
+      "updatedAt": "2026-12-09T10:00:00.000Z",
+      "deleted": false,
+      "updatedByDevice": "0199a3c0-0000-7000-8000-0000000000d1"
     }
   }
 }
