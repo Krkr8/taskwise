@@ -71,6 +71,20 @@ class _BrowserWebPushClient implements WebPushClient {
   }
 
   @override
+  Future<void> setPushKey(List<int>? key) async {
+    // sw.js reads it there.
+    const cacheName = 'taskwise-keys';
+    final caches = web.window.caches;
+    if (key == null) {
+      await caches.delete(cacheName).toDart;
+    } else {
+      final cache = await caches.open(cacheName).toDart;
+      final bytes = Uint8List.fromList(key).toJS;
+      await cache.put('/push-key'.toJS, web.Response(bytes)).toDart;
+    }
+  }
+
+  @override
   Future<void> unsubscribe() async {
     final subscription = await (await _pushManager()).getSubscription().toDart;
     await subscription?.unsubscribe().toDart;

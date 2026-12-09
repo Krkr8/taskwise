@@ -173,7 +173,22 @@ class Vault {
     return key.extractBytes();
   }
 
-  /// A web notification's text for the server to pass on.
+  /// A web reminder for the server to pass on, short enough for it.
+  Future<String> sealReminder({required String title, required String body}) =>
+      sealText(
+        jsonEncode({
+          'title': _shorten(title, 100),
+          'body': _shorten(body, 150),
+        }),
+      );
+
+  static String _shorten(String text, int max) {
+    final clean = text.replaceAll(RegExp(r'[\x00-\x1f]'), ' ').runes;
+    return clean.length <= max
+        ? String.fromCharCodes(clean)
+        : '${String.fromCharCodes(clean.take(max - 1))}…';
+  }
+
   Future<String> sealText(String text) async {
     final key = SecretKeyData(await pushKey());
     return _textPrefix +

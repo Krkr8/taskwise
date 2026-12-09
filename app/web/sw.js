@@ -223,7 +223,38 @@ self.addEventListener('fetch', (event) => {
 // Every push shows a notification (iOS stops sending to a site that shows
 // none), so anything unreadable still shows a plain one. No buttons: iOS
 // shows none, and tapping opens the task.
-function reminderFrom(data) {
+//
+// On an encrypted account the title is `enc1:<base64>`: {title, body} sealed
+// on the person's device (docs/encryption.md). The page leaves the key here
+// (lib/platform/web_push_web.dart).
+async function openSealed(text) {
+  try {
+    const stored = await caches.match('/push-key', { cacheName: 'taskwise-keys' });
+    if (!stored) return null;
+    const key = await crypto.subtle.importKey(
+      'raw',
+      await stored.arrayBuffer(),
+      'AES-GCM',
+      false,
+      ['decrypt'],
+    );
+    const box = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+    const opened = await crypto.subtle.decrypt(
+      {
+        name: 'AES-GCM',
+        iv: box.slice(0, 12),
+        additionalData: new TextEncoder().encode('taskwise push 1'),
+      },
+      key,
+      box.slice(12),
+    );
+    return JSON.parse(new TextDecoder().decode(opened));
+  } catch (_) {
+    return null;
+  }
+}
+
+async function reminderFrom(data) {
   let payload = null;
   try {
     payload = data ? data.json() : null;
@@ -231,6 +262,10 @@ function reminderFrom(data) {
     payload = null;
   }
   const text = (value) => (typeof value === 'string' ? value : '');
+  if (payload && text(payload.title).startsWith('enc1:')) {
+    const opened = await openSealed(payload.title.slice('enc1:'.length));
+    payload = { ...payload, title: '', body: '', ...opened };
+  }
   const title = payload && text(payload.title).trim();
   const arabic = (self.navigator.language || '').startsWith('ar');
   const options = {
@@ -246,8 +281,11 @@ function reminderFrom(data) {
 }
 
 self.addEventListener('push', (event) => {
-  const { title, options } = reminderFrom(event.data);
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    reminderFrom(event.data).then(({ title, options }) =>
+      self.registration.showNotification(title, options),
+    ),
+  );
 });
 
 // The app's address for a task (index.html reads `#task=`).

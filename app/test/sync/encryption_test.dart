@@ -8,6 +8,7 @@ import 'package:taskwise/data/db/app_database.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
 import 'package:taskwise/encryption/vault.dart';
+import 'package:taskwise/platform/app_target.dart';
 import 'package:taskwise/platform/web_push.dart';
 import 'package:taskwise/state/providers.dart';
 import 'package:taskwise/sync/sync_api.dart';
@@ -23,6 +24,8 @@ const _key = 'a long encryption key';
 /// One device of the person: its own database and keychain.
 class _Device {
   _Device(this.server);
+
+  final push = _PushKeys();
 
   FakeSyncServer server;
   late final AppDatabase db;
@@ -52,7 +55,7 @@ class _Device {
   Future<void> launch() async {
     container = ProviderContainer(
       overrides: [
-        webPushClientProvider.overrideWithValue(const NoWebPushClient()),
+        webPushClientProvider.overrideWithValue(push),
         databaseProvider.overrideWithValue(db),
         deviceIdProvider.overrideWithValue(id),
         deviceTypeProvider.overrideWithValue(DeviceType.linux),
@@ -104,6 +107,13 @@ class _Device {
   };
 
   Future<int> queued() async => (await db.select(db.syncOutbox).get()).length;
+}
+
+class _PushKeys extends NoWebPushClient {
+  List<int>? key;
+
+  @override
+  Future<void> setPushKey(List<int>? key) async => this.key = key;
 }
 
 class _Recorder extends http.BaseClient {
@@ -594,6 +604,39 @@ void main() {
     expect(await pc.controller.unlock(_key), UnlockResult.ok);
     await pc.settle();
     expect(await pc.titles(), {'Mine'});
+  });
+
+  test('the service worker has the push key while unlocked', () async {
+    debugAppTargetOverride = AppTarget.web;
+    addTearDown(() => debugAppTargetOverride = null);
+    final pc = await device();
+    expect(pc.push.key, isNull);
+    await pc.turnOn();
+    await pc.settle();
+    expect(pc.push.key, await Vault.decode(pc.tokens.vault!)!.pushKey());
+
+    await pc.controller.turnOffEncryption(server.password);
+    await pc.settle();
+    expect(pc.push.key, isNull);
+
+    await pc.turnOn();
+    await pc.settle();
+    expect(pc.push.key, isNotNull);
+    await pc.controller.signOut();
+    expect(pc.push.key, isNull);
+
+    await pc.signIn();
+    await pc.controller.unlock(_key);
+    await pc.settle();
+    expect(pc.push.key, isNotNull);
+    // Removed on another device.
+    for (final d in server.devices.values) {
+      d['deleted'] = true;
+    }
+    await pc.settle();
+    await pumpEventQueue();
+    expect(pc.state.phase, SyncPhase.signedOut);
+    expect(pc.push.key, isNull);
   });
 
   test('one unreadable record does not stop the others', () async {

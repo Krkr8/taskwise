@@ -403,6 +403,7 @@ class SyncController extends Notifier<SyncState> {
       }
     }
     await ref.read(tokenStoreProvider).delete();
+    await _sharePushKey(null);
     await ref.read(settingsRepositoryProvider).setSyncAccount();
     await ref.read(settingsRepositoryProvider).setPushPlanHashes(const {});
     state = state.copyWith(
@@ -710,6 +711,18 @@ class SyncController extends Notifier<SyncState> {
     await _start(state.serverUrl!, engine.api.token!);
   }
 
+  /// The browser's service worker opens the reminders with it.
+  Future<void> _sharePushKey(Vault? vault) async {
+    if (!appTarget.isWeb) return;
+    try {
+      final key = await vault?.pushKey();
+      await ref.read(webPushClientProvider).setPushKey(key);
+    } on Object catch (e) {
+      // Reminders then say "Taskwise reminder".
+      appLog.warning('push', 'Could not store the push key: ${e.runtimeType}');
+    }
+  }
+
   Future<SavedEncryption> _savedEncryption() => savedEncryption(
     ref.read(settingsRepositoryProvider),
     ref.read(tokenStoreProvider),
@@ -796,6 +809,7 @@ class SyncController extends Notifier<SyncState> {
         if (_disposed || _engine != engine) return;
         _stop();
         await ref.read(tokenStoreProvider).delete();
+        await _sharePushKey(null);
         _fail(engine, SyncPhase.signedOut, e.message, stopped: true);
       } else if (e.code == 'account_paused') {
         _fail(engine, SyncPhase.paused, e.message);
@@ -842,6 +856,7 @@ class SyncController extends Notifier<SyncState> {
     );
     final engine = _engine!;
     _keyId = encryption.keyId;
+    unawaited(_sharePushKey(encryption.vault));
     state = state.copyWith(
       encrypted: _keyId != null,
       phase:

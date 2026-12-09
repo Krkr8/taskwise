@@ -281,6 +281,7 @@ class PushPlanUploader {
     final taskTargets = _ref.read(taskTargetsProvider).value ?? const {};
     final tasks = [for (final e in entries) e.task];
 
+    final vault = context.vault;
     var offline = false;
     for (final device in targets) {
       final own = device.id == myId;
@@ -295,7 +296,19 @@ class PushPlanUploader {
       final hash = pushPlanHash(items);
       if (!force && hashes[device.id] == hash) continue;
       try {
-        await context.api.putPushPlan(device.id, items);
+        await context.api.putPushPlan(device.id, [
+          for (final i in items)
+            if (vault == null)
+              i
+            else
+              PushPlanItem(
+                key: i.key,
+                fireAt: i.fireAt,
+                taskId: i.taskId,
+                title: await vault.sealReminder(title: i.title, body: i.body),
+                body: '',
+              ),
+        ]);
       } on SyncHttpException catch (e) {
         if (e.status == 404 && e.code == 'push_not_configured') {
           _stop('The server has no web push');
@@ -323,7 +336,7 @@ class PushPlanUploader {
     }
     if (!offline && !_notConfigured) {
       final uploaded = await _uploadPlaces(
-        context.api,
+        context,
         subscribed,
         tasks: tasks,
         taskTargets: taskTargets,
@@ -343,7 +356,7 @@ class PushPlanUploader {
   /// Uploads the reminders at places of the [subscribed] web devices, and
   /// notes what was uploaded in [hashes]. Returns whether anything was.
   Future<bool> _uploadPlaces(
-    SyncApi api,
+    PushContext context,
     List<Device> subscribed, {
     required List<Task> tasks,
     required Map<String, Set<String>> taskTargets,
@@ -355,6 +368,7 @@ class PushPlanUploader {
     final places = _ref.read(placesProvider).value;
     // Not loaded yet: this runs again when they are.
     if (_noPlaces || reminders == null || places == null) return false;
+    final (:api, devices: _, :vault) = context;
     var changed = false;
     for (final device in subscribed) {
       final items = buildPlacePlan(
@@ -371,7 +385,19 @@ class PushPlanUploader {
       final key = _placeHashKey(device.id);
       if (!force && hashes[key] == hash) continue;
       try {
-        await api.putPlacePlan(device.id, items);
+        await api.putPlacePlan(device.id, [
+          for (final i in items)
+            if (vault == null)
+              i
+            else
+              PlacePlanItem(
+                placeId: i.placeId,
+                trigger: i.trigger,
+                taskId: i.taskId,
+                title: await vault.sealReminder(title: i.title, body: i.body),
+                body: '',
+              ),
+        ]);
       } on SyncHttpException catch (e) {
         if (e.status == 404 && await _lacks(api.placeLinks)) {
           _noPlaces = true;

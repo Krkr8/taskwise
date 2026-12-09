@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:taskwise/data/repositories/place_repository.dart';
 import 'package:taskwise/data/repositories/reminder_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
+import 'package:taskwise/encryption/vault.dart';
 import 'package:taskwise/notifications/device_time_zone.dart';
 import 'package:taskwise/notifications/push_plan_uploader.dart';
 import 'package:taskwise/state/providers.dart';
@@ -474,6 +476,112 @@ void main() {
     expect(server.devices[deviceId]!['timeZone'], 'Asia/Baghdad');
   });
 
+  group('on an encrypted account', () {
+    late Vault vault;
+
+    Future<void> turnOn() async {
+      debugKeyStretch = (memory: 64, iterations: 1);
+      addTearDown(() => debugKeyStretch = null);
+      final made = await createVault('a long encryption key');
+      vault = made.vault;
+      await container
+          .read(syncControllerProvider.notifier)
+          .turnOnEncryption(
+            vault: vault,
+            wrapped: made.wrapped,
+            password: server.password,
+          );
+    }
+
+    Future<Map<String, Object?>> opened(Object? title) async => jsonDecode(
+      await Vault.openText(title! as String, await vault.pushKey()),
+    ) as Map<String, Object?>;
+
+    test('the server gets no text it can read', () async {
+      addWebDevice('web1');
+      final home = await PlaceRepository(
+        db,
+        deviceId: deviceId,
+      ).createPlace(name: 'Home', latitude: 33.3, longitude: 44.4);
+      await ReminderRepository(db, deviceId: deviceId).addLocation(
+        task.id,
+        placeId: home.id,
+        trigger: LocationTrigger.arrive,
+        radiusMeters: 150,
+      );
+      await signInAndStart();
+      container
+        ..listen(locationRemindersProvider, (_, _) {})
+        ..listen(placesProvider, (_, _) {});
+      await container.read(locationRemindersProvider.future);
+      await container.read(placesProvider.future);
+      await uploader().uploadNow();
+      expect(server.pushPlans['web1']!.single['title'], 'Pay rent');
+      final uploads = server.pushPlanUploads;
+
+      // Turning it on uploads fresh plans, without being asked.
+      await turnOn();
+      expect(server.pushPlans, isEmpty);
+      await _until(() => server.pushPlanUploads > uploads);
+      await _until(() => server.placePlans.isNotEmpty);
+
+      final item = server.pushPlans['web1']!.single;
+      expect(item['taskId'], task.id);
+      expect(item['body'], '');
+      expect(jsonEncode(server.pushPlans), isNot(contains('rent')));
+      final text = await opened(item['title']);
+      expect(text['title'], 'Pay rent');
+      expect(text['body'], isNotEmpty);
+
+      final place = server.placePlans['web1']!.single;
+      expect(jsonEncode(server.placePlans), isNot(contains('Home')));
+      expect(place['body'], '');
+      expect((await opened(place['title']))['body'], contains('Home'));
+    });
+
+    test('an unchanged plan is not uploaded again', () async {
+      addWebDevice('web1');
+      await signInAndStart();
+      await turnOn();
+      await _until(() => server.pushPlanUploads > 0);
+      final uploads = server.pushPlanUploads;
+      await container.read(syncControllerProvider.notifier).syncNow();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(server.pushPlanUploads, uploads);
+      await tasks.saveTask(
+        (await tasks.getTask(task.id))!.copyWith(title: 'Pay the rent'),
+      );
+      await _until(() => server.pushPlanUploads > uploads);
+      expect(
+        (await opened(server.pushPlans['web1']!.single['title']))['title'],
+        'Pay the rent',
+      );
+    });
+
+    test('a long text is shortened to what the server takes', () async {
+      addWebDevice('web1');
+      await tasks.saveTask(
+        (await tasks.getTask(task.id))!.copyWith(title: '😀' * 900),
+      );
+      await signInAndStart();
+      await turnOn();
+      await _until(() => server.pushPlanUploads > 0);
+      final title = server.pushPlans['web1']!.single['title']! as String;
+      expect(title.length, lessThanOrEqualTo(2000));
+      expect((await opened(title))['title'], '${'😀' * 99}…');
+    });
+
+    test('a locked device uploads nothing', () async {
+      addWebDevice('web1');
+      await signInAndStart();
+      server.keyId = 'f' * 32;
+      await container.read(syncControllerProvider.notifier).syncNow();
+      expect(container.read(syncControllerProvider).phase, SyncPhase.locked);
+      await uploader().uploadNow();
+      expect(server.pushPlanUploads, 0);
+    });
+  });
+
   group('reminders at places (the iPhone\'s Shortcut)', () {
     late Place home;
 
@@ -560,4 +668,11 @@ void main() {
       expect(server.placePlans.keys, ['web1']);
     });
   });
+}
+
+Future<void> _until(bool Function() done) async {
+  for (var i = 0; i < 200 && !done(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  expect(done(), isTrue);
 }

@@ -53,6 +53,10 @@ abstract class WebPushClient {
   /// another key is dropped first. Null if the browser refused.
   Future<WebPushSubscription?> subscribe(String vapidPublicKey);
 
+  /// Leaves the service worker the key to open an encrypted account's
+  /// reminders with (`Vault.pushKey`); null takes it away again.
+  Future<void> setPushKey(List<int>? key);
+
   /// Drops the browser's subscription (no more pushes reach this browser).
   Future<void> unsubscribe();
 }
@@ -75,6 +79,9 @@ class NoWebPushClient implements WebPushClient {
 
   @override
   Future<WebPushSubscription?> subscribe(String vapidPublicKey) async => null;
+
+  @override
+  Future<void> setPushKey(List<int>? key) async {}
 
   @override
   Future<void> unsubscribe() async {}

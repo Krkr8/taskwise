@@ -58,6 +58,9 @@ class _FakeClient implements WebPushClient {
   bool unsubscribeThrows = false;
 
   @override
+  Future<void> setPushKey(List<int>? key) async {}
+
+  @override
   Future<void> unsubscribe() async {
     _calls.add('unsubscribe');
     if (unsubscribeThrows) throw StateError('unsubscribe failed');
