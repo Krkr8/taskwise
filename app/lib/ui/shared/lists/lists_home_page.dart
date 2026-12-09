@@ -147,23 +147,26 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                       ),
                     )),
                 ] else ...[
-                  Row(
-                    children: [
-                      for (final (i, (key, label, value))
-                          in statTiles.indexed) ...[
-                        if (i > 0) const SizedBox(width: Spacing.sm),
-                        Expanded(
-                          child: KeyedSubtree(
-                            key: ValueKey(key),
-                            child: skin.statTile(
-                              context,
-                              label: label,
-                              value: value,
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, (key, label, value))
+                            in statTiles.indexed) ...[
+                          if (i > 0) const SizedBox(width: Spacing.sm),
+                          Expanded(
+                            child: KeyedSubtree(
+                              key: ValueKey(key),
+                              child: skin.statTile(
+                                context,
+                                label: label,
+                                value: value,
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                   const SizedBox(height: Spacing.md),
                   Align(

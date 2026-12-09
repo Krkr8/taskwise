@@ -10,6 +10,7 @@ import '../../../../sync/sync_controller.dart';
 import '../calendar/calendar_page.dart';
 import '../common/brand_mark.dart';
 import '../common/shortcut_focus.dart';
+import '../lists/lapis_lists_skin.dart';
 import '../settings/settings_page.dart';
 import '../../../shared/common/lazy_indexed_stack.dart';
 import '../../../shared/lists/lists_skin.dart';
@@ -92,7 +93,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     return map;
   }
 
-  static const ListsSkin _listsSkin = DefaultListsSkin();
+  static const ListsSkin _listsSkin = LapisListsSkin();
 
   /// One page per [ShellTab], in its order.
   static final _pages = [
