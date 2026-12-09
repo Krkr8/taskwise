@@ -209,6 +209,116 @@ class BrutalListsSkin extends ListsSkin {
       child: Material(type: MaterialType.transparency, child: child),
     ),
   );
+
+  /// A ruler: an ink-outlined bar with ticks at the quarters and a flat
+  /// fill whose edge is an ink line. Cobalt while fine, yellow when close
+  /// to a limit, tomato over it.
+  @override
+  Widget meter(
+    BuildContext context, {
+    required double value,
+    MeterLevel level = MeterLevel.normal,
+    String? label,
+  }) {
+    final b = BrutalTheme.of(context);
+    final theme = Theme.of(context);
+    final fill = switch (level) {
+      MeterLevel.normal => b.cobalt,
+      MeterLevel.warn => b.yellow,
+      MeterLevel.over => b.tomato,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.xs + 2),
+            child: Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: b.ink,
+                fontWeight: level == MeterLevel.normal
+                    ? FontWeight.w600
+                    : FontWeight.w800,
+              ),
+            ),
+          ),
+        SizedBox(
+          height: 14,
+          child: CustomPaint(
+            painter: _RulerPainter(
+              value: value.clamp(0, 1).toDouble(),
+              fill: fill,
+              track: b.card,
+              ink: b.ink,
+              rtl: Directionality.of(context) == TextDirection.rtl,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RulerPainter extends CustomPainter {
+  const _RulerPainter({
+    required this.value,
+    required this.fill,
+    required this.track,
+    required this.ink,
+    required this.rtl,
+  });
+
+  final double value;
+  final Color fill;
+  final Color track;
+  final Color ink;
+  final bool rtl;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const line = BrutalTheme.line;
+    final box = Offset.zero & size;
+    canvas.drawRect(box, Paint()..color = track);
+    final width = size.width * value;
+    final filled = rtl
+        ? Rect.fromLTWH(size.width - width, 0, width, size.height)
+        : Rect.fromLTWH(0, 0, width, size.height);
+    canvas.drawRect(filled, Paint()..color = fill);
+    final inkPaint = Paint()..color = ink;
+    // Quarter ticks, from the bottom edge up.
+    for (final q in const [0.25, 0.5, 0.75]) {
+      final x = size.width * q;
+      canvas.drawRect(
+        Rect.fromLTWH(x - 1, size.height * 0.45, 2, size.height * 0.55),
+        Paint()..color = ink.withValues(alpha: 0.35),
+      );
+    }
+    // The fill's edge.
+    if (value > 0 && value < 1) {
+      final edge = rtl ? filled.left : filled.right;
+      canvas.drawRect(
+        Rect.fromLTWH(edge - line / 2, 0, line, size.height),
+        inkPaint,
+      );
+    }
+    canvas.drawRect(
+      box.deflate(line / 2),
+      Paint()
+        ..color = ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter old) =>
+      old.value != value ||
+      old.fill != fill ||
+      old.track != track ||
+      old.ink != ink ||
+      old.rtl != rtl;
 }
 
 /// A list as a ticket: the main part with the name and type, a perforation
