@@ -244,6 +244,8 @@
   "notifChannel": "Reminders",
   "notifDue": "Due: {when}",
   "@notifDue": { "placeholders": { "when": { "type": "String" } } },
+  "notifEpisodeOut": "Comes out: {when}",
+  "@notifEpisodeOut": { "description": "Under a continuing series' notification: when the new episode comes out.", "placeholders": { "when": { "type": "String" } } },
   "notifSnoozed": "Snoozed · Due: {when}",
   "@notifSnoozed": { "placeholders": { "when": { "type": "String" } } },
 

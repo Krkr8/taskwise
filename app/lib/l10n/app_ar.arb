@@ -193,6 +193,7 @@
   "notifOpen": "فتح",
   "notifChannel": "التذكيرات",
   "notifDue": "الموعد: {when}",
+  "notifEpisodeOut": "موعد الحلقة: {when}",
   "notifSnoozed": "مؤجلة · الموعد: {when}",
 
   "settingsNotifications": "الإشعارات",

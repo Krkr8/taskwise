@@ -150,7 +150,15 @@ class ListRepository extends RepositoryBase {
   /// Tombstones the list with everything in it; returns the time to pass
   /// to [restoreList] for Undo.
   Future<DateTime> deleteList(String id) => db.transaction(() async {
-    final at = now();
+    final at = await _deleteTime(
+      'SELECT updated_at AS t FROM task_lists WHERE id = ?1 '
+      'UNION ALL SELECT updated_at FROM list_items WHERE list_id = ?1 '
+      'UNION ALL SELECT p.updated_at FROM list_parts p '
+      'JOIN list_items i ON i.id = p.item_id WHERE i.list_id = ?1 '
+      'UNION ALL SELECT l.updated_at FROM watch_logs l '
+      'JOIN list_items i ON i.id = l.item_id WHERE i.list_id = ?1',
+      id,
+    );
     await _tombstone(db.taskLists, id, at);
     final items = await (db.select(
       db.listItems,
@@ -209,7 +217,12 @@ class ListRepository extends RepositoryBase {
   /// Tombstones the item, its seasons, episodes and logs; returns the time
   /// to pass to [restoreItem] for Undo.
   Future<DateTime> deleteItem(String id) => db.transaction(() async {
-    final at = now();
+    final at = await _deleteTime(
+      'SELECT updated_at AS t FROM list_items WHERE id = ?1 '
+      'UNION ALL SELECT updated_at FROM list_parts WHERE item_id = ?1 '
+      'UNION ALL SELECT updated_at FROM watch_logs WHERE item_id = ?1',
+      id,
+    );
     await _deleteItemWithChildren(id, at);
     return at;
   });
@@ -498,6 +511,24 @@ class ListRepository extends RepositoryBase {
             .into(db.watchLogs)
             .insertOnConflictUpdate(logCompanion(merged));
     }
+  }
+
+  /// The time for a delete of [id]: now, or just after the newest change
+  /// [rowsSql] finds (one `t` column), if that is now or later. Undo then
+  /// brings back only this delete's tombstones, never one made earlier in
+  /// the same millisecond, and the delete wins over those changes in sync.
+  Future<DateTime> _deleteTime(String rowsSql, String id) async {
+    final row = await db
+        .customSelect(
+          'SELECT MAX(t) AS newest FROM ($rowsSql)',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
+    final at = now();
+    final newest = row.read<int?>('newest');
+    return newest != null && newest >= at.millisecondsSinceEpoch
+        ? DateTime.fromMillisecondsSinceEpoch(newest + 1, isUtc: at.isUtc)
+        : at;
   }
 
   Future<void> _tombstone(

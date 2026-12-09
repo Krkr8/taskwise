@@ -15,7 +15,7 @@ When a version is released, its section becomes the text of the draft GitHub rel
 - **Films:** a rating, the date you watched it, rewatches, and a collection with its part number.
 - **Watch later:** a priority, **Pick something for me**, and **Start watching**, which moves the item into one of your series, anime or films lists.
 - **Your own lists** with check boxes, for books, games or shopping.
-- **Continuing series:** set the day, time and repeat of new episodes, and turn on a reminder if you want one. It says "New episode: …" on every device, opens the show, and never shows in your tasks.
+- **Continuing series:** set the day, time and repeat of new episodes, and turn on a reminder if you want one. It says "New episode: …" and when it comes out on every device, opens the show, and never shows in your tasks.
 - **Stats and search:** episodes this month, hours watched and your average rating, and a search across all your lists.
 
 ### Changed

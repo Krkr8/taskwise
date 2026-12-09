@@ -278,5 +278,8 @@ String notificationBody(
   final when = minutes == null
       ? day
       : '$day, ${l10n.clockTime(minutes, timeFormat)}';
-  return p.snoozed ? l10n.notifSnoozed(when) : l10n.notifDue(when);
+  if (p.snoozed) return l10n.notifSnoozed(when);
+  return isListTaskId(p.taskId)
+      ? l10n.notifEpisodeOut(when)
+      : l10n.notifDue(when);
 }

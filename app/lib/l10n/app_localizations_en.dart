@@ -745,6 +745,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notifEpisodeOut(String when) {
+    return 'Comes out: $when';
+  }
+
+  @override
   String notifSnoozed(String when) {
     return 'Snoozed · Due: $when';
   }

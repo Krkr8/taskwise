@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/l10n/app_localizations.dart';
 import 'package:taskwise/notifications/notifier.dart';
@@ -7,6 +8,8 @@ import 'package:taskwise/notifications/reminder_scheduler.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 void main() {
+  setUpAll(initializeDateFormatting);
+
   final planned = PlannedNotification(
     id: 1,
     taskId: 'task-1',
@@ -76,6 +79,36 @@ void main() {
 
     test('never makes up a due date', () {
       expect(body(), 'Reminder');
+    });
+
+    test('a new episode says when it comes out', () {
+      final episode = PlannedNotification(
+        id: 2,
+        taskId: 'list:item-1',
+        occurrence: LocalDate(2026, 12, 9),
+        fireAt: DateTime(2026, 12, 9, 20),
+        title: 'New episode: Frieren',
+        projected: true,
+      );
+      final show = Task(
+        id: 'list:item-1',
+        title: 'New episode: Frieren',
+        dueDate: LocalDate(2026, 12, 9),
+        dueTimeMinutes: 20 * 60,
+        createdAt: stamp,
+        updatedAt: stamp,
+        updatedByDevice: 'me',
+      );
+      String text(AppLocalizations l10n) => notificationBody(
+        l10n,
+        episode,
+        const [],
+        TimeFormat.h12,
+        extra: [show],
+      );
+      expect(text(l10n), 'Comes out: Today, 8:00 PM');
+      final ar = text(lookupAppLocalizations(const Locale('ar')));
+      expect(ar, startsWith('موعد الحلقة: '));
     });
   });
 

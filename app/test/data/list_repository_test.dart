@@ -136,6 +136,31 @@ void main() {
     expect(parts.map((p) => p.season), [1]);
   });
 
+  test('Undo of a list doesn\'t bring back an item deleted in the same '
+      'millisecond', () async {
+    final list = await lists.createList('Films', ListType.films, 1);
+    final gone = await lists.addItem(list.id, 'Dune');
+    final kept = await lists.addItem(list.id, 'Heat');
+    await lists.deleteItem(gone.id); // The clock doesn't move.
+    final at = await lists.deleteList(list.id);
+    await lists.restoreList(list.id, at);
+    final items = await lists.watchItems(list.id).first;
+    expect(items.map((i) => i.id), [kept.id]);
+  });
+
+  test('Undo of an item doesn\'t bring back a part deleted in the same '
+      'millisecond', () async {
+    final list = await lists.createList('Series', ListType.series, 1);
+    final item = await lists.addItem(list.id, 'Dark');
+    await lists.savePart(item.id, season: 1, rating: () => 8);
+    await lists.savePart(item.id, season: 2, rating: () => 6);
+    await lists.deletePart(lists.partId(item.id, 2, null));
+    final at = await lists.deleteItem(item.id);
+    await lists.restoreItem(item.id, at);
+    final parts = await lists.watchParts(item.id).first;
+    expect(parts.map((p) => p.season), [1]);
+  });
+
   test('Start watching moves a watch-later item', () async {
     final later = await lists.createList('Later', ListType.watchLater, 1);
     final anime = await lists.createList('Anime', ListType.anime, 1);

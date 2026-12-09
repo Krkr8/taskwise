@@ -128,6 +128,19 @@ void main() {
     });
   });
 
+  test('a server swapped for an older one: the same sync still sends tasks '
+      'and keeps the lists', () async {
+    await laptop.engine.sync(); // Learns the server takes lists.
+    server.types = null;
+    await laptop.tasks.createTask(title: 'Buy milk');
+    final list = await laptop.lists.createList('Films', ListType.films, 1);
+    await laptop.lists.addItem(list.id, 'Dune');
+
+    await laptop.engine.sync();
+    expect(server.records.keys.map((k) => k.$1).toSet(), {'task'});
+    expect(await laptop.queuedTypes(), {'list', 'listItem'});
+  });
+
   test(
     'a new device on an updated server sends lists on its first sync',
     () async {

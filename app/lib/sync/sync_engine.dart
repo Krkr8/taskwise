@@ -149,10 +149,13 @@ class SyncEngine {
           await api.push([for (final (_, change) in part) change]);
         } on SyncHttpException catch (e) {
           // A server that was swapped for an older one refuses the newer
-          // types: go back to the ones every server takes until it says.
+          // types: go back to the ones every server takes until it says,
+          // and send those now (the newer ones stay queued).
           if (e.status == 400 &&
+              types.difference(baseTypes).isNotEmpty &&
               part.any((b) => !baseTypes.contains(b.$2.type))) {
             await _settings.setServerTypes(null);
+            return sent + await push();
           }
           rethrow;
         }

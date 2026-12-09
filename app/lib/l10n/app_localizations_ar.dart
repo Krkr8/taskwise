@@ -781,6 +781,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String notifEpisodeOut(String when) {
+    return 'موعد الحلقة: $when';
+  }
+
+  @override
   String notifSnoozed(String when) {
     return 'مؤجلة · الموعد: $when';
   }

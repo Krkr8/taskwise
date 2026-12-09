@@ -1214,6 +1214,12 @@ abstract class AppLocalizations {
   /// **'Due: {when}'**
   String notifDue(String when);
 
+  /// Under a continuing series' notification: when the new episode comes out.
+  ///
+  /// In en, this message translates to:
+  /// **'Comes out: {when}'**
+  String notifEpisodeOut(String when);
+
   /// No description provided for @notifSnoozed.
   ///
   /// In en, this message translates to:
