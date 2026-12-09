@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../desktop/desktop_shell.dart';
 import '../../../../state/providers.dart';
 import '../calendar/calendar_page.dart';
+import '../lists/classic_lists_skin.dart';
 import '../settings/settings_page.dart';
 import '../../../shared/common/lazy_indexed_stack.dart';
 import '../../../shared/lists/lists_skin.dart';
@@ -47,7 +48,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     }
   }
 
-  static const ListsSkin _listsSkin = DefaultListsSkin();
+  static const ListsSkin _listsSkin = ClassicListsSkin();
 
   /// One page per [ShellTab], in its order.
   static final _pages = [
