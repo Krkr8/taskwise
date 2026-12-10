@@ -26,7 +26,7 @@ The server reads these settings from environment variables:
 | `SETUP_SECRET` | Yes | A long random secret you type when you create your account. Without it, anyone who finds the address could claim the account first. It also sets a new password for your account if you forget it, so keep it, and keep it private. |
 | `CRON_SECRET` | Yes, for the daily job | A long random secret that lets only you (or Vercel) run the daily clean-up and backup. |
 | `MAX_ACCOUNTS` | No | How many accounts the server may have, yours included. Default `20`. |
-| `PHOTOS_S3_…` | No | Photo storage for list items (1.11.0). See [photos.md](photos.md). |
+| `PHOTOS_S3_…` | No | Photo storage for list items (2.0.0). See [photos.md](photos.md). |
 | `PORT` | No | The port of the plain Node server. Default `8787`. Not used on Vercel. |
 
 The server creates its tables by itself on the first request.
@@ -268,7 +268,7 @@ Keep the keys: if you change them, every browser's subscription stops working. A
 
 ## Photos
 
-Since 1.11.0 people can add a photo to a list item. The photos go to S3 storage (Cloudflare R2, or any S3 service), not to the database. Without it, everything else works and the apps don't offer photos. Update the server first (as above; it adds a small table by itself), then follow [photos.md](photos.md).
+Since 2.0.0 people can add a photo to a list item. The photos go to S3 storage (Cloudflare R2, or any S3 service), not to the database. Without it, everything else works and the apps don't offer photos. Update the server first (as above; it adds a small table by itself), then follow [photos.md](photos.md).
 
 ## If something goes wrong
 

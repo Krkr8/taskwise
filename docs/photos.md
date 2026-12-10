@@ -1,6 +1,6 @@
 # Photos
 
-Since 1.11.0 a list item can have its own photo: a poster, a cover. You add it on the item's page with **Add a photo**. Each photo is made 600 pixels wide and at most 80 KB on your device before it's uploaded, with a small thumbnail for the lists (about 4 KB), and it shows on every device you sign in to. Lists download only the thumbnails; the full photo comes when you open the item. Pictures over 50 megapixels can't be added (save a smaller copy first).
+Since 2.0.0 a list item can have its own photo: a poster, a cover. You add it on the item's page with **Add a photo**. Each photo is made 600 pixels wide and at most 80 KB on your device before it's uploaded, with a small thumbnail for the lists (about 4 KB), and it shows on every device you sign in to. Lists download only the thumbnails; the full photo comes when you open the item. Pictures over 50 megapixels can't be added (save a smaller copy first).
 
 - **Your photo space:** each account has 250 MB by default, about 3,000 posters. The item page shows how much is used. Changing a photo works even when the space is nearly full: the old one is kept until the new one is up, and comes back if the new one doesn't fit.
 - **Encryption:** if you use encryption, a photo is locked on your device before it leaves it, like your tasks. The server stores only the locked copy. A device that doesn't have your encryption key shows a lock instead of the photo.
@@ -65,7 +65,7 @@ To check that the storage refuses what it should (changed links, links that ran 
 
 # الصور
 
-منذ الإصدار 1.11.0 يمكنك إضافة صورة خاصة بك إلى أي عنصر في قوائمك، مثل ملصق مسلسل أو غلاف كتاب. افتح صفحة العنصر واختر **أضف صورة**.
+منذ الإصدار 2.0.0 يمكنك إضافة صورة خاصة بك إلى أي عنصر في قوائمك، مثل ملصق مسلسل أو غلاف كتاب. افتح صفحة العنصر واختر **أضف صورة**.
 
 - **الحجم:** تُصغَّر كل صورة على جهازك إلى عرض 600 بكسل وحجم لا يتجاوز 80 كيلوبايت، مع صورة مصغّرة للقوائم (نحو 4 كيلوبايت). لا تُقبل الصور التي تزيد على 50 ميغابكسل.
 - **مساحة صورك:** 250 ميغابايت لكل حساب، أي نحو 3000 ملصق. تغيير الصورة ممكن حتى لو امتلأت المساحة تقريبًا: تبقى القديمة حتى تُرفع الجديدة، وتعود إن لم تتّسع الجديدة.

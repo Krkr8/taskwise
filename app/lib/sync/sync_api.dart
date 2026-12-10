@@ -603,7 +603,7 @@ class SyncApi {
   // ---------------------------------------------------------------- photos
 
   /// The account's photo space. Throws [SyncHttpException] 404 (code
-  /// `photos_not_configured`, or `not_found` before 1.11.0) when the server
+  /// `photos_not_configured`, or `not_found` before 2.0.0) when the server
   /// has no photos.
   Future<PhotoQuota> photoQuota() async {
     final json = await _send('GET', '/photos');

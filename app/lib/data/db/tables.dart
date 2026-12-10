@@ -211,7 +211,7 @@ class GradeItems extends Table with SyncColumns {
   TextColumn get data => text()();
 }
 
-// Photos (1.11.0): local to each device, never synced. The item record only
+// Photos (2.0.0): local to each device, never synced. The item record only
 // names its photo (`photoId`); the bytes live in S3 storage on the server.
 
 /// The photos this device has, plain (opened). [sealedKey] says how the

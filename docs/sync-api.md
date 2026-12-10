@@ -327,9 +327,9 @@ A call sends the reminders uploaded for that place and trigger, at most 10, and 
 
 ## Photos
 
-Since v1.11.0. A list item's own photo (a poster, a cover) is stored in S3 storage (Cloudflare R2 for the maintainer's server, any S3 service for a self-hoster; see [photos.md](photos.md)). The server keeps the storage keys and counts each account's photos against its quota; devices get links that work for 15 minutes. The item record says which photo it has (`photoId`); the bytes never go through the sync.
+Since v2.0.0. A list item's own photo (a poster, a cover) is stored in S3 storage (Cloudflare R2 for the maintainer's server, any S3 service for a self-hoster; see [photos.md](photos.md)). The server keeps the storage keys and counts each account's photos against its quota; devices get links that work for 15 minutes. The item record says which photo it has (`photoId`); the bytes never go through the sync.
 
-Without the settings `PHOTOS_S3_ENDPOINT`, `PHOTOS_S3_BUCKET`, `PHOTOS_S3_ACCESS_KEY_ID` and `PHOTOS_S3_SECRET_ACCESS_KEY` every endpoint answers `404 photos_not_configured`; a server older than v1.11.0 answers `404 not_found`. Apps treat both as "no photos here" and hide the photo button. `PHOTOS_S3_REGION` (default `auto`) and `PHOTO_QUOTA_MB` (default 250) are optional.
+Without the settings `PHOTOS_S3_ENDPOINT`, `PHOTOS_S3_BUCKET`, `PHOTOS_S3_ACCESS_KEY_ID` and `PHOTOS_S3_SECRET_ACCESS_KEY` every endpoint answers `404 photos_not_configured`; a server older than v2.0.0 answers `404 not_found`. Apps treat both as "no photos here" and hide the photo button. `PHOTOS_S3_REGION` (default `auto`) and `PHOTO_QUOTA_MB` (default 250) are optional.
 
 All these endpoints need a device token. Photo ids are the app's UUIDs (letters, digits and `-`, at most 64).
 

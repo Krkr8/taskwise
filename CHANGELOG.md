@@ -6,7 +6,9 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
-## [1.11.0] - 2026-12-10
+## [2.0.0] - 2026-12-10
+
+This version finishes the Lists work of 1.9.0 and 1.10.0 with photos. It was going to be 1.11.0.
 
 ### Added
 

@@ -81,7 +81,7 @@ Semesters, subjects, classes, lectures and grades, behind the Lessons card on th
 - **Today strip:** with `showLessonsInTasks` on (device-only, off by default), `taskListRowsProvider` adds a `TaskListRow.extras` row under Today's header (and a Today section when no task is due today); each design draws it with `TodayExtras` (`ui/shared/tasks/today_extras.dart`) in its Lists look.
 - **Screens** are shared (`ui/shared/lists/lessons/`) and use the design's `ListsSkin`, which since 1.10.0 takes plain card and row data (`ListCardData`, `ItemRowData`) instead of a list or an item, plus a `meter` for the absence and lecture bars.
 
-## Photos (1.11.0)
+## Photos (2.0.0)
 
 A list item's own photo. Plan: `docs/superpowers/plans/2026-12-09-m21-photos.md`; API: `docs/sync-api.md` → Photos; setup: `docs/photos.md`.
 
