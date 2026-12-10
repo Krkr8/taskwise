@@ -14,8 +14,19 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// Whether Taskwise was started on login (DesktopShell.hiddenArg): it then
+// stays in the tray instead of showing its window.
+static gboolean started_hidden(MyApplication* self) {
+  if (self->dart_entrypoint_arguments == nullptr) return FALSE;
+  for (gchar** arg = self->dart_entrypoint_arguments; *arg != nullptr; arg++) {
+    if (g_strcmp0(*arg, "--hidden") == 0) return TRUE;
+  }
+  return FALSE;
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
+  if (started_hidden(self)) return;
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 

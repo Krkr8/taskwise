@@ -3,12 +3,11 @@ import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
-import 'list_labels.dart';
 
-typedef ListEditorResult = ({String name, ListType type, int colorValue});
+typedef ListEditorResult = ({String name, int colorValue});
 
-/// Asks for a list's name, type and colour. With [list] it edits that list
-/// (its type can't change once it has items, so the type chips are hidden).
+/// Asks for a Watch later list's name and colour. With [list] it edits that
+/// list.
 Future<ListEditorResult?> showListEditor(
   BuildContext context, {
   TaskList? list,
@@ -28,7 +27,6 @@ class _ListEditor extends StatefulWidget {
 
 class _ListEditorState extends State<_ListEditor> {
   late final _name = TextEditingController(text: widget.list?.name ?? '');
-  late ListType _type = widget.list?.type ?? ListType.series;
   late int _color = widget.list?.colorValue ?? categoryPalette[4];
 
   @override
@@ -40,7 +38,7 @@ class _ListEditorState extends State<_ListEditor> {
   void _save() {
     final name = _name.text.trim();
     if (name.isEmpty) return;
-    Navigator.of(context).pop((name: name, type: _type, colorValue: _color));
+    Navigator.of(context).pop((name: name, colorValue: _color));
   }
 
   @override
@@ -61,27 +59,6 @@ class _ListEditorState extends State<_ListEditor> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _save(),
             ),
-            if (widget.list == null) ...[
-              const SizedBox(height: Spacing.lg),
-              Text(
-                l10n.listsType,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(height: Spacing.sm),
-              Wrap(
-                spacing: Spacing.sm,
-                runSpacing: Spacing.sm,
-                children: [
-                  for (final type in ListType.values)
-                    ChoiceChip(
-                      avatar: Icon(listTypeIcon(type), size: 18),
-                      label: Text(l10n.listTypeName(type)),
-                      selected: _type == type,
-                      onSelected: (_) => setState(() => _type = type),
-                    ),
-                ],
-              ),
-            ],
             const SizedBox(height: Spacing.lg),
             Wrap(
               spacing: Spacing.sm,

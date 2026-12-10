@@ -1,3 +1,4 @@
+import 'list.dart';
 import 'enums.dart';
 import 'local_date.dart';
 import 'sync_record.dart';
@@ -88,6 +89,7 @@ final class ListItem implements SyncRecord {
     this.sortOrder = 0,
     this.schedule,
     this.photoId,
+    this.kind,
     required this.createdAt,
     required this.updatedAt,
     this.deleted = false,
@@ -134,6 +136,12 @@ final class ListItem implements SyncRecord {
       final String id when id.isNotEmpty => id,
       _ => null,
     },
+    kind: switch (json['kind']) {
+      'series' => ListType.series,
+      'anime' => ListType.anime,
+      'films' => ListType.films,
+      _ => null,
+    },
     createdAt: JsonFields.parseRequiredDateTime(json['createdAt']),
     updatedAt: JsonFields.parseRequiredDateTime(json['updatedAt']),
     deleted: json['deleted'] as bool? ?? false,
@@ -177,6 +185,10 @@ final class ListItem implements SyncRecord {
 
   /// The item's own photo (a poster, a cover) on the server (M21), or null.
   final String? photoId;
+
+  /// What a watch-later entry is: series, anime or films (2.0.0); null when
+  /// not said. Titles on the Lists tab take their kind from their list.
+  final ListType? kind;
   final DateTime createdAt;
   @override
   final DateTime updatedAt;
@@ -206,6 +218,7 @@ final class ListItem implements SyncRecord {
     int? sortOrder,
     ContinuingSchedule? Function()? schedule,
     String? Function()? photoId,
+    ListType? Function()? kind,
     DateTime? updatedAt,
     bool? deleted,
     String? Function()? updatedByDevice,
@@ -231,6 +244,7 @@ final class ListItem implements SyncRecord {
     sortOrder: sortOrder ?? this.sortOrder,
     schedule: schedule != null ? schedule() : this.schedule,
     photoId: photoId != null ? photoId() : this.photoId,
+    kind: kind != null ? kind() : this.kind,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,
@@ -261,6 +275,7 @@ final class ListItem implements SyncRecord {
     'sortOrder': sortOrder,
     'schedule': schedule?.toJson(),
     'photoId': photoId,
+    'kind': kind?.name,
     'createdAt': JsonFields.dateTime(createdAt),
     'updatedAt': JsonFields.dateTime(updatedAt),
     'deleted': deleted,
@@ -291,6 +306,7 @@ final class ListItem implements SyncRecord {
       other.sortOrder == sortOrder &&
       other.schedule == schedule &&
       other.photoId == photoId &&
+      other.kind == kind &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt &&
       other.deleted == deleted &&
@@ -319,6 +335,7 @@ final class ListItem implements SyncRecord {
     sortOrder,
     schedule,
     photoId,
+    kind,
     createdAt,
     updatedAt,
     deleted,

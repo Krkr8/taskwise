@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -24,12 +22,12 @@ const PhotoQuota _space = (
 );
 
 void main() {
-  /// The Lists tab with a film list holding "Dune"; photos on unless [quota]
-  /// is null; the picker gives [picked].
+  /// The Lists tab with the film "Dune", its page open; photos on unless
+  /// [quota] is null; [photo] gives it a photo first (added before 2.0.0).
   Future<(ListsTestApp, ListItem)> start(
     WidgetTester tester, {
     PhotoQuota? quota = _space,
-    Uint8List? Function()? picked,
+    bool photo = false,
     String locale = 'en',
     List<Override> more = const [],
   }) async {
@@ -46,97 +44,60 @@ void main() {
             autoRun: false,
           ),
         ),
-        photoPickerProvider.overrideWithValue(
-          () async => (picked ?? () => _poster)(),
-        ),
+        photoPickerProvider.overrideWithValue(() async => _poster),
         ...more,
       ],
     );
     // One database call per run: a closure that awaits inside a run
     // continues on the test's fake clock and never finishes.
-    final list = await app.run(
-      () => app.lists.createList('Films', ListType.films, 1),
+    final item = await app.run(
+      () => app.lists.addTitle(ListType.films, 'Dune'),
     );
-    final item = await app.run(() => app.lists.addItem(list.id, 'Dune'));
+    if (photo) await addPhoto(tester, app, item.id);
     await app.settle();
-    await app.tapText('Films');
     await app.tapText('Dune');
     return (app, item);
   }
 
-  testWidgets('a server without photos shows no photo button', (tester) async {
-    await start(tester, quota: null);
+  testWidgets('there is no way to add a photo any more', (tester) async {
+    await start(tester);
     expect(find.text('Add a photo'), findsNothing);
+    expect(find.text('Change photo'), findsNothing);
+    expect(find.byKey(const ValueKey('item-photo-big')), findsNothing);
   });
 
-  testWidgets('add a photo: it shows on the page and in the list', (
-    tester,
-  ) async {
-    final (app, item) = await start(tester);
-    expect(find.text('12 MB of 250 MB used'), findsOneWidget);
-    await app.tapText('Add a photo');
-    await app.waitFor(find.byKey(const ValueKey('item-photo-big')));
-    final stored = await app.run(() => app.lists.getItem(item.id));
-    expect(stored!.photoId, isNotNull);
+  testWidgets('a photo added before shows, and can be removed', (tester) async {
+    final (app, item) = await start(tester, photo: true);
     await app.waitFor(find.byType(Image));
-    expect(find.byType(Image), findsOneWidget);
-    expect(find.text('Change photo'), findsOneWidget);
-    expect(find.text('Remove photo'), findsOneWidget);
-
-    await app.tester.pageBack();
-    await app.settle();
-    await app.waitFor(find.byKey(ValueKey('item-photo-${stored.photoId}')));
-    expect(
-      find.byKey(ValueKey('item-photo-${stored.photoId}')),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a row without a photo lines up with the rows that have one', (
-    tester,
-  ) async {
-    final (app, item) = await start(tester);
-    await app.run(() => app.lists.addItem(item.listId, 'Arrival'));
-    await app.tapText('Add a photo');
-    await app.waitFor(find.byKey(const ValueKey('item-photo-big')));
-    await app.tester.pageBack();
-    await app.settle();
-    final dune = app.tester.getTopLeft(find.text('Dune')).dx;
-    final arrival = app.tester.getTopLeft(find.text('Arrival')).dx;
-    expect(arrival, dune);
-  });
-
-  testWidgets('a first small photo doesn\'t read as 0 MB', (tester) async {
-    await start(
-      tester,
-      quota: (quotaBytes: 250 * 1024 * 1024, usedBytes: 18802, maxBytes: 1),
-    );
-    expect(find.text('0.1 MB of 250 MB used'), findsOneWidget);
-  });
-
-  testWidgets('remove the photo', (tester) async {
-    final (app, item) = await start(tester);
-    await app.tapText('Add a photo');
-    await app.waitFor(find.text('Remove photo'));
+    expect(find.byKey(const ValueKey('item-photo-big')), findsOneWidget);
+    expect(find.text('Change photo'), findsNothing);
     await app.tapText('Remove photo');
     expect((await app.run(() => app.lists.getItem(item.id)))!.photoId, isNull);
-    expect(find.text('Add a photo'), findsOneWidget);
-    expect(find.byType(Image), findsNothing);
+    expect(find.byKey(const ValueKey('item-photo-big')), findsNothing);
   });
 
-  testWidgets('a file that isn\'t a picture says so', (tester) async {
-    final (app, item) = await start(
+  testWidgets('in a Watch later list, a row without a photo lines up', (
+    tester,
+  ) async {
+    final app = await ListsTestApp.start(
       tester,
-      picked: () => Uint8List.fromList(List.filled(64, 3)),
+      overrides: [photoQuotaProvider.overrideWith((ref) async => _space)],
     );
-    await app.tapText('Add a photo');
-    await app.waitFor(find.textContaining('isn\'t a picture'));
-    expect(find.textContaining('isn\'t a picture'), findsOneWidget);
-    expect((await app.run(() => app.lists.getItem(item.id)))!.photoId, isNull);
+    final list = await app.run(
+      () => app.lists.createList('Later', ListType.watchLater, 1),
+    );
+    final dune = await app.run(() => app.lists.addItem(list.id, 'Dune'));
+    await app.run(() => app.lists.addItem(list.id, 'Arrival'));
+    await app.run(() => app.lists.setPhoto(dune.id, 'elsewhere'));
+    await app.settle();
+    await app.tapText('Later');
+    final duneX = app.tester.getTopLeft(find.text('Dune')).dx;
+    final arrivalX = app.tester.getTopLeft(find.text('Arrival')).dx;
+    expect(arrivalX, duneX);
   });
 
   testWidgets('a refused photo says why', (tester) async {
-    final (app, _) = await start(tester);
+    final (app, _) = await start(tester, photo: true);
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
         .read(photoProblemProvider.notifier)
         .report(PhotoProblem.full);
@@ -168,7 +129,23 @@ void main() {
   });
 
   testWidgets('in Arabic', (tester) async {
-    await start(tester, locale: 'ar');
-    expect(find.text('أضف صورة'), findsOneWidget);
+    final (app, item) = await start(tester, locale: 'ar');
+    await app.run(() => app.lists.setPhoto(item.id, 'elsewhere'));
+    await app.settle();
+    expect(find.text('احذف الصورة'), findsOneWidget);
   });
+}
+
+/// Adds a photo the way 1.11 did (the service still can).
+Future<void> addPhoto(
+  WidgetTester tester,
+  ListsTestApp app,
+  String itemId,
+) async {
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(MaterialApp)),
+  );
+  await app.run(
+    () => container.read(photoServiceProvider).addPhoto(itemId, _poster),
+  );
 }

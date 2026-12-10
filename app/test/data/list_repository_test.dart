@@ -196,37 +196,89 @@ void main() {
     expect(await lists.watchParts(item.id).first, hasLength(3));
   });
 
-  test('Start watching moves a watch-later item', () async {
-    final later = await lists.createList('Later', ListType.watchLater, 1);
-    final anime = await lists.createList('Anime', ListType.anime, 1);
-    final item = await lists.addItem(later.id, 'Frieren');
-    await lists.startWatching(item.id, anime.id);
-    final moved = await lists.getItem(item.id);
-    expect(moved!.listId, anime.id);
-    expect(moved.status, ItemStatus.watching);
-    expect(await lists.watchItems(later.id).first, isEmpty);
+  test('a title goes on its type\'s shelf, the same on every device', () async {
+    final a = await lists.addTitle(ListType.anime, ' Frieren ');
+    final b = await lists.addTitle(ListType.anime, 'Dandadan');
+    final film = await lists.addTitle(ListType.films, 'Dune');
+    expect(a.title, 'Frieren');
+    expect(a.listId, b.listId);
+    expect(a.listId, lists.shelfId(ListType.anime));
+    expect(film.listId, lists.shelfId(ListType.films));
+    final shelves = await lists.getLists();
+    expect(shelves.map((l) => l.type), [ListType.anime, ListType.films]);
+    final other = ListRepository(db, deviceId: 'other', clock: clock.call);
+    expect(other.shelfId(ListType.anime), a.listId);
   });
 
-  test('Pick something only picks what isn\'t started, by type', () async {
+  test('a deleted shelf comes back with the next title', () async {
+    final a = await lists.addTitle(ListType.series, 'Dark');
+    await lists.deleteList(a.listId);
+    final b = await lists.addTitle(ListType.series, 'Severance');
+    expect(b.listId, a.listId);
+    expect((await lists.getLists()).single.deleted, isFalse);
+  });
+
+  test(
+    'Start watching moves a watch-later entry to its kind\'s shelf',
+    () async {
+      final later = await lists.createList('Later', ListType.watchLater, 1);
+      final item = await lists.addItem(later.id, 'Frieren');
+      await lists.startWatching(item.id, ListType.anime);
+      final moved = await lists.getItem(item.id);
+      expect(moved!.listId, lists.shelfId(ListType.anime));
+      expect(moved.kind, ListType.anime);
+      expect(moved.status, ItemStatus.watching);
+      expect(await lists.watchItems(later.id).first, isEmpty);
+    },
+  );
+
+  test('Pick for me picks from one watch later list, not started', () async {
     final later = await lists.createList('Later', ListType.watchLater, 1);
-    final films = await lists.createList('Films', ListType.films, 1);
-    final custom = await lists.createList('Books', ListType.custom, 1);
+    final other = await lists.createList('Other', ListType.watchLater, 1);
     final a = await lists.addItem(later.id, 'A');
-    final b = await lists.addItem(films.id, 'B');
-    final seen = await lists.addItem(films.id, 'Seen');
+    final b = await lists.addItem(later.id, 'B');
+    final seen = await lists.addItem(later.id, 'Seen');
     await lists.saveItem(seen.copyWith(status: ItemStatus.completed));
-    await lists.addItem(custom.id, 'Book');
+    await lists.addItem(other.id, 'C');
     final picks = {
       for (var i = 0; i < 40; i++)
-        (await lists.pickRandom(random: Random(i)))?.id,
+        (await lists.pickRandom(listId: later.id, random: Random(i)))?.id,
     };
     expect(picks, {a.id, b.id});
-    final filmsOnly = {
-      for (var i = 0; i < 20; i++)
-        (await lists.pickRandom(type: ListType.films, random: Random(i)))?.id,
-    };
-    expect(filmsOnly, {b.id});
-    expect(await lists.pickRandom(type: ListType.anime), isNull);
+    final empty = await lists.createList('Empty', ListType.watchLater, 1);
+    expect(await lists.pickRandom(listId: empty.id), isNull);
+  });
+
+  test('ticking an episode moves the progress and starts the show', () async {
+    final item = await lists.addTitle(ListType.anime, 'Frieren');
+    await lists.tickEpisode(item.id, 1, 7);
+    var after = (await lists.getItem(item.id))!;
+    expect((after.season, after.episode), (1, 7));
+    expect(after.status, ItemStatus.watching);
+    await lists.tickEpisode(item.id, 1, 3);
+    after = (await lists.getItem(item.id))!;
+    expect((after.season, after.episode), (1, 2));
+  });
+
+  test('a whole season is marked watched; its episode count is kept', () async {
+    final item = await lists.addTitle(ListType.series, 'Dark');
+    await lists.addSeason(item.id, 1, episodeCount: 10);
+    await lists.setEpisodeCount(item.id, 1, 12);
+    final season = (await lists.watchParts(item.id).first).single;
+    expect(season.episodeCount, 12);
+    await lists.markSeasonWatched(item.id, 1);
+    final after = (await lists.getItem(item.id))!;
+    expect((after.season, after.episode), (1, 12));
+  });
+
+  test('rating an episode, and clearing it, keeps only rated ones', () async {
+    final item = await lists.addTitle(ListType.anime, 'Frieren');
+    await lists.rateEpisode(item.id, 1, 4, 8);
+    var parts = await lists.watchParts(item.id).first;
+    expect(parts.single.rating, 8);
+    await lists.rateEpisode(item.id, 1, 4, null);
+    parts = await lists.watchParts(item.id).first;
+    expect(parts, isEmpty);
   });
 
   test('search finds items in every list, ignoring case', () async {

@@ -32,75 +32,122 @@ void main() {
     await app.settle();
   }
 
-  testWidgets('add a list, then an item to it', (tester) async {
-    final app = await ListsTestApp.start(tester);
-    expect(find.textContaining('No lists yet'), findsOneWidget);
+  Future<ListItem> makeTitle(ListsTestApp app, ListType type, String title) =>
+      app.run(() => app.lists.addTitle(type, title));
 
-    await app.tapText('New list');
-    await app.type(find.widgetWithText(TextField, 'Name'), 'My anime');
-    await app.tapText('Anime');
+  testWidgets('adding an anime puts its card straight on the tab', (
+    tester,
+  ) async {
+    final app = await ListsTestApp.start(tester);
+    expect(find.textContaining('Nothing here yet'), findsOneWidget);
+    expect(find.byKey(const ValueKey('stat-episodes')), findsNothing);
+
+    await app.tapText('Add');
+    await app.tap(find.byKey(const ValueKey('add-anime')));
+    await app.type(find.byKey(const ValueKey('title-name')), 'Frieren');
     await app.tapText('Save');
-    expect(find.text('My anime'), findsOneWidget);
-    expect(find.textContaining('Empty'), findsOneWidget);
-
-    await app.tapText('My anime');
-    await app.type(
-      find.widgetWithText(TextField, 'Add to this list'),
-      'Frieren',
-      submit: true,
-    );
     expect(find.text('Frieren'), findsOneWidget);
-    final lists = await app.run(() => app.lists.getLists());
-    expect(lists.single.type, ListType.anime);
+    expect(find.textContaining('Nothing here yet'), findsNothing);
+    final shown = await app.run(() => app.lists.getLists());
+    expect(shown.single.type, ListType.anime);
+
+    await app.tapText('Frieren');
+    expect(find.byKey(const ValueKey('item-rating')), findsOneWidget);
   });
 
-  testWidgets('+1 moves the progress and the month\'s stats', (tester) async {
+  testWidgets('the chips show one kind at a time', (tester) async {
     final app = await ListsTestApp.start(tester);
-    final anime = await makeList(app, 'Anime', ListType.anime);
-    final show = await makeItem(app, anime, 'Frieren');
+    await makeTitle(app, ListType.anime, 'Frieren');
+    await makeTitle(app, ListType.films, 'Dune');
+    await makeList(app, 'From Sara', ListType.watchLater);
     await app.settle();
-    await app.tapText('Anime');
-    await app.tap(find.byTooltip('+1 episode'));
-    expect(find.text('S1 · E1'), findsOneWidget);
-    expect((await item(app, show.id))!.status, ItemStatus.watching);
+    expect(find.text('Semesters'), findsOneWidget);
+    expect(find.text('Frieren'), findsOneWidget);
+    expect(find.text('Dune'), findsOneWidget);
+    expect(find.text('From Sara'), findsOneWidget);
 
-    await app.tester.pageBack();
-    await app.settle();
-    final stat = find.byKey(const ValueKey('stat-episodes'));
-    expect(find.descendant(of: stat, matching: find.text('1')), findsOneWidget);
+    await app.tap(find.byKey(const ValueKey('lists-filter-films')));
+    expect(find.text('Dune'), findsOneWidget);
+    expect(find.text('Frieren'), findsNothing);
+    expect(find.text('From Sara'), findsNothing);
+    expect(find.text('Semesters'), findsNothing);
+
+    await app.tap(find.byKey(const ValueKey('lists-filter-watchLater')));
+    expect(find.text('From Sara'), findsOneWidget);
+    expect(find.text('Dune'), findsNothing);
   });
 
-  testWidgets('rate a show, a season and an episode', (tester) async {
+  testWidgets('an old checklist shows as a Watch later list', (tester) async {
     final app = await ListsTestApp.start(tester);
-    final series = await makeList(app, 'Series', ListType.series);
-    final show = await makeItem(app, series, 'Dark');
+    final books = await makeList(app, 'Books', ListType.custom);
+    await makeItem(app, books, 'Dune');
     await app.settle();
-    await app.tapText('Series');
+    expect(find.text('Watch later'), findsWidgets);
+    await app.tapText('Books');
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byKey(const ValueKey('pick-for-me')), findsOneWidget);
+  });
+
+  testWidgets('episodes: tick, a whole season, stars and averages', (
+    tester,
+  ) async {
+    final app = await ListsTestApp.start(tester);
+    final show = await makeTitle(app, ListType.series, 'Dark');
+    await app.settle();
     await app.tapText('Dark');
+    expect(find.byTooltip('+1 episode'), findsNothing);
 
+    await app.tap(find.byKey(const ValueKey('add-season')));
+    await app.type(find.byKey(const ValueKey('episode-count-dialog')), '10');
+    await app.tapText('Save');
+    expect(find.byKey(const ValueKey('episode-1')), findsOneWidget);
+
+    await app.tap(find.byKey(const ValueKey('episode-7-tick')));
+
+    var after = (await item(app, show.id))!;
+    expect((after.season, after.episode), (1, 7));
+    expect(after.status, ItemStatus.watching);
+    // The list scrolled to episode 7; the ones around it show their ticks.
+    final ticks = [
+      for (var n = 4; n <= 8; n++)
+        app.tester
+            .widget<Checkbox>(find.byKey(ValueKey('episode-$n-tick')))
+            .value,
+    ];
+    expect(ticks, [true, true, true, true, false]);
+
+    await tapStar(app, find.byKey(const ValueKey('episode-5-rating')), 3);
+    await tapStar(app, find.byKey(const ValueKey('episode-6-rating')), 1);
+    expect(find.text('Season ★ 3'), findsOneWidget);
+
+    await app.tap(find.byKey(const ValueKey('mark-season')));
+    after = (await item(app, show.id))!;
+    expect((after.season, after.episode), (1, 10));
+    expect(find.text('Season watched'), findsOneWidget);
+
+    // A second season, then back to the first with the arrows.
+    await app.tap(find.byKey(const ValueKey('add-season')));
+    await app.type(find.byKey(const ValueKey('episode-count-dialog')), '8');
+    await app.tapText('Save');
+    expect(find.text('Season 2'), findsOneWidget);
+    await app.tap(find.byKey(const ValueKey('season-prev')));
+    expect(find.text('Season 1'), findsOneWidget);
+    expect(find.textContaining('Whole show ★ 3'), findsOneWidget);
+  });
+
+  testWidgets('rate a show', (tester) async {
+    final app = await ListsTestApp.start(tester);
+    final show = await makeTitle(app, ListType.series, 'Dark');
+    await app.settle();
+    await app.tapText('Dark');
     await tapStar(app, find.byKey(const ValueKey('item-rating')), 3);
     expect((await item(app, show.id))!.rating, 8);
-
-    await app.tapText('Add a season');
-    await tapStar(app, find.byKey(const ValueKey('season-1-rating')), 4);
-    await app.tapText('Rate an episode');
-    await app.type(find.widgetWithText(TextField, 'Episode number'), '3');
-    await tapStar(app, find.byKey(const ValueKey('episode-dialog-rating')), 1);
-    await app.tapText('Save');
-    final parts = await app.run(() => app.lists.watchParts(show.id).first);
-    expect(
-      {for (final p in parts) (p.season, p.episode): p.rating},
-      {(1, null): 10, (1, 3): 4},
-    );
-    expect(find.text('Episode 3'), findsOneWidget);
   });
 
   testWidgets('a continuing series with a reminder', (tester) async {
     final app = await ListsTestApp.start(tester);
-    final anime = await makeList(app, 'Anime', ListType.anime);
-    final show = await makeItem(app, anime, 'One Piece');
+    final show = await makeTitle(app, ListType.anime, 'One Piece');
     await app.settle();
-    await app.tapText('Anime');
     await app.tapText('One Piece');
 
     await app.tap(find.widgetWithText(SwitchListTile, 'Continuing series'));
@@ -116,40 +163,56 @@ void main() {
     expect((await item(app, show.id))!.schedule, isNull);
   });
 
-  testWidgets('Pick something for me shows something not started', (
-    tester,
-  ) async {
+  testWidgets('Pick for me is only in a Watch later list', (tester) async {
     final app = await ListsTestApp.start(tester);
     final later = await makeList(app, 'Later', ListType.watchLater);
     await makeItem(app, later, 'Dune');
     await app.settle();
-    await app.tapText('Pick something for me');
+    expect(find.text('Pick for me'), findsNothing);
+    await app.tapText('Later');
+    await app.tapText('Pick for me');
     expect(find.text('Dune'), findsWidgets);
     expect(find.text('Another'), findsOneWidget);
   });
 
-  testWidgets('Start watching moves a watch-later item', (tester) async {
+  testWidgets('Start watching turns an entry into a card', (tester) async {
     final app = await ListsTestApp.start(tester);
     final later = await makeList(app, 'Later', ListType.watchLater);
-    final films = await makeList(app, 'Films', ListType.films);
     final film = await makeItem(app, later, 'Dune');
     await app.settle();
     await app.tapText('Later');
     await app.tapText('Dune');
-    await app.tapText('Start watching');
-    await app.tapText('Films');
+    await app.tap(find.byKey(const ValueKey('kind-films')));
+    expect((await item(app, film.id))!.kind, ListType.films);
+    await app.tap(find.byKey(const ValueKey('start-watching')));
     final moved = (await item(app, film.id))!;
-    expect(moved.listId, films.id);
+    expect(moved.listId, app.lists.shelfId(ListType.films));
     expect(moved.status, ItemStatus.watching);
+    await app.tester.pageBack();
+    await app.settle();
+    await app.tester.pageBack();
+    await app.settle();
+    expect(find.text('Dune'), findsOneWidget);
   });
 
-  testWidgets('search finds items in every list', (tester) async {
+  testWidgets('Start watching without a kind asks for one', (tester) async {
     final app = await ListsTestApp.start(tester);
-    final anime = await makeList(app, 'Anime', ListType.anime);
-    final films = await makeList(app, 'Films', ListType.films);
-    await makeItem(app, anime, 'Frieren');
-    await makeItem(app, films, 'Free Solo');
-    await makeItem(app, films, 'Dune');
+    final later = await makeList(app, 'Later', ListType.watchLater);
+    final show = await makeItem(app, later, 'Frieren');
+    await app.settle();
+    await app.tapText('Later');
+    await app.tapText('Frieren');
+    await app.tap(find.byKey(const ValueKey('start-watching')));
+    await app.tapText('Anime');
+    expect((await item(app, show.id))!.kind, ListType.anime);
+  });
+
+  testWidgets('search finds titles and entries', (tester) async {
+    final app = await ListsTestApp.start(tester);
+    final later = await makeList(app, 'Later', ListType.watchLater);
+    await makeTitle(app, ListType.anime, 'Frieren');
+    await makeItem(app, later, 'Free Solo');
+    await makeTitle(app, ListType.films, 'Dune');
     await app.settle();
     await app.type(find.widgetWithText(TextField, 'Search all lists'), 'fr');
     expect(find.text('Frieren'), findsOneWidget);
@@ -159,22 +222,12 @@ void main() {
     expect(find.byKey(const ValueKey('item-rating')), findsOneWidget);
   });
 
-  testWidgets('a checklist ticks items off', (tester) async {
+  testWidgets('deleting a Watch later list can be undone', (tester) async {
     final app = await ListsTestApp.start(tester);
-    final books = await makeList(app, 'Books', ListType.custom);
-    final book = await makeItem(app, books, 'Dune');
+    final later = await makeList(app, 'Later', ListType.watchLater);
+    await makeItem(app, later, 'Dune');
     await app.settle();
-    await app.tapText('Books');
-    await app.tap(find.byType(Checkbox));
-    expect((await item(app, book.id))!.done, isTrue);
-  });
-
-  testWidgets('deleting a list can be undone', (tester) async {
-    final app = await ListsTestApp.start(tester);
-    final films = await makeList(app, 'Films', ListType.films);
-    await makeItem(app, films, 'Dune');
-    await app.settle();
-    await app.tapText('Films');
+    await app.tapText('Later');
     await app.tap(find.byTooltip('Delete list'));
     await app.tap(find.widgetWithText(FilledButton, 'Delete'));
     expect(find.text('List deleted'), findsOneWidget);
@@ -182,17 +235,15 @@ void main() {
     await app.tapText('Undo');
     expect(await app.run(() => app.lists.getLists()), hasLength(1));
     expect(
-      await app.run(() => app.lists.watchItems(films.id).first),
+      await app.run(() => app.lists.watchItems(later.id).first),
       hasLength(1),
     );
   });
 
-  testWidgets('deleting an item can be undone', (tester) async {
+  testWidgets('deleting a title can be undone', (tester) async {
     final app = await ListsTestApp.start(tester);
-    final films = await makeList(app, 'Films', ListType.films);
-    final film = await makeItem(app, films, 'Dune');
+    final film = await makeTitle(app, ListType.films, 'Dune');
     await app.settle();
-    await app.tapText('Films');
     await app.tapText('Dune');
     await app.tap(find.byTooltip('Delete'));
     expect(find.text('Removed from the list'), findsOneWidget);
@@ -201,14 +252,30 @@ void main() {
     expect(await item(app, film.id), isNotNull);
   });
 
+  testWidgets('deleting a season can be undone', (tester) async {
+    final app = await ListsTestApp.start(tester);
+    final show = await makeTitle(app, ListType.anime, 'Frieren');
+    await app.run(() => app.lists.addSeason(show.id, 1, episodeCount: 12));
+    await app.run(() => app.lists.rateEpisode(show.id, 1, 2, 8));
+    await app.settle();
+    await app.tapText('Frieren');
+    await app.tap(find.byKey(const ValueKey('season-1-menu')));
+    await app.tapText('Delete season');
+    expect(find.text('Season deleted'), findsOneWidget);
+    expect(await app.run(() => app.lists.watchParts(show.id).first), isEmpty);
+    await app.tapText('Undo');
+    expect(
+      await app.run(() => app.lists.watchParts(show.id).first),
+      hasLength(2),
+    );
+  });
+
   group('in Arabic, right to left', () {
-    testWidgets('the tab, a list and its stars', (tester) async {
+    testWidgets('the tab, a title and its stars', (tester) async {
       final app = await ListsTestApp.start(tester, locale: 'ar');
-      final films = await makeList(app, 'أفلام', ListType.films);
-      final film = await makeItem(app, films, 'الكثيب');
+      final film = await makeTitle(app, ListType.films, 'الكثيب');
       await app.settle();
-      expect(find.text('اختر لي شيئًا'), findsOneWidget);
-      await app.tapText('أفلام');
+      expect(find.text('الكل'), findsOneWidget);
       await app.tapText('الكثيب');
       await tapStar(app, find.byKey(const ValueKey('item-rating')), 2);
       expect((await item(app, film.id))!.rating, 6);
@@ -218,12 +285,12 @@ void main() {
 
   testWidgets('a desktop window shows the same screens', (tester) async {
     final app = await ListsTestApp.start(tester, size: const Size(1280, 800));
-    final anime = await makeList(app, 'Anime', ListType.anime);
-    await makeItem(app, anime, 'Frieren');
+    final show = await makeTitle(app, ListType.anime, 'Frieren');
+    await app.run(() => app.lists.addSeason(show.id, 1, episodeCount: 28));
     await app.settle();
-    await app.tapText('Anime');
     await app.tapText('Frieren');
     expect(find.byKey(const ValueKey('item-rating')), findsOneWidget);
+    expect(find.byKey(const ValueKey('episode-1')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -35,10 +35,12 @@ enum TimeFormat { h12, h24 }
 
 /// What tapping a task that has subtasks does (device-only).
 enum TaskTapAction {
-  /// Opens the details and unfolds the subtasks under the task (default).
+  /// Opens the details and unfolds the subtasks under the task (the default
+  /// on a computer or a tablet).
   detailsAndSubtasks,
 
-  /// Unfolds or folds the subtasks; an arrow on the row opens the details.
+  /// Unfolds or folds the subtasks; an arrow on the row opens the details
+  /// (the default on a phone, 2.0.0).
   subtasksOnly,
 
   /// Opens the details only (as before 1.2.0).

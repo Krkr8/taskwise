@@ -130,6 +130,7 @@
         "remind": true
       },
       "photoId": "0199a3c0-0000-7000-8000-000000000109",
+      "kind": null,
       "createdAt": "2026-12-09T10:00:00.000Z",
       "updatedAt": "2026-12-09T10:00:00.000Z",
       "deleted": false,

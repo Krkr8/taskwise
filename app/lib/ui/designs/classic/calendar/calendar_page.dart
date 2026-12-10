@@ -78,9 +78,14 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             ? ref.watch(calendarSelectedTaskIdProvider)
             : null;
 
-        void openTask(String id) {
+        void openTask(String id, [LocalDate? date]) {
           // A class or an exam opens its subject, never a task's details.
-          if (openListItemRequest(context, id, const ClassicListsSkin())) {
+          if (openCalendarListItem(
+            context,
+            id,
+            date,
+            const ClassicListsSkin(),
+          )) {
             return;
           }
           if (wide) {
@@ -126,7 +131,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   scrollController: scroll,
                   onOpen: (id) {
                     Navigator.of(sheetContext).pop();
-                    openTask(id);
+                    openTask(id, day);
                   },
                 ),
               ),
@@ -207,7 +212,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           CalendarMode.week => WeekView(
             key: ValueKey(week.first),
             days: week,
-            onOpenItem: (item) => openTask(item.task.id),
+            onOpenItem: (item) => openTask(item.task.id, item.date),
             onAdd: (date) => add(date, null),
           ),
           CalendarMode.month => MonthView(
@@ -261,7 +266,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             ? DayAgenda(
                 key: ValueKey(_agendaDay),
                 day: _agendaDay!,
-                onOpen: openTask,
+                onOpen: (id) => openTask(id, _agendaDay),
                 onClose: () => setState(() => _agendaDay = null),
               )
             : null;

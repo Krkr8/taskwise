@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:ui' show FlutterView;
 
 import 'package:drift/drift.dart';
+import 'package:flutter/widgets.dart' show FlutterError, WidgetsBinding;
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../app_settings.dart';
@@ -449,7 +451,7 @@ class SettingsRepository extends RepositoryBase {
       startOnLogin: values[SettingKeys.startOnLogin] == 'true',
       taskTapAction:
           TaskTapAction.values.asNameMap()[values[SettingKeys.taskTapAction]] ??
-          TaskTapAction.detailsAndSubtasks,
+          defaultTaskTapAction(),
       openNewTaskDetails: values[SettingKeys.openNewTaskDetails] != 'false',
       showListsTab: values[SettingKeys.showListsTab] != 'false',
       lessonDefaults: LessonDefaults.parse(values[SettingKeys.lessonDefaults]),
@@ -521,4 +523,23 @@ Future<String> ensureThisDevice(
 /// Borrows [RepositoryBase]'s clock and id helpers before a device id exists.
 class _DeviceBootstrap extends RepositoryBase {
   _DeviceBootstrap(super.db, {super.clock}) : super(deviceId: '');
+}
+
+/// What tapping a task with subtasks does until the person picks (2.0.0):
+/// only the subtasks on a phone (the screen's short side under 600), where
+/// the details would cover the list; the details and the subtasks elsewhere.
+TaskTapAction defaultTaskTapAction() {
+  final Iterable<FlutterView> views;
+  try {
+    views = WidgetsBinding.instance.platformDispatcher.views;
+  } on FlutterError {
+    // No Flutter binding (a plain unit test): the computer default.
+    return TaskTapAction.detailsAndSubtasks;
+  }
+  if (views.isEmpty) return TaskTapAction.detailsAndSubtasks;
+  final view = views.first;
+  final size = view.physicalSize / view.devicePixelRatio;
+  return size.shortestSide > 0 && size.shortestSide < 600
+      ? TaskTapAction.subtasksOnly
+      : TaskTapAction.detailsAndSubtasks;
 }

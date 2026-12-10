@@ -82,6 +82,10 @@ class SemesterPage extends ConsumerWidget {
     if (draft.notes.isNotEmpty) {
       await repo.saveSubject(subject.copyWith(notes: draft.notes));
     }
+    // Its page opens, for the class times and the rest.
+    if (context.mounted) {
+      await pushListsPage<void>(context, SubjectPage(subjectId: subject.id));
+    }
   }
 
   @override
@@ -94,7 +98,6 @@ class SemesterPage extends ConsumerWidget {
     final subjects =
         ref.watch(subjectsProvider(semesterId)).value ?? const <Subject>[];
     final marks = ref.watch(allClassMarksProvider).value ?? const <ClassMark>[];
-    final lectures = ref.watch(allLecturesProvider).value ?? const <Lecture>[];
     final items = ref.watch(allGradeItemsProvider).value ?? const <GradeItem>[];
 
     Iterable<T> of<T>(Iterable<T> all, String Function(T) parent, Subject s) =>
@@ -218,11 +221,6 @@ class SemesterPage extends ConsumerWidget {
                                 subject: subject,
                                 semester: semester,
                                 marks: of(marks, (m) => m.subjectId, subject),
-                                lectures: of(
-                                  lectures,
-                                  (l) => l.subjectId,
-                                  subject,
-                                ),
                                 gradeItems: of(
                                   items,
                                   (i) => i.subjectId,

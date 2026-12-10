@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../state/providers.dart';
@@ -14,7 +13,7 @@ import 'lesson_widgets.dart';
 import 'mark_buttons.dart';
 import 'subject_editor.dart';
 
-/// One subject: attendance, class times, lectures and grades.
+/// One subject: attendance, class times and grades.
 class SubjectPage extends ConsumerStatefulWidget {
   const SubjectPage({super.key, required this.subjectId});
 
@@ -101,39 +100,6 @@ class _SubjectPageState extends ConsumerState<SubjectPage> {
         ),
       );
 
-  Future<void> _editLecture(Subject subject, [Lecture? lecture]) async {
-    final draft = await showLectureEditor(
-      context,
-      today: ref.read(todayProvider),
-      lecture: lecture,
-    );
-    if (draft == null) return;
-    final repo = ref.read(lessonRepositoryProvider);
-    final base = lecture ?? await repo.addLecture(subject.id, draft.title);
-    await repo.saveLecture(
-      base.copyWith(
-        title: draft.title,
-        date: () => draft.date,
-        status: draft.status,
-        links: draft.links,
-        notes: draft.notes,
-      ),
-    );
-  }
-
-  Future<void> _deleteLecture(Lecture lecture) async {
-    final l10n = context.l10n;
-    final repo = ref.read(lessonRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    final at = await repo.deleteLecture(lecture.id);
-    showLessonUndo(
-      messenger,
-      l10n.lessonsLectureDeleted,
-      l10n.undo,
-      () => repo.restoreLecture(lecture.id, at),
-    );
-  }
-
   Future<void> _editGradeItem(Subject subject, [GradeItem? item]) async {
     final draft = await showGradeItemEditor(
       context,
@@ -177,14 +143,6 @@ class _SubjectPageState extends ConsumerState<SubjectPage> {
     );
   }
 
-  static LectureStatus _next(LectureStatus status) =>
-      LectureStatus.values[(status.index + 1) % LectureStatus.values.length];
-
-  static void _open(String link) {
-    final uri = Uri.tryParse(link.contains('://') ? link : 'https://$link');
-    if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -201,8 +159,6 @@ class _SubjectPageState extends ConsumerState<SubjectPage> {
     final format = ref.watch(appSettingsProvider).timeFormat;
     final marks =
         ref.watch(classMarksProvider(subject.id)).value ?? const <ClassMark>[];
-    final lectures =
-        ref.watch(lecturesProvider(subject.id)).value ?? const <Lecture>[];
     final items =
         ref.watch(gradeItemsProvider(subject.id)).value ?? const <GradeItem>[];
     final repo = ref.read(lessonRepositoryProvider);
@@ -259,7 +215,6 @@ class _SubjectPageState extends ConsumerState<SubjectPage> {
                   subject: subject,
                   semester: semester,
                   marks: marks,
-                  lectures: lectures,
                   gradeItems: items,
                 ),
               ),
@@ -372,62 +327,6 @@ class _SubjectPageState extends ConsumerState<SubjectPage> {
               ],
             ),
 
-            // ------------------------------------------------ lectures
-            skin.sectionHeader(context, l10n.lessonsLectures),
-            for (final lecture in lectures)
-              KeyedSubtree(
-                key: ValueKey('lecture-${lecture.id}'),
-                child: skin.itemRow(context, (
-                  title: lecture.title,
-                  done: lecture.status == LectureStatus.revised,
-                  favourite: false,
-                  subtitle: [
-                    if (lecture.date case final date?) l10n.longDate(date),
-                    if (lecture.links.isNotEmpty)
-                      l10n.lessonsLinkCount(lecture.links.length),
-                  ].join(' · '),
-                  leading: lecture.links.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: l10n.lessonsOpenLink,
-                          icon: const Icon(Icons.link),
-                          onPressed: () => _open(lecture.links.first),
-                        ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Tooltip(
-                        message: l10n.lessonsNextStatus,
-                        child: ActionChip(
-                          key: ValueKey('lecture-status-${lecture.id}'),
-                          label: Text(l10n.lectureStatusName(lecture.status)),
-                          onPressed: () => repo.saveLecture(
-                            lecture.copyWith(status: _next(lecture.status)),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.lessonsDeleteLecture,
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _deleteLecture(lecture),
-                      ),
-                    ],
-                  ),
-                  rating: null,
-                  onTap: () => _editLecture(subject, lecture),
-                )),
-              ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
-                key: const ValueKey('add-lecture'),
-                onPressed: () => _editLecture(subject),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.lessonsAddLecture),
-              ),
-            ),
-
-            // ------------------------------------------------ grades
             skin.sectionHeader(context, l10n.lessonsGrades),
             for (final item in items)
               KeyedSubtree(

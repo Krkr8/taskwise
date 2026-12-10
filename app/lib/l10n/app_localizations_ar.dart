@@ -2350,7 +2350,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listsEmpty =>
-      'لا قوائم بعد. أنشئ قائمة لما تشاهده، أو لأي شيء آخر تتابعه.';
+      'لا شيء هنا بعد. أضف أنمي أو مسلسلًا أو فيلمًا أو قائمة للمشاهدة لاحقًا.';
 
   @override
   String get listsAdd => 'قائمة جديدة';
@@ -2401,7 +2401,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get listsNoResults => 'لا نتائج';
 
   @override
-  String get listsPick => 'اختر لي شيئًا';
+  String get listsPick => 'اختر لي';
 
   @override
   String get listsPickNothing => 'لا شيء للاختيار. أضف أشياء لم تبدأها بعد.';
@@ -2554,7 +2554,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get listsAddSeason => 'أضف موسمًا';
 
   @override
-  String get listsEpisodeCount => 'عدد حلقات الموسم';
+  String get listsEpisodeCount => 'عدد الحلقات';
 
   @override
   String get listsRateEpisode => 'قيّم حلقة';
@@ -2605,10 +2605,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get listsClearDate => 'مسح التاريخ';
 
   @override
-  String get lessonsTitle => 'الدروس';
+  String get lessonsTitle => 'الفصول الدراسية';
 
   @override
-  String get lessonsCardType => 'الفصول والمحاضرات';
+  String get lessonsCardType => 'المحاضرات والحضور والدرجات';
 
   @override
   String lessonsSemesterCount(int count) {
@@ -2664,7 +2664,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get lessonsDefaults => 'إعدادات الدروس الافتراضية';
+  String get lessonsDefaults => 'إعدادات الفصول الافتراضية';
 
   @override
   String get lessonsName => 'الاسم';
@@ -3054,11 +3054,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get todayExam => 'امتحان';
 
   @override
-  String get settingsShowLessonsInTasks => 'إظهار الدروس في المهام';
+  String get settingsShowLessonsInTasks =>
+      'الحلقات الجديدة والامتحانات في «اليوم»';
 
   @override
   String get settingsShowLessonsInTasksHelp =>
-      'محاضرات اليوم والحلقات الجديدة والامتحانات في أعلى «اليوم». لا تصبح مهامًا أبدًا.';
+      'الحلقات الجديدة والامتحانات في أعلى «اليوم». لا تصبح مهامًا أبدًا.';
 
   @override
   String get photoAdd => 'أضف صورة';
@@ -3105,4 +3106,72 @@ class AppLocalizationsAr extends AppLocalizations {
   String photoMegabytes(String count) {
     return '$count ميغابايت';
   }
+
+  @override
+  String get listsNewAnime => 'أنمي جديد';
+
+  @override
+  String get listsNewSeries => 'مسلسل جديد';
+
+  @override
+  String get listsNewFilm => 'فيلم جديد';
+
+  @override
+  String get listsNewWatchLater => 'قائمة جديدة للمشاهدة لاحقًا';
+
+  @override
+  String get listsFilterAll => 'الكل';
+
+  @override
+  String get listsAddAny => 'إضافة';
+
+  @override
+  String get listsStartWatchingAs => 'ابدأ مشاهدته كـ';
+
+  @override
+  String get listsKind => 'ما هو؟';
+
+  @override
+  String get listsEpisodes => 'الحلقات';
+
+  @override
+  String get listsNoSeasons => 'أضف موسمًا لتعلّم حلقاته وتقيّمها.';
+
+  @override
+  String get listsSetEpisodeCount => 'غيّر عدد الحلقات';
+
+  @override
+  String get listsPreviousSeason => 'الموسم السابق';
+
+  @override
+  String listsSeasonAverage(String stars) {
+    return 'الموسم $stars';
+  }
+
+  @override
+  String listsShowAverage(String stars) {
+    return 'العمل كله $stars';
+  }
+
+  @override
+  String listsEpisodeCountOf(int season) {
+    return 'عدد حلقات الموسم $season';
+  }
+
+  @override
+  String listsEpisodeWatched(int number) {
+    return 'شوهدت الحلقة $number';
+  }
+
+  @override
+  String get listsSeasonWatched => 'شوهد الموسم';
+
+  @override
+  String get listsMarkSeasonWatched => 'علّم الموسم كمشاهَد';
+
+  @override
+  String get groupClasses => 'محاضرات هذا الأسبوع';
+
+  @override
+  String get lessonsOpenSubject => 'افتح المادة';
 }

@@ -1,14 +1,11 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
-import '../../../photos/photo_codec.dart';
 import '../../../photos/photo_providers.dart';
 import '../../../photos/photo_service.dart';
 import '../tasks/labels.dart';
@@ -52,26 +49,6 @@ class ItemPhotoPanel extends ConsumerStatefulWidget {
 }
 
 class _ItemPhotoPanelState extends ConsumerState<ItemPhotoPanel> {
-  bool _busy = false;
-
-  Future<void> _add() async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final bytes = await ref.read(photoPickerProvider)();
-    if (bytes == null || !mounted) return;
-    widget.beforeChange?.call();
-    setState(() => _busy = true);
-    try {
-      await ref.read(photoServiceProvider).addPhoto(widget.item.id, bytes);
-    } on PhotoFormatException {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.photoNotPicture)));
-    } on PhotoTooBigException {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.photoTooManyPixels)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _remove() async {
     widget.beforeChange?.call();
     await ref.read(photoServiceProvider).removePhoto(widget.item.id);
@@ -81,7 +58,6 @@ class _ItemPhotoPanelState extends ConsumerState<ItemPhotoPanel> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final skin = ListsSkinScope.of(context);
-    final theme = Theme.of(context);
     ref.listen(photoProblemProvider, (_, problem) {
       if (problem == null) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -94,11 +70,10 @@ class _ItemPhotoPanelState extends ConsumerState<ItemPhotoPanel> {
       );
       ref.read(photoProblemProvider.notifier).clear();
     });
-    final quota = ref.watch(photoQuotaProvider).value;
+    // 2.0.0: photos can't be added any more; one added before still shows
+    // and can be removed.
     final photoId = widget.item.photoId;
-    if (photoId == null && quota == null && !_busy) {
-      return const SizedBox.shrink();
-    }
+    if (photoId == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.md),
       child: skin.panel(
@@ -106,80 +81,38 @@ class _ItemPhotoPanelState extends ConsumerState<ItemPhotoPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (photoId != null)
-              Center(
-                child: ConstrainedBox(
-                  key: const ValueKey('item-photo-big'),
-                  constraints: const BoxConstraints(
-                    maxWidth: 240,
-                    maxHeight: 360,
-                  ),
-                  child: AspectRatio(
-                    aspectRatio: 2 / 3,
-                    child: skin.photoFrame(
-                      context,
-                      ItemPhotoImage(photoId: photoId),
-                    ),
+            Center(
+              child: ConstrainedBox(
+                key: const ValueKey('item-photo-big'),
+                constraints: const BoxConstraints(
+                  maxWidth: 240,
+                  maxHeight: 360,
+                ),
+                child: AspectRatio(
+                  aspectRatio: 2 / 3,
+                  child: skin.photoFrame(
+                    context,
+                    ItemPhotoImage(photoId: photoId),
                   ),
                 ),
               ),
-            if (_busy) ...[
-              const SizedBox(height: Spacing.md),
-              // Still, not spinning: it takes a second or two.
-              Text(
-                l10n.photoAdding,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ],
+            ),
             const SizedBox(height: Spacing.sm),
             Wrap(
               alignment: WrapAlignment.center,
               spacing: Spacing.sm,
               children: [
-                if (quota != null)
-                  TextButton.icon(
-                    onPressed: _busy ? null : _add,
-                    icon: const Icon(Icons.add_photo_alternate_outlined),
-                    label: Text(
-                      photoId == null ? l10n.photoAdd : l10n.photoChange,
-                    ),
-                  ),
-                if (photoId != null)
-                  TextButton.icon(
-                    onPressed: _busy ? null : _remove,
-                    icon: const Icon(Icons.hide_image_outlined),
-                    label: Text(l10n.photoRemove),
-                  ),
+                TextButton.icon(
+                  onPressed: _remove,
+                  icon: const Icon(Icons.hide_image_outlined),
+                  label: Text(l10n.photoRemove),
+                ),
               ],
             ),
-            if (quota != null)
-              Text(
-                l10n.photoSpace(
-                  _megabytes(context, quota.usedBytes),
-                  _megabytes(context, quota.quotaBytes),
-                ),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
           ],
         ),
       ),
     );
-  }
-
-  static String _megabytes(BuildContext context, int bytes) {
-    // A few KB read as 0.1 MB, not as nothing used.
-    final mb = bytes == 0 ? 0.0 : math.max(bytes / (1024 * 1024), 0.1);
-    final format = NumberFormat(
-      mb >= 10 || mb == 0 ? '0' : '0.#',
-      Localizations.localeOf(context).toLanguageTag(),
-    );
-    return context.l10n.photoMegabytes(format.format(mb));
   }
 }
 

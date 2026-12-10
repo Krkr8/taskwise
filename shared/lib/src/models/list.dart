@@ -14,6 +14,13 @@ enum ListType {
 
   /// Series and anime have seasons and episodes.
   bool get hasEpisodes => this == series || this == anime;
+
+  /// A Watch later list. Checklists (`custom`, before 2.0.0) are shown as
+  /// Watch later lists too.
+  bool get isWatchLater => this == watchLater || this == custom;
+
+  /// A title's own type: its card sits on the Lists tab (2.0.0).
+  bool get isTitle => this == series || this == anime || this == films;
 }
 
 /// A user's list in the Lists tab (named `TaskList` because Dart's `List`

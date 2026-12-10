@@ -1,3 +1,5 @@
+import 'platform/web_back.dart';
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +58,8 @@ class TaskwiseApp extends ConsumerWidget {
       // A new design starts a fresh app (its own shell and pages). Flutter
       // can't animate between two designs' themes.
       key: ValueKey(design),
+      // The browser's Back and the iPhone's edge swipe close the top page.
+      navigatorObservers: [WebBackObserver.forDesign(design)],
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
       scrollBehavior: const AppScrollBehavior(),

@@ -14,6 +14,8 @@ final class TaskListRow {
 
   const TaskListRow.extras(this.section) : index = -2;
 
+  const TaskListRow.classes(this.section) : index = -3;
+
   final TaskSection section;
 
   /// The task's place in its section; -1 for the header, -2 for the Today
@@ -22,6 +24,9 @@ final class TaskListRow {
 
   bool get isHeader => index == -1;
   bool get isExtras => index == -2;
+
+  /// This week's classes, as one row under the "Classes this week" header.
+  bool get isClasses => index == -3;
 
   TaskEntry get entry => section.entries[index];
 
@@ -34,6 +39,8 @@ final class TaskListRow {
       ? ValueKey<TaskGroup>(section.group)
       : isExtras
       ? const ValueKey('today-extras')
+      : isClasses
+      ? const ValueKey('week-classes')
       : ValueKey(entry.task.id);
 }
 
@@ -62,14 +69,14 @@ final class TaskListRows {
 /// The task list's rows: worked out once whenever the tasks, the filter,
 /// the sort or the collapsed sections change, not on every build.
 ///
-/// With the Today strip on (and no search or filter), today's classes, new
-/// episodes and exams get a row under Today's header, and Today shows even
-/// when no task is due today.
+/// With the Today strip on (and no search or filter), new episodes and
+/// exams get a row under Today's header, and Today shows even when no task
+/// is due today. This week's classes get their own section after Today.
 final taskListRowsProvider = Provider<AsyncValue<TaskListRows>>((ref) {
   final collapsed = ref.watch(collapsedGroupsProvider);
-  final extras =
-      ref.watch(todayExtrasProvider).isNotEmpty &&
-      ref.watch(taskFilterProvider).isEmpty;
+  final unfiltered = ref.watch(taskFilterProvider).isEmpty;
+  final extras = ref.watch(todayExtrasProvider).isNotEmpty && unfiltered;
+  final classCount = unfiltered ? ref.watch(weekClassesProvider).length : 0;
   return ref.watch(taskSectionsProvider).whenData((sections) {
     if (extras && !sections.any((s) => s.group == TaskGroup.today)) {
       final at = sections.indexWhere(
@@ -81,12 +88,24 @@ final taskListRowsProvider = Provider<AsyncValue<TaskListRows>>((ref) {
           const TaskSection(TaskGroup.today, []),
         );
     }
+    if (classCount > 0) {
+      // Right after Today (or where Today would be).
+      final at = sections.indexWhere(
+        (s) => s.group.index > TaskGroup.today.index,
+      );
+      sections = [...sections]
+        ..insert(
+          at < 0 ? sections.length : at,
+          TaskSection(TaskGroup.classes, const [], extraCount: classCount),
+        );
+    }
     return TaskListRows([
       for (final section in sections) ...[
         TaskListRow.header(section),
         if (!collapsed.contains(section.group)) ...[
           if (extras && section.group == TaskGroup.today)
             TaskListRow.extras(section),
+          if (section.group == TaskGroup.classes) TaskListRow.classes(section),
           for (var i = 0; i < section.entries.length; i++)
             TaskListRow.task(section, i),
         ],

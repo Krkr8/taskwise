@@ -3,7 +3,18 @@ import '../models/local_date.dart';
 import '../models/task.dart';
 
 /// List-view sections, in display order (SPEC.md section 3.2).
-enum TaskGroup { overdue, today, tomorrow, thisWeek, later, noDate, completed }
+enum TaskGroup {
+  overdue,
+  today,
+  tomorrow,
+  thisWeek,
+  later,
+  noDate,
+  completed,
+
+  /// This week's classes (Semesters, 2.0.0): not tasks; placed after Today.
+  classes,
+}
 
 /// The first day of the week containing [date].
 LocalDate startOfWeek(LocalDate date, WeekStart weekStart) {

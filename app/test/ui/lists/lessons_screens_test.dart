@@ -57,7 +57,7 @@ void main() {
     String semester,
     String subject,
   ) async {
-    await app.tapText('Lessons');
+    await app.tapText('Semesters');
     await app.tapText(semester);
     await app.tapText(subject);
   }
@@ -65,7 +65,7 @@ void main() {
   testWidgets('add a semester, then a subject with class times, and mark '
       'today\'s class absent', (tester) async {
     final app = await ListsTestApp.start(tester);
-    await app.tapText('Lessons');
+    await app.tapText('Semesters');
     expect(find.textContaining('No semesters yet'), findsOneWidget);
 
     await app.tapText('New semester');
@@ -77,8 +77,10 @@ void main() {
     expect(find.text('No subjects yet.'), findsOneWidget);
     await app.tapText('New subject');
     await app.type(find.byKey(const ValueKey('subject-name')), 'Maths');
+    expect(find.byKey(const ValueKey('subject-remind')), findsNothing);
     await app.tap(find.byKey(const ValueKey('subject-save')));
-    await app.tapText('Maths');
+    // The new subject's page opens by itself.
+    expect(find.widgetWithText(AppBar, 'Maths'), findsOneWidget);
     expect(find.text('No classes yet'), findsWidgets);
 
     // A Wednesday class (today) and a Monday one.
@@ -102,7 +104,7 @@ void main() {
       findsOneWidget,
     );
 
-    // Today's class is on the Lessons page too, already marked.
+    // Today's class is on the Semesters page too, already marked.
     await app.tester.pageBack();
     await app.settle();
     await app.tester.pageBack();
@@ -132,7 +134,7 @@ void main() {
     );
     await absent(2);
     await app.settle();
-    await app.tapText('Lessons');
+    await app.tapText('Semesters');
     await app.tapText('Autumn');
     expect(find.textContaining('Absent 1 of 17'), findsOneWidget);
     expect(find.textContaining('Close to'), findsNothing);
@@ -177,32 +179,17 @@ void main() {
     expect(find.text('Other marks'), findsNothing);
   });
 
-  testWidgets('a lecture steps through its status', (tester) async {
+  testWidgets('a subject has no lectures, and keeps its reminder', (
+    tester,
+  ) async {
     final app = await ListsTestApp.start(tester);
     final semester = await makeSemester(app);
-    final subject = await makeSubject(app, semester);
+    await makeSubject(app, semester, classTimes: [monday]);
     await app.settle();
     await openSubject(app, 'Autumn', 'Maths');
-
-    await app.tap(find.byKey(const ValueKey('add-lecture')));
-    await app.type(find.byKey(const ValueKey('lecture-title')), 'Limits');
-    await app.type(
-      find.byKey(const ValueKey('lecture-link')),
-      'example.org/limits.pdf',
-    );
-    await app.tap(find.byKey(const ValueKey('lecture-save')));
-    expect(find.text('Limits'), findsOneWidget);
-    expect(find.textContaining('1 link'), findsOneWidget);
-
-    await app.tapText('Not yet');
-    await app.tapText('Attended');
-    expect(find.text('Studied'), findsOneWidget);
-    expect(find.textContaining('Lectures 66.7%'), findsOneWidget);
-    final lecture = await app.run(
-      () => app.lessons.watchLectures(subject.id).first,
-    );
-    expect(lecture.single.status, LectureStatus.studied);
-    expect(lecture.single.links, ['example.org/limits.pdf']);
+    expect(find.text('Lectures'), findsNothing);
+    expect(find.byKey(const ValueKey('add-lecture')), findsNothing);
+    expect(find.byKey(const ValueKey('class-reminder')), findsOneWidget);
   });
 
   testWidgets('grades, the grade so far and What do I need', (tester) async {
@@ -265,7 +252,7 @@ void main() {
     final app = await ListsTestApp.start(tester);
     final semester = await makeSemester(app);
     await app.settle();
-    await app.tapText('Lessons');
+    await app.tapText('Semesters');
     await app.tapText('Autumn');
     await app.tap(find.byTooltip('Edit semester'));
     await app.tapText('Bologna');
@@ -290,8 +277,8 @@ void main() {
     final oldSubject = await makeSubject(app, old);
     await app.settle();
 
-    await app.tapText('Lessons');
-    await app.tap(find.byTooltip('Lesson defaults'));
+    await app.tapText('Semesters');
+    await app.tap(find.byTooltip('Semester defaults'));
     await app.tap(find.byKey(const ValueKey('defaults-system-bologna')));
     final bologna = find.byKey(const ValueKey('defaults-scale-bologna'));
     await app.tester.scrollUntilVisible(
@@ -377,7 +364,7 @@ void main() {
     final semester = await makeSemester(app);
     await makeSubject(app, semester);
     await app.settle();
-    await app.tapText('Lessons');
+    await app.tapText('Semesters');
     await app.tapText('Autumn');
     await app.tap(find.byTooltip('Delete semester'));
     await app.tapText('Delete');
@@ -388,40 +375,6 @@ void main() {
     await app.tapText('Undo');
     expect(find.text('Autumn'), findsOneWidget);
     expect(await app.run(() => app.lessons.getSubjects()), hasLength(1));
-  });
-
-  testWidgets('deleting a season can be undone', (tester) async {
-    final app = await ListsTestApp.start(tester);
-    // One write per run: several in one run never finish here.
-    final list = await app.run(
-      () => app.lists.createList('Series', ListType.series, 0xFF1E88E5),
-    );
-    final item = await app.run(() => app.lists.addItem(list.id, 'Dark'));
-    await app.run(
-      () => app.lists.savePart(item.id, season: 1, rating: () => 8),
-    );
-    await app.run(
-      () => app.lists.savePart(item.id, season: 2, rating: () => 6),
-    );
-    await app.run(
-      () =>
-          app.lists.savePart(item.id, season: 2, episode: 3, rating: () => 10),
-    );
-    await app.settle();
-    await app.tapText('Series');
-    await app.tapText('Dark');
-    expect(find.text('Season 2'), findsOneWidget);
-
-    await app.tap(find.byKey(const ValueKey('season-2-menu')));
-    await app.tapText('Delete season');
-    expect(find.text('Season deleted'), findsOneWidget);
-    expect(find.text('Season 2'), findsNothing);
-    expect(find.text('Season 1'), findsOneWidget);
-
-    await app.tapText('Undo');
-    expect(find.text('Season 2'), findsOneWidget);
-    final parts = await app.run(() => app.lists.watchParts(item.id).first);
-    expect(parts, hasLength(3));
   });
 
   testWidgets('a class or an exam id opens the subject', (tester) async {
@@ -468,10 +421,10 @@ void main() {
     final semester = await makeSemester(app, name: 'الخريف');
     await makeSubject(app, semester, name: 'الرياضيات', classTimes: [monday]);
     await app.settle();
-    await app.tapText('الدروس');
+    await app.tapText('الفصول الدراسية');
     await app.tapText('الخريف');
     await app.tapText('الرياضيات');
-    expect(find.text('المحاضرات'), findsOneWidget);
+    expect(find.text('أوقات المحاضرات'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

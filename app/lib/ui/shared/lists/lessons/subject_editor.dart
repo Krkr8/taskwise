@@ -5,7 +5,6 @@ import '../../../../data/app_settings.dart';
 
 import '../../tasks/labels.dart';
 import '../../theme/tokens.dart';
-import 'lesson_labels.dart';
 import 'semester_editor.dart';
 
 /// What the subject editor returns.
@@ -48,7 +47,9 @@ class _SubjectEditorState extends State<_SubjectEditor> {
     text: '${widget.subject?.absenceLimit ?? widget.defaults.absenceLimit}',
   );
   late final _notes = TextEditingController(text: widget.subject?.notes ?? '');
-  late int? _remind = widget.subject == null
+  // Not shown here (2.0.0): a new subject starts with the default
+  // reminder, changed on its page.
+  late final int? _remind = widget.subject == null
       ? widget.defaults.remindMinutes
       : widget.subject!.remindMinutes;
 
@@ -79,10 +80,6 @@ class _SubjectEditorState extends State<_SubjectEditor> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final choices = [
-      ...classRemindChoices,
-      if (!classRemindChoices.contains(_remind)) _remind,
-    ];
     return AlertDialog(
       title: Text(
         widget.subject == null
@@ -132,18 +129,6 @@ class _SubjectEditorState extends State<_SubjectEditor> {
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: Spacing.md),
-              DropdownButtonFormField<int?>(
-                isExpanded: true,
-                key: const ValueKey('subject-remind'),
-                initialValue: _remind,
-                decoration: InputDecoration(labelText: l10n.lessonsReminder),
-                items: [
-                  for (final m in choices)
-                    DropdownMenuItem(value: m, child: Text(l10n.remindName(m))),
-                ],
-                onChanged: (m) => setState(() => _remind = m),
               ),
               const SizedBox(height: Spacing.md),
               TextField(

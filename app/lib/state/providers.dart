@@ -166,6 +166,43 @@ final todayClassesProvider =
       return out..sort((a, b) => a.at.slot.start.compareTo(b.at.slot.start));
     });
 
+/// This week's classes (the person's week start), by day and start time:
+/// the "Classes this week" section of the Tasks tab (2.0.0).
+final weekClassesProvider =
+    Provider<List<({Subject subject, Semester semester, ClassOccurrence at})>>((
+      ref,
+    ) {
+      final today = ref.watch(todayProvider);
+      final weekStart = ref.watch(
+        appSettingsProvider.select((s) => s.weekStart),
+      );
+      final from = startOfWeek(today, weekStart);
+      final to = endOfWeek(today, weekStart);
+      final semesters = {
+        for (final s
+            in ref.watch(semestersProvider).value ?? const <Semester>[])
+          s.id: s,
+      };
+      final out = [
+        for (final subject
+            in ref.watch(allSubjectsProvider).value ?? const <Subject>[])
+          if (semesters[subject.semesterId] case final semester?)
+            for (final at in classOccurrences(
+              subject,
+              semester,
+              from: from,
+              to: to,
+            ))
+              (subject: subject, semester: semester, at: at),
+      ];
+      return out..sort((a, b) {
+        final byDate = a.at.date.compareTo(b.at.date);
+        return byDate != 0
+            ? byDate
+            : a.at.slot.start.compareTo(b.at.slot.start);
+      });
+    });
+
 final categoryRepositoryProvider = Provider(
   (ref) => CategoryRepository(
     ref.watch(databaseProvider),
@@ -517,15 +554,6 @@ final todayExtrasProvider = Provider<List<TodayExtra>>((ref) {
       s.id: s,
   };
   final out = <TodayExtra>[
-    for (final c in ref.watch(todayClassesProvider))
-      (
-        id: classTaskId(c.subject.id, c.at.slot.id),
-        kind: TodayExtraKind.lesson,
-        title: c.subject.name,
-        detail: c.at.slot.room,
-        minutes: c.at.slot.start,
-        lesson: (subject: c.subject, at: c.at),
-      ),
     for (final item
         in ref.watch(allListItemsProvider).value ?? const <ListItem>[])
       if (item.schedule case final schedule?

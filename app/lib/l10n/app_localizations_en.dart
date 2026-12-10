@@ -2313,7 +2313,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listsEmpty =>
-      'No lists yet. Make one for what you watch, or anything else you keep track of.';
+      'Nothing here yet. Add an anime, a series, a film or a Watch later list.';
 
   @override
   String get listsAdd => 'New list';
@@ -2361,7 +2361,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listsNoResults => 'Nothing found';
 
   @override
-  String get listsPick => 'Pick something for me';
+  String get listsPick => 'Pick for me';
 
   @override
   String get listsPickNothing =>
@@ -2515,7 +2515,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listsAddSeason => 'Add a season';
 
   @override
-  String get listsEpisodeCount => 'Episodes in the season';
+  String get listsEpisodeCount => 'Number of episodes';
 
   @override
   String get listsRateEpisode => 'Rate an episode';
@@ -2566,10 +2566,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listsClearDate => 'Clear date';
 
   @override
-  String get lessonsTitle => 'Lessons';
+  String get lessonsTitle => 'Semesters';
 
   @override
-  String get lessonsCardType => 'Semesters and classes';
+  String get lessonsCardType => 'Classes, attendance and grades';
 
   @override
   String lessonsSemesterCount(int count) {
@@ -2622,7 +2622,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lessonsDefaults => 'Lesson defaults';
+  String get lessonsDefaults => 'Semester defaults';
 
   @override
   String get lessonsName => 'Name';
@@ -3007,11 +3007,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayExam => 'Exam';
 
   @override
-  String get settingsShowLessonsInTasks => 'Show lessons in Tasks';
+  String get settingsShowLessonsInTasks => 'New episodes and exams in Today';
 
   @override
   String get settingsShowLessonsInTasksHelp =>
-      'Today\'s classes, new episodes and exams at the top of Today. They never become tasks.';
+      'New episodes and exams at the top of Today. They never become tasks.';
 
   @override
   String get photoAdd => 'Add a photo';
@@ -3059,4 +3059,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String photoMegabytes(String count) {
     return '$count MB';
   }
+
+  @override
+  String get listsNewAnime => 'New anime';
+
+  @override
+  String get listsNewSeries => 'New series';
+
+  @override
+  String get listsNewFilm => 'New film';
+
+  @override
+  String get listsNewWatchLater => 'New Watch later list';
+
+  @override
+  String get listsFilterAll => 'All';
+
+  @override
+  String get listsAddAny => 'Add';
+
+  @override
+  String get listsStartWatchingAs => 'Start watching as';
+
+  @override
+  String get listsKind => 'What is it?';
+
+  @override
+  String get listsEpisodes => 'Episodes';
+
+  @override
+  String get listsNoSeasons =>
+      'Add a season to tick off and rate its episodes.';
+
+  @override
+  String get listsSetEpisodeCount => 'Change the number of episodes';
+
+  @override
+  String get listsPreviousSeason => 'Previous season';
+
+  @override
+  String listsSeasonAverage(String stars) {
+    return 'Season $stars';
+  }
+
+  @override
+  String listsShowAverage(String stars) {
+    return 'Whole show $stars';
+  }
+
+  @override
+  String listsEpisodeCountOf(int season) {
+    return 'Episodes in season $season';
+  }
+
+  @override
+  String listsEpisodeWatched(int number) {
+    return 'Episode $number watched';
+  }
+
+  @override
+  String get listsSeasonWatched => 'Season watched';
+
+  @override
+  String get listsMarkSeasonWatched => 'Mark season watched';
+
+  @override
+  String get groupClasses => 'Classes this week';
+
+  @override
+  String get lessonsOpenSubject => 'Open subject';
 }

@@ -91,14 +91,14 @@ void main() {
     await app.tester.tap(find.text('Lists').last);
     await settle(app.tester);
     expect(app.container.read(shellTabProvider), ShellTab.lists);
-    expect(find.text('Pick something for me'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lists-filter-all')), findsOneWidget);
     expect(app.tester.takeException(), isNull);
   });
 
   listsTest('the Lists tab on a wide screen', (app) async {
     await app.tester.tap(find.text('Lists').last);
     await settle(app.tester);
-    expect(find.text('Pick something for me'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lists-filter-all')), findsOneWidget);
     expect(app.tester.takeException(), isNull);
   }, size: const Size(1280, 800));
 
@@ -109,7 +109,7 @@ void main() {
     await settle(app.tester);
     expect(app.container.read(shellTabProvider), ShellTab.tasks);
     expect(find.text('Lists'), findsNothing);
-    expect(find.text('Pick something for me'), findsNothing);
+    expect(find.byKey(const ValueKey('lists-filter-all')), findsNothing);
     expect(app.tester.takeException(), isNull);
   });
 

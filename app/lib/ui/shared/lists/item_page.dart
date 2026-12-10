@@ -13,9 +13,11 @@ import '../tasks/labels.dart';
 import '../tasks/repeat_editor.dart';
 import '../theme/tokens.dart';
 import 'item_photo.dart';
+import 'lessons/lesson_labels.dart';
 import 'list_labels.dart';
 import 'lists_skin.dart';
 import 'rating_stars.dart';
+import 'text_prompt.dart';
 
 /// One item of a list: its rating, progress, seasons and episodes, the
 /// continuing schedule and the rest of its details, laid out for its list's
@@ -91,38 +93,27 @@ class _ItemPageState extends ConsumerState<ItemPage> {
     );
   }
 
-  Future<void> _startWatching(ListItem item, List<TaskList> lists) async {
+  Future<void> _startWatching(ListItem item) async {
     final l10n = context.l10n;
-    final targets = [
-      for (final list in lists)
-        if (list.type == ListType.series ||
-            list.type == ListType.anime ||
-            list.type == ListType.films)
-          list,
-    ];
-    final target = await showDialog<TaskList>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: Text(l10n.listsStartWatchingWhere),
-        children: [
-          if (targets.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(Spacing.lg),
-              child: Text(l10n.listsNoWatchLists),
-            ),
-          for (final list in targets)
-            ListTile(
-              leading: Icon(listTypeIcon(list.type)),
-              title: Text(list.name),
-              subtitle: Text(l10n.listTypeName(list.type)),
-              onTap: () => Navigator.of(dialogContext).pop(list),
-            ),
-        ],
-      ),
-    );
-    if (target == null) return;
+    final kind =
+        item.kind ??
+        await showDialog<ListType>(
+          context: context,
+          builder: (dialogContext) => SimpleDialog(
+            title: Text(l10n.listsStartWatchingAs),
+            children: [
+              for (final type in titleTypes)
+                ListTile(
+                  leading: Icon(listTypeIcon(type)),
+                  title: Text(l10n.listTypeName(type)),
+                  onTap: () => Navigator.of(dialogContext).pop(type),
+                ),
+            ],
+          ),
+        );
+    if (kind == null) return;
     _flush();
-    await _repo.startWatching(item.id, target.id);
+    await _repo.startWatching(item.id, kind);
   }
 
   @override
@@ -136,7 +127,7 @@ class _ItemPageState extends ConsumerState<ItemPage> {
     final item = _current(stored);
     final type =
         lists.where((l) => l.id == item.listId).firstOrNull?.type ??
-        ListType.custom;
+        ListType.watchLater;
     final parts =
         ref.watch(listPartsProvider(widget.itemId)).value ?? const <ListPart>[];
 
@@ -144,88 +135,49 @@ class _ItemPageState extends ConsumerState<ItemPage> {
       // --------------------------------------------------------- photo
       ItemPhotoPanel(item: item, beforeChange: _flush),
       // ------------------------------------------------- rating & status
-      skin.panel(
-        context,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (type == ListType.custom)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.listsDone),
-                value: item.done,
-                onChanged: (done) => _save(item.copyWith(done: done ?? false)),
-              ),
-            Text(
-              l10n.listsRating,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: Spacing.xs),
-            RatingStars(
-              key: const ValueKey('item-rating'),
-              value: item.rating,
-              semanticLabel: l10n.listsRating,
-              valueLabel: l10n.listsRatingStars,
-              onChanged: (rating) => _save(item.copyWith(rating: () => rating)),
-            ),
-            if (statusesFor(type).isNotEmpty) ...[
-              const SizedBox(height: Spacing.md),
-              DropdownButtonFormField<ItemStatus>(
-                initialValue: item.status,
-                decoration: InputDecoration(labelText: l10n.listsStatus),
-                items: [
-                  for (final status in statusesFor(type))
-                    DropdownMenuItem(
-                      value: status,
-                      child: Text(l10n.statusName(status)),
-                    ),
-                ],
-                onChanged: (status) {
-                  if (status != null) _save(item.copyWith(status: status));
-                },
-              ),
-            ],
-          ],
-        ),
-      ),
-      // ------------------------------------------------------ progress
-      if (type.hasEpisodes) ...[
-        const SizedBox(height: Spacing.md),
+      if (type.isTitle)
         skin.panel(
           context,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                item.season == null
-                    ? l10n.statusName(item.status)
-                    : l10n.listsProgress(item.season!, item.episode ?? 0),
-                style: Theme.of(context).textTheme.headlineSmall,
+                l10n.listsRating,
+                style: Theme.of(context).textTheme.labelLarge,
               ),
-              const SizedBox(height: Spacing.md),
-              Wrap(
-                spacing: Spacing.sm,
-                runSpacing: Spacing.sm,
-                children: [
-                  FilledButton(
-                    onPressed: () {
-                      _flush();
-                      _repo.addEpisode(item.id);
-                    },
-                    child: Text(l10n.listsPlusOne),
-                  ),
-                  OutlinedButton(
-                    onPressed: () {
-                      _flush();
-                      _repo.nextSeason(item.id);
-                    },
-                    child: Text(l10n.listsNextSeason),
-                  ),
-                ],
+              const SizedBox(height: Spacing.xs),
+              RatingStars(
+                key: const ValueKey('item-rating'),
+                value: item.rating,
+                semanticLabel: l10n.listsRating,
+                valueLabel: l10n.listsRatingStars,
+                onChanged: (rating) =>
+                    _save(item.copyWith(rating: () => rating)),
               ),
+              if (statusesFor(type).isNotEmpty) ...[
+                const SizedBox(height: Spacing.md),
+                DropdownButtonFormField<ItemStatus>(
+                  initialValue: item.status,
+                  decoration: InputDecoration(labelText: l10n.listsStatus),
+                  items: [
+                    for (final status in statusesFor(type))
+                      DropdownMenuItem(
+                        value: status,
+                        child: Text(l10n.statusName(status)),
+                      ),
+                  ],
+                  onChanged: (status) {
+                    if (status != null) _save(item.copyWith(status: status));
+                  },
+                ),
+              ],
             ],
           ),
         ),
+      // ------------------------------------------------------ episodes
+      if (type.hasEpisodes) ...[
+        const SizedBox(height: Spacing.md),
+        _EpisodesPanel(item: item, parts: parts, beforeChange: _flush),
         const SizedBox(height: Spacing.md),
         _ContinuingPanel(
           item: item,
@@ -235,8 +187,6 @@ class _ItemPageState extends ConsumerState<ItemPage> {
             _save(item.copyWith(schedule: () => schedule));
           },
         ),
-        skin.sectionHeader(context, l10n.listsSeasons),
-        _SeasonsPanel(item: item, parts: parts),
       ],
       // ---------------------------------------------- films, watch later
       if (type == ListType.films) ...[
@@ -259,13 +209,35 @@ class _ItemPageState extends ConsumerState<ItemPage> {
           ),
         ),
       ],
-      if (type == ListType.watchLater) ...[
-        const SizedBox(height: Spacing.md),
+      if (type.isWatchLater) ...[
         skin.panel(
           context,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                l10n.listsKind,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: Spacing.sm),
+              Wrap(
+                spacing: Spacing.sm,
+                runSpacing: Spacing.sm,
+                children: [
+                  for (final kind in titleTypes)
+                    ChoiceChip(
+                      key: ValueKey('kind-${kind.name}'),
+                      avatar: Icon(listTypeIcon(kind), size: 18),
+                      label: Text(l10n.listTypeName(kind)),
+                      selected: item.kind == kind,
+                      onSelected: (on) {
+                        _flush();
+                        _save(item.copyWith(kind: () => on ? kind : null));
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: Spacing.md),
               DropdownButtonFormField<Priority>(
                 initialValue: item.priority,
                 decoration: InputDecoration(labelText: l10n.priority),
@@ -282,7 +254,8 @@ class _ItemPageState extends ConsumerState<ItemPage> {
               ),
               const SizedBox(height: Spacing.md),
               FilledButton.icon(
-                onPressed: () => _startWatching(item, lists),
+                key: const ValueKey('start-watching'),
+                onPressed: () => _startWatching(item),
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: Text(l10n.listsStartWatching),
               ),
@@ -368,7 +341,6 @@ class _ItemPageState extends ConsumerState<ItemPage> {
       ),
     );
 
-    final watchable = type != ListType.custom;
     return [
       text(
         'title',
@@ -376,7 +348,7 @@ class _ItemPageState extends ConsumerState<ItemPage> {
         item.title,
         (i, t) => t.trim().isEmpty ? i : i.copyWith(title: t.trim()),
       ),
-      if (watchable) ...[
+      ...[
         text(
           'where',
           l10n.listsWhereToWatch,
@@ -389,13 +361,14 @@ class _ItemPageState extends ConsumerState<ItemPage> {
           item.recommendedBy,
           (i, t) => i.copyWith(recommendedBy: t.trim()),
         ),
-        text(
-          'length',
-          l10n.listsLength,
-          item.lengthMinutes?.toString() ?? '',
-          (i, t) => i.copyWith(lengthMinutes: () => int.tryParse(t)),
-          keyboard: TextInputType.number,
-        ),
+        if (type.isTitle)
+          text(
+            'length',
+            l10n.listsLength,
+            item.lengthMinutes?.toString() ?? '',
+            (i, t) => i.copyWith(lengthMinutes: () => int.tryParse(t)),
+            keyboard: TextInputType.number,
+          ),
       ],
       if (type == ListType.films) ...[
         text(
@@ -561,260 +534,336 @@ class _ContinuingPanel extends ConsumerWidget {
   }
 }
 
-/// Seasons with their ratings, and the rated episodes under each.
-class _SeasonsPanel extends ConsumerWidget {
-  const _SeasonsPanel({required this.item, required this.parts});
+/// The three kinds a title (and a watch-later entry) can be.
+const titleTypes = [ListType.anime, ListType.series, ListType.films];
+
+/// "★ 4.5" for a mean rating on the 1 to 10 scale.
+String averageStars(AppLocalizations l10n, double mean) =>
+    '★ ${l10n.number(mean / 2)}';
+
+/// A series' or an anime's episodes, one season at a time: a tick (ticking
+/// episode 7 ticks 1 to 6 too) and stars on each, "Mark season watched",
+/// and the season's and the show's average episode rating.
+class _EpisodesPanel extends ConsumerStatefulWidget {
+  const _EpisodesPanel({
+    required this.item,
+    required this.parts,
+    required this.beforeChange,
+  });
 
   final ListItem item;
   final List<ListPart> parts;
 
+  /// Saves the page's unsaved edits first.
+  final VoidCallback beforeChange;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_EpisodesPanel> createState() => _EpisodesPanelState();
+}
+
+class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
+  int? _season;
+  final _count = TextEditingController();
+
+  @override
+  void dispose() {
+    _count.dispose();
+    super.dispose();
+  }
+
+  ListRepository get _repo => ref.read(listRepositoryProvider);
+
+  List<int> get _seasons => <int>{
+    for (final p in widget.parts)
+      if (p.kind == PartKind.season) p.season,
+    ?widget.item.season,
+  }.toList()..sort();
+
+  ListPart? _seasonPart(int n) => widget.parts
+      .where((p) => p.season == n && p.kind == PartKind.season)
+      .firstOrNull;
+
+  Future<int?> _askCount({int? current, required String title}) async {
+    final text = await showTextPrompt(
+      context,
+      title: title,
+      label: context.l10n.listsEpisodeCount,
+      fieldKey: const ValueKey('episode-count-dialog'),
+      initial: current?.toString() ?? '',
+      number: true,
+    );
+    return text == null ? null : int.tryParse(text);
+  }
+
+  Future<void> _addSeason() async {
+    final l10n = context.l10n;
+    final seasons = _seasons;
+    final n = seasons.isEmpty ? 1 : seasons.last + 1;
+    final count = await _askCount(title: l10n.listsSeason(n));
+    if (count == null) return;
+    widget.beforeChange();
+    await _repo.addSeason(widget.item.id, n, episodeCount: count);
+    if (mounted) setState(() => _season = n);
+  }
+
+  Future<void> _deleteSeason(int n) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final repo = _repo;
+    final at = await repo.deleteSeason(widget.item.id, n);
+    if (mounted) setState(() => _season = null);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.listsSeasonDeleted),
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () => repo.restoreSeason(widget.item.id, n, at),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final skin = ListsSkinScope.of(context);
-    final repo = ref.read(listRepositoryProvider);
-    final seasons = <int>{for (final p in parts) p.season}.toList()..sort();
-    ListPart? seasonPart(int n) =>
-        parts.where((p) => p.season == n && p.episode == null).firstOrNull;
-    List<ListPart> episodes(int n) =>
-        parts.where((p) => p.season == n && p.episode != null).toList()
-          ..sort((a, b) => a.episode!.compareTo(b.episode!));
+    final theme = Theme.of(context);
+    final item = widget.item;
+    final seasons = _seasons;
+    final showAverage = averageEpisodeRating(widget.parts);
 
-    Future<void> rateEpisode({ListPart? existing}) async {
-      final choices = {...seasons, item.season ?? 1}.toList()..sort();
-      final result = await showDialog<_EpisodeRating>(
-        context: context,
-        builder: (_) => _EpisodeDialog(
-          seasons: choices,
-          season: existing?.season ?? item.season ?? choices.last,
-          existing: existing,
+    if (seasons.isEmpty) {
+      return skin.panel(
+        context,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.listsEpisodes, style: theme.textTheme.titleMedium),
+            const SizedBox(height: Spacing.sm),
+            Text(l10n.listsNoSeasons),
+            const SizedBox(height: Spacing.md),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.icon(
+                key: const ValueKey('add-season'),
+                onPressed: _addSeason,
+                icon: const Icon(Icons.add),
+                label: Text(l10n.listsAddSeason),
+              ),
+            ),
+          ],
         ),
       );
-      if (result == null) return;
-      if (result.rating == null && result.notes.trim().isEmpty) {
-        // Episodes are kept only while rated or noted.
-        if (existing != null) await repo.deletePart(existing.id);
-        if (result.episode != existing?.episode) {
-          final other = parts
-              .where(
-                (p) => p.season == result.season && p.episode == result.episode,
-              )
-              .firstOrNull;
-          if (other != null) await repo.deletePart(other.id);
-        }
-        return;
-      }
-      if (existing != null &&
-          (existing.season != result.season ||
-              existing.episode != result.episode)) {
-        await repo.deletePart(existing.id);
-      }
-      await repo.savePart(
-        item.id,
-        season: result.season,
-        episode: result.episode,
-        rating: () => result.rating,
-        notes: result.notes,
-      );
     }
+
+    final season = seasons.contains(_season)
+        ? _season!
+        : seasons.contains(item.season)
+        ? item.season!
+        : seasons.first;
+    final at = seasons.indexOf(season);
+    final count = _seasonPart(season)?.episodeCount;
+    final ratings = {
+      for (final p in widget.parts)
+        if (p.season == season && p.episode != null && p.rating != null)
+          p.episode!: p.rating!,
+    };
+    final seasonAverage = averageEpisodeRating(widget.parts, season: season);
+    final allWatched =
+        count != null && count > 0 && episodeWatched(item, season, count);
 
     return skin.panel(
       context,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final n in seasons) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.listsSeason(n),
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.listsEpisodes,
+                  style: theme.textTheme.titleMedium,
                 ),
-                RatingStars(
-                  key: ValueKey('season-$n-rating'),
-                  size: 24,
-                  value: seasonPart(n)?.rating,
-                  semanticLabel: l10n.listsSeason(n),
-                  valueLabel: l10n.listsRatingStars,
-                  onChanged: (rating) =>
-                      repo.savePart(item.id, season: n, rating: () => rating),
-                ),
-                PopupMenuButton<void>(
-                  key: ValueKey('season-$n-menu'),
-                  tooltip: l10n.listsSeasonOptions,
-                  itemBuilder: (_) => [
-                    PopupMenuItem<void>(
-                      onTap: () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        final at = await repo.deleteSeason(item.id, n);
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.listsSeasonDeleted),
-                            action: SnackBarAction(
-                              label: l10n.undo,
-                              onPressed: () =>
-                                  repo.restoreSeason(item.id, n, at),
-                            ),
-                          ),
-                        );
-                      },
-                      child: Text(l10n.listsDeleteSeason),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            for (final episode in episodes(n))
-              ListTile(
-                dense: true,
-                contentPadding: const EdgeInsetsDirectional.only(
-                  start: Spacing.md,
-                ),
-                title: Text(l10n.listsEpisode(episode.episode!)),
-                subtitle: episode.notes.isEmpty
-                    ? null
-                    : Text(
-                        episode.notes,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                trailing: episode.rating == null
-                    ? null
-                    : Text('★ ${RatingStars.starsText(episode.rating!)}'),
-                onTap: () => rateEpisode(existing: episode),
               ),
-            const Divider(),
-          ],
+              PopupMenuButton<void>(
+                key: ValueKey('season-$season-menu'),
+                tooltip: l10n.listsSeasonOptions,
+                itemBuilder: (_) => [
+                  PopupMenuItem<void>(
+                    onTap: () async {
+                      final n = await _askCount(
+                        current: count,
+                        title: l10n.listsSeason(season),
+                      );
+                      if (n == null) return;
+                      widget.beforeChange();
+                      await _repo.setEpisodeCount(item.id, season, n);
+                    },
+                    child: Text(l10n.listsSetEpisodeCount),
+                  ),
+                  PopupMenuItem<void>(
+                    onTap: () => _deleteSeason(season),
+                    child: Text(l10n.listsDeleteSeason),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              IconButton(
+                key: const ValueKey('season-prev'),
+                tooltip: l10n.listsPreviousSeason,
+                onPressed: at > 0
+                    ? () => setState(() => _season = seasons[at - 1])
+                    : null,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: Text(
+                  l10n.listsSeason(season),
+                  key: const ValueKey('season-title'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('season-next'),
+                tooltip: l10n.listsNextSeason,
+                onPressed: at < seasons.length - 1
+                    ? () => setState(() => _season = seasons[at + 1])
+                    : null,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+          if (seasonAverage != null || showAverage != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Spacing.sm),
+              child: Text(
+                [
+                  if (seasonAverage != null)
+                    l10n.listsSeasonAverage(averageStars(l10n, seasonAverage)),
+                  if (showAverage != null && seasons.length > 1)
+                    l10n.listsShowAverage(averageStars(l10n, showAverage)),
+                ].join(' · '),
+                key: const ValueKey('episode-averages'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          if (count == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('episode-count-field'),
+                      controller: _count,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: InputDecoration(
+                        labelText: l10n.listsEpisodeCountOf(season),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Spacing.sm),
+                  FilledButton(
+                    onPressed: () {
+                      final n = int.tryParse(_count.text);
+                      if (n == null || n <= 0 || n > 2000) return;
+                      _count.clear();
+                      widget.beforeChange();
+                      _repo.setEpisodeCount(item.id, season, n);
+                    },
+                    child: Text(l10n.save),
+                  ),
+                ],
+              ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 360),
+              child: ListView.builder(
+                key: ValueKey('episodes-$season'),
+                shrinkWrap: true,
+                itemCount: count,
+                itemBuilder: (context, i) {
+                  final n = i + 1;
+                  final watched = episodeWatched(item, season, n);
+                  return Row(
+                    key: ValueKey('episode-$n'),
+                    children: [
+                      SizedBox(
+                        width: 36,
+                        child: Text(
+                          '$n',
+                          textAlign: TextAlign.end,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                      Checkbox(
+                        key: ValueKey('episode-$n-tick'),
+                        value: watched,
+                        semanticLabel: l10n.listsEpisodeWatched(n),
+                        onChanged: (_) {
+                          widget.beforeChange();
+                          _repo.tickEpisode(item.id, season, n);
+                        },
+                      ),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: RatingStars(
+                            key: ValueKey('episode-$n-rating'),
+                            size: 22,
+                            value: ratings[n],
+                            semanticLabel: l10n.listsEpisode(n),
+                            valueLabel: l10n.listsRatingStars,
+                            onChanged: (rating) =>
+                                _repo.rateEpisode(item.id, season, n, rating),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          const SizedBox(height: Spacing.sm),
           Wrap(
             spacing: Spacing.sm,
             runSpacing: Spacing.sm,
             children: [
-              OutlinedButton.icon(
-                onPressed: () => repo.savePart(
-                  item.id,
-                  season: seasons.isEmpty ? 1 : seasons.last + 1,
+              FilledButton.tonalIcon(
+                key: const ValueKey('mark-season'),
+                onPressed: count == null || allWatched
+                    ? null
+                    : () {
+                        widget.beforeChange();
+                        _repo.markSeasonWatched(item.id, season);
+                      },
+                icon: const Icon(Icons.done_all_rounded),
+                label: Text(
+                  allWatched
+                      ? l10n.listsSeasonWatched
+                      : l10n.listsMarkSeasonWatched,
                 ),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.listsAddSeason),
               ),
               OutlinedButton.icon(
-                onPressed: rateEpisode,
-                icon: const Icon(Icons.star_half_rounded),
-                label: Text(l10n.listsRateEpisode),
+                key: const ValueKey('add-season'),
+                onPressed: _addSeason,
+                icon: const Icon(Icons.add),
+                label: Text(l10n.listsAddSeason),
               ),
             ],
           ),
         ],
       ),
-    );
-  }
-}
-
-typedef _EpisodeRating = ({int season, int episode, int? rating, String notes});
-
-class _EpisodeDialog extends StatefulWidget {
-  const _EpisodeDialog({
-    required this.seasons,
-    required this.season,
-    this.existing,
-  });
-
-  final List<int> seasons;
-  final int season;
-  final ListPart? existing;
-
-  @override
-  State<_EpisodeDialog> createState() => _EpisodeDialogState();
-}
-
-class _EpisodeDialogState extends State<_EpisodeDialog> {
-  late int _season = widget.season;
-  late final _episode = TextEditingController(
-    text: widget.existing?.episode?.toString() ?? '',
-  );
-  late final _notes = TextEditingController(text: widget.existing?.notes ?? '');
-  late int? _rating = widget.existing?.rating;
-
-  @override
-  void dispose() {
-    _episode.dispose();
-    _notes.dispose();
-    super.dispose();
-  }
-
-  int? get _number {
-    final n = int.tryParse(_episode.text);
-    return n != null && n > 0 ? n : null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final number = _number;
-    return AlertDialog(
-      title: Text(l10n.listsRateEpisode),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.seasons.length > 1)
-              DropdownButtonFormField<int>(
-                initialValue: _season,
-                items: [
-                  for (final n in widget.seasons)
-                    DropdownMenuItem(
-                      value: n,
-                      child: Text(l10n.listsSeason(n)),
-                    ),
-                ],
-                onChanged: (n) => setState(() => _season = n ?? _season),
-              ),
-            TextField(
-              controller: _episode,
-              autofocus: widget.existing == null,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(labelText: l10n.listsEpisodeNumber),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: Spacing.md),
-            RatingStars(
-              key: const ValueKey('episode-dialog-rating'),
-              value: _rating,
-              semanticLabel: l10n.listsRating,
-              valueLabel: l10n.listsRatingStars,
-              onChanged: (r) => setState(() => _rating = r),
-            ),
-            TextField(
-              controller: _notes,
-              minLines: 1,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.listsNotes),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: number == null
-              ? null
-              : () => Navigator.of(context).pop((
-                  season: _season,
-                  episode: number,
-                  rating: _rating,
-                  notes: _notes.text,
-                )),
-          child: Text(l10n.save),
-        ),
-      ],
     );
   }
 }

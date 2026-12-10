@@ -9,12 +9,13 @@ import 'item_page.dart';
 import 'item_photo.dart';
 import 'list_editor.dart';
 import 'list_labels.dart';
+import 'lists_home_page.dart';
 import 'lists_skin.dart';
-import 'rating_stars.dart';
 
 enum ListSort { manual, title, rating, recent }
 
-/// One list: its items, a field to add more, status filter and sort.
+/// A Watch later list: its entries, a field to add more, Pick for me and
+/// sort.
 class ListPage extends ConsumerStatefulWidget {
   const ListPage({super.key, required this.listId});
 
@@ -130,43 +131,20 @@ class _ListPageState extends ConsumerState<ListPage> {
     // Rows without a photo keep the photo's place when others have one.
     final anyPhoto = shown.any((item) => item.photoId != null);
 
-    Widget row(ListItem item) {
-      final Widget? leading = type == ListType.custom
-          ? Checkbox(
-              value: item.done,
-              onChanged: (done) => ref
-                  .read(listRepositoryProvider)
-                  .saveItem(item.copyWith(done: done ?? false)),
-            )
-          : switch (item.photoId) {
-              final String photo => ItemPhotoThumb(photoId: photo),
-              null when anyPhoto => const ItemPhotoThumb.gap(),
-              null => null,
-            };
-      final Widget? trailing = type.hasEpisodes
-          ? IconButton(
-              tooltip: l10n.listsPlusOne,
-              icon: const Icon(Icons.exposure_plus_1),
-              onPressed: () =>
-                  ref.read(listRepositoryProvider).addEpisode(item.id),
-            )
-          : null;
-      return skin.itemRow(context, (
-        title: item.title,
-        done: item.done,
-        favourite: item.favourite,
-        subtitle: l10n.itemSubtitle(item, type),
-        leading: leading,
-        trailing: trailing,
-        rating: item.rating == null
-            ? null
-            : Text(
-                '★ ${RatingStars.starsText(item.rating!)}',
-                style: TextStyle(color: Theme.of(context).colorScheme.primary),
-              ),
-        onTap: () => pushListsPage<void>(context, ItemPage(itemId: item.id)),
-      ));
-    }
+    Widget row(ListItem item) => skin.itemRow(context, (
+      title: item.title,
+      done: false,
+      favourite: item.favourite,
+      subtitle: l10n.itemSubtitle(item, type),
+      leading: switch (item.photoId) {
+        final String photo => ItemPhotoThumb(photoId: photo),
+        null when anyPhoto => const ItemPhotoThumb.gap(),
+        null => Icon(listTypeIcon(item.kind ?? ListType.watchLater)),
+      },
+      trailing: null,
+      rating: null,
+      onTap: () => pushListsPage<void>(context, ItemPage(itemId: item.id)),
+    ));
 
     final padding = centeredPadding(
       width,
@@ -188,6 +166,18 @@ class _ListPageState extends ConsumerState<ListPage> {
               prefixIcon: const Icon(Icons.add),
             ),
             onSubmitted: (_) => _addItem(),
+          ),
+          const SizedBox(height: Spacing.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              key: const ValueKey('pick-for-me'),
+              onPressed: items.isEmpty
+                  ? null
+                  : () => showPickDialog(context, ref, widget.listId),
+              icon: const Icon(Icons.casino_outlined),
+              label: Text(l10n.listsPick),
+            ),
           ),
           if (statusesFor(type).isNotEmpty) ...[
             const SizedBox(height: Spacing.sm),

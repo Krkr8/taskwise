@@ -81,9 +81,11 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             ? ref.watch(calendarSelectedTaskIdProvider)
             : null;
 
-        void openTask(String id) {
-          // A class or an exam opens its subject, never a task's details.
-          if (openListItemRequest(context, id, const SlateListsSkin())) return;
+        void openTask(String id, [LocalDate? date]) {
+          // A class offers its marks; an exam opens its subject. Never a
+          // task's details.
+          final skin = const SlateListsSkin();
+          if (openCalendarListItem(context, id, date, skin)) return;
           if (wide) {
             ref.read(calendarSelectedTaskIdProvider.notifier).select(id);
             setState(() => _agendaDay = null);
@@ -127,7 +129,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   scrollController: scroll,
                   onOpen: (id) {
                     Navigator.of(sheetContext).pop();
-                    openTask(id);
+                    openTask(id, day);
                   },
                 ),
               ),
@@ -231,7 +233,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           CalendarMode.week => WeekView(
             key: ValueKey(week.first),
             days: week,
-            onOpenItem: (item) => openTask(item.task.id),
+            onOpenItem: (item) => openTask(item.task.id, item.date),
             onAdd: (date) => add(date, null),
           ),
           CalendarMode.month => MonthView(
@@ -284,7 +286,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             ? DayAgenda(
                 key: ValueKey(_agendaDay),
                 day: _agendaDay!,
-                onOpen: openTask,
+                onOpen: (id) => openTask(id, _agendaDay),
                 onClose: () => setState(() => _agendaDay = null),
               )
             : null;

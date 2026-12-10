@@ -6,6 +6,7 @@ import 'package:taskwise_shared/taskwise_shared.dart';
 import '../../../../state/providers.dart';
 import '../../../../sync/sync_controller.dart';
 import '../../../shared/tasks/today_extras.dart';
+import '../../../shared/tasks/week_classes.dart';
 import '../lists/slate_lists_skin.dart';
 import '../../../shared/location/location_permission.dart';
 import '../../../shared/settings/sign_in_page.dart';
@@ -442,6 +443,13 @@ class _Sections extends ConsumerWidget {
                 collapsed: collapsed.contains(row.section.group),
               );
             }
+            if (row.isClasses) {
+              return Padding(
+                key: row.key,
+                padding: const EdgeInsets.only(bottom: Spacing.sm),
+                child: const WeekClasses(skin: SlateListsSkin()),
+              );
+            }
             if (row.isExtras) {
               return Padding(
                 key: row.key,
@@ -503,7 +511,7 @@ class _SectionHeader extends ConsumerWidget {
     return Semantics(
       button: true,
       expanded: !collapsed,
-      label: l10n.groupHeaderSemantics(name, section.entries.length),
+      label: l10n.groupHeaderSemantics(name, section.count),
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(Radii.md),
@@ -544,7 +552,7 @@ class _SectionHeader extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(Radii.full),
                 ),
                 child: Text(
-                  '${section.entries.length}',
+                  '${section.count}',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: countFg,
                     fontWeight: FontWeight.w700,

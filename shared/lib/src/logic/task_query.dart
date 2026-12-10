@@ -121,10 +121,16 @@ int _comparePriority(TaskEntry a, TaskEntry b, {required bool thenDue}) {
 
 /// One list section with its tasks, already sorted.
 final class TaskSection {
-  const TaskSection(this.group, this.entries);
+  const TaskSection(this.group, this.entries, {this.extraCount = 0});
 
   final TaskGroup group;
   final List<TaskEntry> entries;
+
+  /// Rows that aren't tasks (the classes of [TaskGroup.classes]).
+  final int extraCount;
+
+  /// What the header counts.
+  int get count => entries.length + extraCount;
 }
 
 /// Filters, groups and sorts [entries] into the list-view sections.

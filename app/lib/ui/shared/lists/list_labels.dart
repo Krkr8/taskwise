@@ -10,7 +10,7 @@ extension ListLabels on AppLocalizations {
     ListType.anime => listTypeAnime,
     ListType.films => listTypeFilms,
     ListType.watchLater => listTypeWatchLater,
-    ListType.custom => listTypeCustom,
+    ListType.custom => listTypeWatchLater,
   };
 
   String statusName(ItemStatus status) => switch (status) {
@@ -21,9 +21,12 @@ extension ListLabels on AppLocalizations {
     ItemStatus.dropped => listsStatusDropped,
   };
 
-  /// "S2 · E5", or the status before the first episode.
+  /// "S2 · E5", or the status before the first episode; for a watch-later
+  /// entry, what it is.
   String itemSubtitle(ListItem item, ListType type) {
-    if (type == ListType.custom) return '';
+    if (type.isWatchLater) {
+      return item.kind == null ? '' : listTypeName(item.kind!);
+    }
     if (type.hasEpisodes && item.season != null) {
       return listsProgress(item.season!, item.episode ?? 0);
     }
@@ -43,9 +46,9 @@ IconData listTypeIcon(ListType type) => switch (type) {
   ListType.anime => Icons.auto_awesome_rounded,
   ListType.films => Icons.movie_rounded,
   ListType.watchLater => Icons.bookmark_rounded,
-  ListType.custom => Icons.checklist_rounded,
+  ListType.custom => Icons.bookmark_rounded,
 };
 
-/// The statuses a list of [type] offers (none for a checklist).
+/// The statuses a title of [type] offers (none for a watch-later entry).
 List<ItemStatus> statusesFor(ListType type) =>
-    type == ListType.custom ? const [] : ItemStatus.values;
+    type.isWatchLater ? const [] : ItemStatus.values;

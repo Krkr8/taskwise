@@ -3797,7 +3797,7 @@ abstract class AppLocalizations {
   /// No description provided for @listsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No lists yet. Make one for what you watch, or anything else you keep track of.'**
+  /// **'Nothing here yet. Add an anime, a series, a film or a Watch later list.'**
   String get listsEmpty;
 
   /// No description provided for @listsAdd.
@@ -3875,7 +3875,7 @@ abstract class AppLocalizations {
   /// No description provided for @listsPick.
   ///
   /// In en, this message translates to:
-  /// **'Pick something for me'**
+  /// **'Pick for me'**
   String get listsPick;
 
   /// No description provided for @listsPickNothing.
@@ -4157,7 +4157,7 @@ abstract class AppLocalizations {
   /// No description provided for @listsEpisodeCount.
   ///
   /// In en, this message translates to:
-  /// **'Episodes in the season'**
+  /// **'Number of episodes'**
   String get listsEpisodeCount;
 
   /// No description provided for @listsRateEpisode.
@@ -4259,13 +4259,13 @@ abstract class AppLocalizations {
   /// No description provided for @lessonsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Lessons'**
+  /// **'Semesters'**
   String get lessonsTitle;
 
   /// No description provided for @lessonsCardType.
   ///
   /// In en, this message translates to:
-  /// **'Semesters and classes'**
+  /// **'Classes, attendance and grades'**
   String get lessonsCardType;
 
   /// No description provided for @lessonsSemesterCount.
@@ -4349,7 +4349,7 @@ abstract class AppLocalizations {
   /// No description provided for @lessonsDefaults.
   ///
   /// In en, this message translates to:
-  /// **'Lesson defaults'**
+  /// **'Semester defaults'**
   String get lessonsDefaults;
 
   /// No description provided for @lessonsName.
@@ -5051,13 +5051,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsShowLessonsInTasks.
   ///
   /// In en, this message translates to:
-  /// **'Show lessons in Tasks'**
+  /// **'New episodes and exams in Today'**
   String get settingsShowLessonsInTasks;
 
   /// No description provided for @settingsShowLessonsInTasksHelp.
   ///
   /// In en, this message translates to:
-  /// **'Today\'s classes, new episodes and exams at the top of Today. They never become tasks.'**
+  /// **'New episodes and exams at the top of Today. They never become tasks.'**
   String get settingsShowLessonsInTasksHelp;
 
   /// No description provided for @photoAdd.
@@ -5137,6 +5137,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} MB'**
   String photoMegabytes(String count);
+
+  /// No description provided for @listsNewAnime.
+  ///
+  /// In en, this message translates to:
+  /// **'New anime'**
+  String get listsNewAnime;
+
+  /// No description provided for @listsNewSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'New series'**
+  String get listsNewSeries;
+
+  /// No description provided for @listsNewFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'New film'**
+  String get listsNewFilm;
+
+  /// No description provided for @listsNewWatchLater.
+  ///
+  /// In en, this message translates to:
+  /// **'New Watch later list'**
+  String get listsNewWatchLater;
+
+  /// No description provided for @listsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get listsFilterAll;
+
+  /// No description provided for @listsAddAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get listsAddAny;
+
+  /// No description provided for @listsStartWatchingAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Start watching as'**
+  String get listsStartWatchingAs;
+
+  /// No description provided for @listsKind.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it?'**
+  String get listsKind;
+
+  /// No description provided for @listsEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get listsEpisodes;
+
+  /// No description provided for @listsNoSeasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a season to tick off and rate its episodes.'**
+  String get listsNoSeasons;
+
+  /// No description provided for @listsSetEpisodeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the number of episodes'**
+  String get listsSetEpisodeCount;
+
+  /// No description provided for @listsPreviousSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous season'**
+  String get listsPreviousSeason;
+
+  /// No description provided for @listsSeasonAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {stars}'**
+  String listsSeasonAverage(String stars);
+
+  /// No description provided for @listsShowAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole show {stars}'**
+  String listsShowAverage(String stars);
+
+  /// No description provided for @listsEpisodeCountOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes in season {season}'**
+  String listsEpisodeCountOf(int season);
+
+  /// No description provided for @listsEpisodeWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {number} watched'**
+  String listsEpisodeWatched(int number);
+
+  /// No description provided for @listsSeasonWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Season watched'**
+  String get listsSeasonWatched;
+
+  /// No description provided for @listsMarkSeasonWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark season watched'**
+  String get listsMarkSeasonWatched;
+
+  /// No description provided for @groupClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes this week'**
+  String get groupClasses;
+
+  /// No description provided for @lessonsOpenSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open subject'**
+  String get lessonsOpenSubject;
 }
 
 class _AppLocalizationsDelegate

@@ -7,6 +7,7 @@ import '../../../../state/providers.dart';
 import '../../../../sync/sync_controller.dart';
 import '../common/brutal_widgets.dart';
 import '../../../shared/tasks/today_extras.dart';
+import '../../../shared/tasks/week_classes.dart';
 import '../lists/brutal_lists_skin.dart';
 import '../../../shared/location/location_permission.dart';
 import '../../../shared/settings/sign_in_page.dart';
@@ -421,6 +422,13 @@ class _Sections extends ConsumerWidget {
                 collapsed: collapsed.contains(row.section.group),
               );
             }
+            if (row.isClasses) {
+              return Padding(
+                key: row.key,
+                padding: const EdgeInsets.only(bottom: Spacing.sm),
+                child: const WeekClasses(skin: BrutalListsSkin()),
+              );
+            }
             if (row.isExtras) {
               return Padding(
                 key: row.key,
@@ -453,7 +461,7 @@ Color sectionColor(TaskGroup group, BrutalTheme b) => switch (group) {
   TaskGroup.today => b.yellow,
   TaskGroup.tomorrow => b.lilac,
   TaskGroup.thisWeek => b.mint,
-  TaskGroup.later => b.cobalt,
+  TaskGroup.later || TaskGroup.classes => b.cobalt,
   TaskGroup.noDate || TaskGroup.completed => b.card,
 };
 
@@ -484,7 +492,7 @@ class _SectionHeader extends ConsumerWidget {
     return Semantics(
       button: true,
       expanded: !collapsed,
-      label: l10n.groupHeaderSemantics(name, section.entries.length),
+      label: l10n.groupHeaderSemantics(name, section.count),
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.only(top: Spacing.xl, bottom: Spacing.md),
@@ -528,7 +536,7 @@ class _SectionHeader extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(2),
                   ),
                   child: Text(
-                    '${section.entries.length}',
+                    '${section.count}',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: b.paper,
                       fontWeight: FontWeight.w700,

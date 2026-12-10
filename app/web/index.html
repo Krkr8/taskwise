@@ -34,6 +34,80 @@
   </style>
 
   <script>
+    // Back in the browser, and the iPhone's swipe from the screen's edge
+    // (lib/platform/web_back.dart). Flutter keeps one history entry of its
+    // own and its pages are invisible to the browser, so Back left the app.
+    // The app adds an entry here for each page it opens; a Back to one of
+    // them closes pages in the app (`taskwiseBack`), and Flutter never sees
+    // it. Registered before Flutter starts, so this listener runs first.
+    (function () {
+      var depth = 0;   // entries the app added, above Flutter's own
+      var ignore = 0;  // our own history moves still to come back
+      function depthOf(state) {
+        return state && typeof state.taskwiseDepth === 'number'
+          ? state.taskwiseDepth : 0;
+      }
+      window.taskwiseHistory = {
+        push: function () {
+          depth++;
+          history.pushState({ taskwiseDepth: depth }, '');
+        },
+        // A page was closed inside the app: its entry goes too.
+        popped: function () {
+          if (depth === 0) return;
+          depth--;
+          ignore++;
+          history.back();
+        },
+        // A fresh navigator (another design): drop the app's entries.
+        reset: function () {
+          if (depth === 0) return;
+          var n = depth;
+          depth = 0;
+          ignore++;
+          history.go(-n);
+        }
+      };
+      window.addEventListener('popstate', function (event) {
+        var to = depthOf(event.state);
+        if (ignore > 0) {
+          ignore--;
+          depth = to;
+          event.stopImmediatePropagation();
+          return;
+        }
+        if (to < depth) {
+          var steps = depth - to;
+          depth = to;
+          event.stopImmediatePropagation();
+          if (typeof window.taskwiseBack === 'function') window.taskwiseBack(steps);
+          return;
+        }
+        if (to > depth) {
+          // Forward: the pages it would show are closed already.
+          event.stopImmediatePropagation();
+          ignore++;
+          history.go(depth - to);
+        }
+        // Otherwise Flutter's own entries: Flutter handles it.
+      });
+
+      // iPhone and iPad Home Screen app: Safari's own edge swipe would go
+      // back in the browser; blocking it lets Flutter's iPhone-style swipe
+      // close the page instead (Flutter gets pointer events, not these).
+      var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) {
+        document.addEventListener('touchstart', function (event) {
+          if (event.touches.length !== 1) return;
+          var x = event.touches[0].clientX;
+          if (x < 24 || x > window.innerWidth - 24) event.preventDefault();
+        }, { passive: false });
+      }
+    })();
+  </script>
+
+  <script>
     // `#server=<address>` (docs/web-app.md) pre-fills the sign-in form. The
     // app reads it from here (lib/platform/launch_params_web.dart); it's
     // taken out of the address before Flutter starts, which would read it as

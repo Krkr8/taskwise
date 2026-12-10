@@ -10,6 +10,7 @@ export 'src/logic/task_grouping.dart';
 export 'src/logic/app_update.dart';
 export 'src/logic/assistant.dart';
 export 'src/logic/calendar.dart';
+export 'src/logic/episodes.dart';
 export 'src/logic/lessons.dart';
 export 'src/logic/lists.dart';
 export 'src/logic/location_plan.dart';

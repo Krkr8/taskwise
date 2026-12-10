@@ -13,10 +13,16 @@ import 'list_editor.dart';
 import 'list_labels.dart';
 import 'list_page.dart';
 import 'lists_skin.dart';
+import 'rating_stars.dart';
+import 'text_prompt.dart';
 
-/// The Lists tab: the person's lists, the month's stats, a search over
-/// every list and "Pick something for me". Shared by every design; the look
-/// comes from the [ListsSkin] above it.
+/// Which cards the Lists tab shows.
+enum ListsFilter { all, anime, series, films, watchLater }
+
+/// The Lists tab (2.0.0): a card for every series, anime and film, one for
+/// each Watch later list and one for Semesters, with filter chips and a
+/// search over everything. Shared by every design; the look comes from the
+/// [ListsSkin] above it.
 class ListsHomePage extends ConsumerStatefulWidget {
   const ListsHomePage({super.key});
 
@@ -27,6 +33,7 @@ class ListsHomePage extends ConsumerStatefulWidget {
 class _ListsHomePageState extends ConsumerState<ListsHomePage> {
   final _search = TextEditingController();
   String _query = '';
+  ListsFilter _filter = ListsFilter.all;
 
   @override
   void dispose() {
@@ -34,13 +41,55 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
     super.dispose();
   }
 
-  Future<void> _addList() async {
-    final result = await showListEditor(context);
-    if (result == null) return;
-    await ref
-        .read(listRepositoryProvider)
-        .createList(result.name, result.type, result.colorValue);
+  Future<void> _add() async {
+    final l10n = context.l10n;
+    final choice = await showModalBottomSheet<ListType>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (type, label) in [
+              (ListType.anime, l10n.listsNewAnime),
+              (ListType.series, l10n.listsNewSeries),
+              (ListType.films, l10n.listsNewFilm),
+              (ListType.watchLater, l10n.listsNewWatchLater),
+            ])
+              ListTile(
+                key: ValueKey('add-${type.name}'),
+                leading: Icon(listTypeIcon(type)),
+                title: Text(label),
+                onTap: () => Navigator.of(sheetContext).pop(type),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final repo = ref.read(listRepositoryProvider);
+    if (choice == ListType.watchLater) {
+      final result = await showListEditor(context);
+      if (result == null) return;
+      await repo.createList(
+        result.name,
+        ListType.watchLater,
+        result.colorValue,
+      );
+      return;
+    }
+    final title = await showTitleNameDialog(context, choice);
+    if (title == null) return;
+    await repo.addTitle(choice, title);
   }
+
+  bool _shows(ListType type) => switch (_filter) {
+    ListsFilter.all => true,
+    ListsFilter.anime => type == ListType.anime,
+    ListsFilter.series => type == ListType.series,
+    ListsFilter.films => type == ListType.films,
+    ListsFilter.watchLater => type.isWatchLater,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -48,8 +97,8 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
     final skin = ListsSkinScope.of(context);
     final lists = ref.watch(listsProvider).value ?? const <TaskList>[];
     final items = ref.watch(allListItemsProvider).value ?? const <ListItem>[];
-    final stats = ref.watch(listStatsProvider).value;
     final semesterCount = ref.watch(semestersProvider).value?.length ?? 0;
+    final listById = {for (final l in lists) l.id: l};
     final counts = <String, int>{};
     for (final item in items) {
       counts[item.listId] = (counts[item.listId] ?? 0) + 1;
@@ -59,42 +108,82 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
     final results = searching
         ? ref.watch(listSearchProvider(_query)).value ?? const <ListItem>[]
         : const <ListItem>[];
-    final listById = {for (final l in lists) l.id: l};
 
-    String hours(int minutes) {
-      if (minutes == 0) return '0';
-      final h = minutes / 60;
-      return h >= 10 ? '${h.round()}' : h.toStringAsFixed(1);
-    }
-
-    final statTiles = [
-      (
-        'stat-episodes',
-        l10n.listsStatsEpisodes,
-        '${stats?.episodesThisMonth ?? 0}',
-      ),
-      ('stat-hours', l10n.listsStatsHours, hours(stats?.minutesWatched ?? 0)),
-      (
-        'stat-rating',
-        l10n.listsStatsRating,
-        stats?.averageRating == null
-            ? l10n.listsStatsNone
-            : '${(stats!.averageRating! / 2).toStringAsFixed(1)} ★',
-      ),
+    final watchLater = [
+      for (final list in lists)
+        if (list.type.isWatchLater && _shows(list.type)) list,
     ];
+    final titles = [
+      for (final item in items)
+        if (listById[item.listId] case final list?
+            when list.type.isTitle && _shows(list.type))
+          (item: item, list: list),
+    ]..sort(_byStatusThenTitle);
+
+    final filterLabels = {
+      ListsFilter.all: l10n.listsFilterAll,
+      ListsFilter.anime: l10n.listTypeAnime,
+      ListsFilter.series: l10n.listTypeSeries,
+      ListsFilter.films: l10n.listTypeFilms,
+      ListsFilter.watchLater: l10n.listTypeWatchLater,
+    };
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'lists-add',
-        onPressed: _addList,
+        onPressed: _add,
         icon: const Icon(Icons.add),
-        label: Text(l10n.listsAdd),
+        label: Text(l10n.listsAddAny),
       ),
       body: SafeArea(
         // The tab's own width (a desktop shell has a rail beside it).
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
+            final cardWidth = width < Breakpoints.compact
+                ? double.infinity
+                : skin.cardExtent;
+            Widget card(Key key, ListCardData data) => SizedBox(
+              key: key,
+              width: cardWidth,
+              child: skin.listCard(context, data),
+            );
+            final cards = [
+              if (_filter == ListsFilter.all)
+                card(const ValueKey('lessons-card'), (
+                  name: l10n.lessonsTitle,
+                  colorValue: lessonsCardColor,
+                  typeLabel: l10n.lessonsCardType,
+                  icon: lessonsIcon,
+                  countLabel: l10n.lessonsSemesterCount(semesterCount),
+                  onTap: () =>
+                      pushListsPage<void>(context, const LessonsPage()),
+                )),
+              for (final list in watchLater)
+                card(ValueKey('list-${list.id}'), (
+                  name: list.name,
+                  colorValue: list.colorValue,
+                  typeLabel: l10n.listTypeWatchLater,
+                  icon: listTypeIcon(ListType.watchLater),
+                  countLabel: l10n.listsItemCount(counts[list.id] ?? 0),
+                  onTap: () =>
+                      pushListsPage<void>(context, ListPage(listId: list.id)),
+                )),
+              for (final (:item, :list) in titles)
+                card(ValueKey('title-${item.id}'), (
+                  name: item.title,
+                  colorValue: list.colorValue,
+                  typeLabel: l10n.listTypeName(list.type),
+                  icon: listTypeIcon(list.type),
+                  countLabel: [
+                    l10n.itemSubtitle(item, list.type),
+                    if (item.rating case final r?)
+                      '★ ${RatingStars.starsText(r)}',
+                  ].join(' · '),
+                  onTap: () =>
+                      pushListsPage<void>(context, ItemPage(itemId: item.id)),
+                )),
+            ];
             return ListView(
               padding: centeredPadding(
                 width,
@@ -139,12 +228,18 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                       title: item.title,
                       done: item.done,
                       favourite: item.favourite,
-                      subtitle: listById[item.listId]?.name ?? '',
+                      subtitle: switch (listById[item.listId]) {
+                        final list? when list.type.isTitle => l10n.listTypeName(
+                          list.type,
+                        ),
+                        final list? => list.name,
+                        null => '',
+                      },
                       leading: switch (item.photoId) {
                         final String photo => ItemPhotoThumb(photoId: photo),
                         null => Icon(
                           listTypeIcon(
-                            listById[item.listId]?.type ?? ListType.custom,
+                            listById[item.listId]?.type ?? ListType.watchLater,
                           ),
                         ),
                       },
@@ -156,78 +251,32 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                       ),
                     )),
                 ] else ...[
-                  IntrinsicHeight(
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final (i, (key, label, value))
-                            in statTiles.indexed) ...[
-                          if (i > 0) const SizedBox(width: Spacing.sm),
-                          Expanded(
-                            child: KeyedSubtree(
-                              key: ValueKey(key),
-                              child: skin.statTile(
-                                context,
-                                label: label,
-                                value: value,
-                              ),
+                        for (final f in ListsFilter.values)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: Spacing.sm,
+                            ),
+                            child: ChoiceChip(
+                              key: ValueKey('lists-filter-${f.name}'),
+                              label: Text(filterLabels[f]!),
+                              selected: _filter == f,
+                              onSelected: (_) => setState(() => _filter = f),
                             ),
                           ),
-                        ],
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: Spacing.md),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: OutlinedButton.icon(
-                      onPressed: () => showPickDialog(context, ref),
-                      icon: const Icon(Icons.casino_outlined),
-                      label: Text(l10n.listsPick),
                     ),
                   ),
                   const SizedBox(height: Spacing.md),
                   Wrap(
                     spacing: Spacing.md,
                     runSpacing: Spacing.md,
-                    children: [
-                      SizedBox(
-                        key: const ValueKey('lessons-card'),
-                        width: width < Breakpoints.compact
-                            ? double.infinity
-                            : skin.cardExtent,
-                        child: skin.listCard(context, (
-                          name: l10n.lessonsTitle,
-                          colorValue: lessonsCardColor,
-                          typeLabel: l10n.lessonsCardType,
-                          icon: lessonsIcon,
-                          countLabel: l10n.lessonsSemesterCount(semesterCount),
-                          onTap: () =>
-                              pushListsPage<void>(context, const LessonsPage()),
-                        )),
-                      ),
-                      for (final list in lists)
-                        SizedBox(
-                          width: width < Breakpoints.compact
-                              ? double.infinity
-                              : skin.cardExtent,
-                          child: skin.listCard(context, (
-                            name: list.name,
-                            colorValue: list.colorValue,
-                            typeLabel: l10n.listTypeName(list.type),
-                            icon: listTypeIcon(list.type),
-                            countLabel: l10n.listsItemCount(
-                              counts[list.id] ?? 0,
-                            ),
-                            onTap: () => pushListsPage<void>(
-                              context,
-                              ListPage(listId: list.id),
-                            ),
-                          )),
-                        ),
-                    ],
+                    children: cards,
                   ),
-                  if (lists.isEmpty) ...[
+                  if (titles.isEmpty && watchLater.isEmpty) ...[
                     const SizedBox(height: Spacing.md),
                     skin.emptyState(
                       context,
@@ -245,16 +294,54 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
   }
 }
 
-/// "Pick something for me": a random item not started yet, with Another
-/// and Open.
-Future<void> showPickDialog(BuildContext context, WidgetRef ref) async {
+const _statusOrder = [
+  ItemStatus.watching,
+  ItemStatus.planned,
+  ItemStatus.onHold,
+  ItemStatus.completed,
+  ItemStatus.dropped,
+];
+
+int _byStatusThenTitle(
+  ({ListItem item, TaskList list}) a,
+  ({ListItem item, TaskList list}) b,
+) {
+  final byStatus = _statusOrder
+      .indexOf(a.item.status)
+      .compareTo(_statusOrder.indexOf(b.item.status));
+  if (byStatus != 0) return byStatus;
+  return a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase());
+}
+
+/// Asks for the name of a new series, anime or film.
+Future<String?> showTitleNameDialog(BuildContext context, ListType type) {
+  final l10n = context.l10n;
+  return showTextPrompt(
+    context,
+    title: switch (type) {
+      ListType.anime => l10n.listsNewAnime,
+      ListType.series => l10n.listsNewSeries,
+      _ => l10n.listsNewFilm,
+    },
+    label: l10n.listsName,
+    fieldKey: const ValueKey('title-name'),
+  );
+}
+
+/// "Pick for me": a random entry of the watch later list [listId] not
+/// started yet, with Another and Open.
+Future<void> showPickDialog(
+  BuildContext context,
+  WidgetRef ref,
+  String listId,
+) async {
   final l10n = context.l10n;
   final repo = ref.read(listRepositoryProvider);
   final lists = {
     for (final l in ref.read(listsProvider).value ?? const <TaskList>[])
       l.id: l,
   };
-  var pick = await repo.pickRandom();
+  var pick = await repo.pickRandom(listId: listId);
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
@@ -284,7 +371,7 @@ Future<void> showPickDialog(BuildContext context, WidgetRef ref) async {
             if (item != null) ...[
               TextButton(
                 onPressed: () async {
-                  final next = await repo.pickRandom();
+                  final next = await repo.pickRandom(listId: listId);
                   setState(() => pick = next);
                 },
                 child: Text(l10n.listsPickAnother),

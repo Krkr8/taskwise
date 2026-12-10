@@ -54,7 +54,7 @@ MeterLevel meterLevelOf(AbsenceLevel level) => switch (level) {
   AbsenceLevel.over => MeterLevel.over,
 };
 
-/// The absence bar, the lecture bar and the grade of a subject, shown on
+/// The absence bar and the grade of a subject, shown on
 /// the semester page and at the top of the subject page.
 class SubjectSummary extends StatelessWidget {
   const SubjectSummary({
@@ -62,14 +62,12 @@ class SubjectSummary extends StatelessWidget {
     required this.subject,
     required this.semester,
     required this.marks,
-    required this.lectures,
     required this.gradeItems,
   });
 
   final Subject subject;
   final Semester semester;
   final Iterable<ClassMark> marks;
-  final Iterable<Lecture> lectures;
   final Iterable<GradeItem> gradeItems;
 
   @override
@@ -79,7 +77,6 @@ class SubjectSummary extends StatelessWidget {
     final theme = Theme.of(context);
     final absence = absences(subject, semester, marks);
     final grade = subjectGrade(gradeItems, semester.grading);
-    final liveLectures = lectures.where((l) => !l.deleted).toList();
     final limit = subject.absenceLimit <= 0 ? 1 : subject.absenceLimit;
 
     final absenceLabel = absence.percent == null
@@ -107,16 +104,6 @@ class SubjectSummary extends StatelessWidget {
             label: absenceLabel,
           ),
         ),
-        if (liveLectures.isNotEmpty) ...[
-          const SizedBox(height: Spacing.sm),
-          skin.meter(
-            context,
-            value: lectureProgress(liveLectures),
-            label: l10n.lessonsLecturesProgress(
-              l10n.number(lectureProgress(liveLectures) * 100),
-            ),
-          ),
-        ],
         if (grade != null) ...[
           const SizedBox(height: Spacing.sm),
           Text(

@@ -323,43 +323,149 @@ class ListRepository extends RepositoryBase with JsonRecords {
     );
   });
 
-  /// Moves a watch-later item to [toListId] and starts it.
-  Future<void> startWatching(String itemId, String toListId) =>
+  // ----------------------------------------------------------- titles
+
+  /// The hidden list that holds every title of [type] (2.0.0): one per
+  /// type, with the same id on every device, so two devices adding a title
+  /// write one list.
+  String shelfId(ListType type) => derivedId('shelf/${type.name}');
+
+  static const _shelfNames = {
+    ListType.series: 'Series',
+    ListType.anime: 'Anime',
+    ListType.films: 'Films',
+  };
+
+  static const _shelfColors = {
+    ListType.series: 0xFF3F51B5,
+    ListType.anime: 0xFFE91E63,
+    ListType.films: 0xFF795548,
+  };
+
+  /// Makes sure the shelf of [type] exists and is live; its id.
+  Future<String> _ensureShelf(ListType type) async {
+    final id = shelfId(type);
+    final row = await (db.select(
+      db.taskLists,
+    )..where((l) => l.id.equals(id))).getSingleOrNull();
+    if (row != null && !row.deleted) return id;
+    await _put(
+      'list',
+      TaskList(
+        id: id,
+        name: _shelfNames[type] ?? type.name,
+        type: type,
+        colorValue: _shelfColors[type] ?? 0xFF607D8B,
+        sortOrder: 0,
+        updatedAt: now(),
+        updatedByDevice: deviceId,
+      ).toJson(),
+    );
+    return id;
+  }
+
+  /// A new series, anime or film: its card goes straight on the Lists tab.
+  Future<ListItem> addTitle(ListType type, String title) {
+    assert(type.isTitle, 'only series, anime and films are titles');
+    return db.transaction(() async {
+      final shelf = await _ensureShelf(type);
+      return addItem(shelf, title);
+    });
+  }
+
+  /// Turns a watch-later entry into a title of [kind] and starts it.
+  Future<void> startWatching(String itemId, ListType kind) =>
       db.transaction(() async {
         final item = await getItem(itemId);
         if (item == null) return;
+        final shelf = await _ensureShelf(kind);
         await saveItem(
           item.copyWith(
-            listId: toListId,
+            listId: shelf,
+            kind: () => kind,
             status: ItemStatus.watching,
-            sortOrder: await _nextItemOrder(toListId),
+            sortOrder: await _nextItemOrder(shelf),
           ),
         );
       });
 
-  /// Something not started yet from a watch list (series, anime, films,
-  /// watch later), or only from lists of [type]; null if there's nothing.
-  Future<ListItem?> pickRandom({ListType? type, Random? random}) async {
-    const watchable = {
-      ListType.series,
-      ListType.anime,
-      ListType.films,
-      ListType.watchLater,
-    };
-    final lists = {
-      for (final l in await getLists())
-        if (type == null ? watchable.contains(l.type) : l.type == type) l.id,
-    };
+  /// Something not started yet from the watch later list [listId]; null if
+  /// there's nothing.
+  Future<ListItem?> pickRandom({required String listId, Random? random}) async {
     final candidates = [
-      for (final item in await _getItems())
-        if (lists.contains(item.listId) &&
-            item.status == ItemStatus.planned &&
-            !item.done)
-          item,
+      for (final item in await _getItems(listId))
+        if (item.status == ItemStatus.planned && !item.done) item,
     ];
     if (candidates.isEmpty) return null;
     return candidates[(random ?? Random()).nextInt(candidates.length)];
   }
+
+  /// The tick of [episode] in [season] was tapped (see
+  /// `progressAfterTick`); a show not started yet starts.
+  Future<void> tickEpisode(String itemId, int season, int episode) =>
+      db.transaction(() async {
+        final item = await getItem(itemId);
+        if (item == null) return;
+        await _setProgress(item, progressAfterTick(item, season, episode));
+      });
+
+  /// Every episode of [season] is watched (it needs its episode count).
+  Future<void> markSeasonWatched(String itemId, int season) =>
+      db.transaction(() async {
+        final item = await getItem(itemId);
+        if (item == null) return;
+        final row =
+            await (db.select(db.listParts)
+                  ..where((p) => p.id.equals(partId(itemId, season, null))))
+                .getSingleOrNull();
+        final count = row == null || row.deleted
+            ? 0
+            : toPart(row).episodeCount ?? 0;
+        final next = progressAfterSeason(item, season, count);
+        if (next != null) await _setProgress(item, next);
+      });
+
+  Future<void> _setProgress(ListItem item, Progress progress) => saveItem(
+    item.copyWith(
+      season: () => progress.season,
+      episode: () => progress.episode,
+      status: item.status == ItemStatus.planned
+          ? ItemStatus.watching
+          : item.status,
+    ),
+  );
+
+  /// A season with [episodeCount] episodes.
+  Future<void> addSeason(String itemId, int season, {int? episodeCount}) =>
+      savePart(itemId, season: season, episodeCount: () => episodeCount);
+
+  Future<void> setEpisodeCount(String itemId, int season, int? count) =>
+      savePart(itemId, season: season, episodeCount: () => count);
+
+  /// Rates an episode; null clears it (an episode without a rating or a
+  /// note isn't kept).
+  Future<void> rateEpisode(
+    String itemId,
+    int season,
+    int episode,
+    int? rating,
+  ) => db.transaction(() async {
+    final id = partId(itemId, season, episode);
+    final row = await (db.select(
+      db.listParts,
+    )..where((p) => p.id.equals(id))).getSingleOrNull();
+    final notes = row == null || row.deleted ? '' : toPart(row).notes;
+    if (rating == null && notes.trim().isEmpty) {
+      if (row != null && !row.deleted) await deletePart(id);
+      return;
+    }
+    await savePart(
+      itemId,
+      season: season,
+      episode: episode,
+      rating: () => rating,
+    );
+  });
 
   // ----------------------------------------------------------- parts
 

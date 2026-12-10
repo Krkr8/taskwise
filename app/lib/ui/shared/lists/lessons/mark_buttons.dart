@@ -46,3 +46,48 @@ class MarkButtons extends StatelessWidget {
     );
   }
 }
+
+/// Attended, absent or cancelled for one class, as buttons with their names
+/// (the Tasks tab and the calendar, 2.0.0), so nobody has to be told what
+/// an icon means. Tapping the chosen one again clears it.
+class LabelledMarkButtons extends StatelessWidget {
+  const LabelledMarkButtons({
+    super.key,
+    required this.state,
+    required this.onChanged,
+  });
+
+  final MarkState? state;
+  final ValueChanged<MarkState?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<MarkState>(
+        emptySelectionAllowed: true,
+        showSelectedIcon: false,
+        style: const ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
+        ),
+        segments: [
+          for (final s in MarkState.values)
+            ButtonSegment(
+              value: s,
+              icon: Icon(MarkButtons.iconOf(s), size: 18),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(l10n.markName(s), key: ValueKey('mark-${s.name}')),
+              ),
+            ),
+        ],
+        selected: {?state},
+        onSelectionChanged: (picked) =>
+            onChanged(picked.isEmpty ? null : picked.first),
+      ),
+    );
+  }
+}

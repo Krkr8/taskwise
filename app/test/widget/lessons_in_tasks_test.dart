@@ -1,5 +1,6 @@
-// Classes and exams in every design's calendar (with its filter) and the
-// optional Today strip in every design's task list.
+// Classes and exams in every design's calendar (with its filter), the
+// "Classes this week" section and the optional Today strip (new episodes
+// and exams) in every design's task list.
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:taskwise/location/geocoder.dart';
 import 'package:taskwise/main.dart' show configureIntl;
 import 'package:taskwise/state/providers.dart';
 import 'package:taskwise/ui/shared/lists/lessons/subject_page.dart';
+import 'package:taskwise/ui/shared/lists/lists_tab.dart';
 import 'package:taskwise/ui/shared/location/map_providers.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
@@ -129,7 +131,7 @@ void main() {
     await settle(app.tester);
   }
 
-  lessonsTest('a class shows in the calendar and opens its subject', (
+  lessonsTest('a class in the calendar offers its marks and its subject', (
     app,
   ) async {
     await maths(app);
@@ -140,14 +142,26 @@ void main() {
 
     await app.tester.tap(chip.first);
     await settle(app.tester);
+    expect(find.byType(ClassMarkSheet), findsOneWidget);
+    await app.tester.tap(find.byKey(const ValueKey('mark-attended')));
+    await settle(app.tester);
+    final marks = app.container.read(allClassMarksProvider).value!;
+    expect(marks.single.state, MarkState.attended);
+    expect(marks.single.date, LocalDate(2026, 12, 9));
+
+    await app.tester.tap(find.byKey(const ValueKey('open-subject')));
+    await settle(app.tester);
     expect(find.byType(SubjectPage), findsOneWidget);
     expect(app.tester.takeException(), isNull);
   });
 
-  lessonsTest('on a wide screen a class opens its subject too', (app) async {
+  lessonsTest('on a wide screen a class offers its marks too', (app) async {
     await maths(app);
     await openTab(app, ShellTab.calendar);
     await app.tester.tap(find.textContaining('Maths').first);
+    await settle(app.tester);
+    expect(find.byType(ClassMarkSheet), findsOneWidget);
+    await app.tester.tap(find.byKey(const ValueKey('open-subject')));
     await settle(app.tester);
     expect(find.byType(SubjectPage), findsOneWidget);
     expect(app.tester.takeException(), isNull);
@@ -173,16 +187,88 @@ void main() {
     expect(app.tester.takeException(), isNull);
   });
 
-  lessonsTest('the Today strip is off by default', (app) async {
+  lessonsTest('this week\'s classes have their own section, with buttons', (
+    app,
+  ) async {
+    await maths(app);
+    await openTab(app, ShellTab.tasks);
+    expect(
+      find.textContaining(RegExp('^classes this week', caseSensitive: false)),
+      findsOneWidget,
+    );
+    expect(find.text('Maths'), findsOneWidget);
+    expect(find.text('Attended'), findsOneWidget);
+    expect(find.text('Absent'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
+
+    await app.tester.tap(find.text('Absent'));
+    await settle(app.tester);
+    var marks = app.container.read(allClassMarksProvider).value!;
+    expect(marks.single.state, MarkState.absent);
+    // A marked class stays in the section.
+    expect(find.text('Maths'), findsOneWidget);
+
+    // Tapping the chosen one again clears it.
+    await app.tester.tap(find.text('Absent'));
+    await settle(app.tester);
+    marks = app.container.read(allClassMarksProvider).value!;
+    expect(marks, isEmpty);
+
+    // Collapsing the section hides the classes.
+    await write(
+      app,
+      () => app.container
+          .read(collapsedGroupsProvider.notifier)
+          .toggle(TaskGroup.classes),
+    );
+    expect(find.text('Maths'), findsNothing);
+    expect(
+      find.textContaining(RegExp('^classes this week', caseSensitive: false)),
+      findsOneWidget,
+    );
+    expect(app.tester.takeException(), isNull);
+  });
+
+  lessonsTest('the section comes after Today, and a class opens its subject', (
+    app,
+  ) async {
+    await maths(app);
+    await write(
+      app,
+      () => app.container
+          .read(taskRepositoryProvider)
+          .createTask(title: 'Buy bread', dueDate: LocalDate(2026, 12, 9)),
+    );
+    await openTab(app, ShellTab.tasks);
+    expect(
+      app.tester.getTopLeft(find.text('Buy bread')).dy,
+      lessThan(app.tester.getTopLeft(find.text('Maths')).dy),
+    );
+    await app.tester.tap(find.text('Maths'));
+    await settle(app.tester);
+    expect(find.byType(SubjectPage), findsOneWidget);
+  });
+
+  lessonsTest('no classes this week, no section', (app) async {
+    await openTab(app, ShellTab.tasks);
+    expect(
+      find.textContaining(RegExp('^classes this week', caseSensitive: false)),
+      findsNothing,
+    );
+  });
+
+  lessonsTest('the Today strip is off by default, and has no classes', (
+    app,
+  ) async {
     await maths(app);
     expect(const AppSettings().showLessonsInTasks, isFalse);
-    await openTab(app, ShellTab.tasks);
-    expect(find.textContaining('Maths'), findsNothing);
+    await write(app, () => app.settings.setShowLessonsInTasks(true));
+    expect(app.container.read(todayExtrasProvider), isEmpty);
   });
 
   lessonsTest('Settings turns the Today strip on', (app) async {
     await openTab(app, ShellTab.settings);
-    final toggle = find.text('Show lessons in Tasks');
+    final toggle = find.text('New episodes and exams in Today');
     await app.tester.scrollUntilVisible(
       toggle,
       200,
@@ -194,58 +280,6 @@ void main() {
     await app.tester.tap(toggle);
     await settle(app.tester);
     expect(app.container.read(appSettingsProvider).showLessonsInTasks, isTrue);
-  });
-
-  lessonsTest('the Today strip shows today\'s class with no tasks today', (
-    app,
-  ) async {
-    await maths(app);
-    await write(app, () => app.settings.setShowLessonsInTasks(true));
-    await openTab(app, ShellTab.tasks);
-    expect(find.text('Maths'), findsOneWidget);
-    expect(
-      find.textContaining(RegExp('^today', caseSensitive: false)),
-      findsWidgets,
-    );
-
-    // Marking it from the strip.
-    await app.tester.tap(find.byTooltip('Attended'));
-    await settle(app.tester);
-    final marks = app.container.read(allClassMarksProvider).value!;
-    expect(marks.single.state, MarkState.attended);
-
-    // Collapsing Today hides it.
-    await write(
-      app,
-      () => app.container
-          .read(collapsedGroupsProvider.notifier)
-          .toggle(TaskGroup.today),
-    );
-    expect(find.text('Maths'), findsNothing);
-    expect(app.tester.takeException(), isNull);
-  });
-
-  lessonsTest('the Today strip sits under the Today header with tasks', (
-    app,
-  ) async {
-    await maths(app);
-    await write(app, () => app.settings.setShowLessonsInTasks(true));
-    await write(
-      app,
-      () => app.container
-          .read(taskRepositoryProvider)
-          .createTask(title: 'Buy bread', dueDate: LocalDate(2026, 12, 9)),
-    );
-    await openTab(app, ShellTab.tasks);
-    expect(find.text('Maths'), findsOneWidget);
-    expect(find.text('Buy bread'), findsOneWidget);
-    expect(
-      app.tester.getTopLeft(find.text('Maths')).dy,
-      lessThan(app.tester.getTopLeft(find.text('Buy bread')).dy),
-    );
-    await app.tester.tap(find.text('Maths'));
-    await settle(app.tester);
-    expect(find.byType(SubjectPage), findsOneWidget);
   });
 }
 

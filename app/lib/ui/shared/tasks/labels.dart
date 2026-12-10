@@ -15,6 +15,7 @@ extension TaskLabels on AppLocalizations {
     TaskGroup.later => groupLater,
     TaskGroup.noDate => groupNoDate,
     TaskGroup.completed => groupCompleted,
+    TaskGroup.classes => groupClasses,
   };
 
   String priorityName(Priority priority) => switch (priority) {
