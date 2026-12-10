@@ -271,6 +271,89 @@ void main() {
     expect((after.season, after.episode), (1, 12));
   });
 
+  test('a new title can start with its seasons and episodes', () async {
+    final show = await lists.addTitle(
+      ListType.series,
+      'Dark',
+      seasons: 3,
+      episodes: 8,
+    );
+    final parts = await lists.watchParts(show.id).first;
+    expect(parts.map((p) => (p.season, p.episodeCount)), [
+      (1, 8),
+      (2, 8),
+      (3, 8),
+    ]);
+    final film = await lists.addTitle(
+      ListType.films,
+      'Dune',
+      seasons: 1,
+      episodes: 3,
+    );
+    expect((await lists.watchParts(film.id).first).single.episodeCount, 3);
+    final bare = await lists.addTitle(ListType.anime, 'Frieren');
+    expect(await lists.watchParts(bare.id).first, isEmpty);
+  });
+
+  test('Completed marks every episode of every season watched', () async {
+    final show = await lists.addTitle(
+      ListType.series,
+      'Dark',
+      seasons: 3,
+      episodes: 8,
+    );
+    await lists.setEpisodeCount(show.id, 3, 6);
+    await lists.tickEpisode(show.id, 1, 2);
+    await lists.setStatus(show.id, ItemStatus.completed);
+    final after = (await lists.getItem(show.id))!;
+    expect(after.status, ItemStatus.completed);
+    expect((after.season, after.episode), (3, 6));
+    // Another status leaves the progress alone.
+    await lists.setStatus(show.id, ItemStatus.onHold);
+    final held = (await lists.getItem(show.id))!;
+    expect((held.status, held.season, held.episode), (ItemStatus.onHold, 3, 6));
+  });
+
+  test('the number of seasons grows with the last count and shrinks with '
+      'Undo', () async {
+    final show = await lists.addTitle(
+      ListType.series,
+      'Dark',
+      seasons: 2,
+      episodes: 10,
+    );
+    await lists.setEpisodeCount(show.id, 2, 8);
+    await lists.setSeasonCount(show.id, 4);
+    var parts = await lists.watchParts(show.id).first;
+    expect(parts.map((p) => (p.season, p.episodeCount)), [
+      (1, 10),
+      (2, 8),
+      (3, 8),
+      (4, 8),
+    ]);
+
+    await lists.tickEpisode(show.id, 4, 2);
+    await lists.rateEpisode(show.id, 3, 1, 9);
+    final change = await lists.setSeasonCount(show.id, 2);
+    parts = await lists.watchParts(show.id).first;
+    expect(parts.map((p) => p.season), [1, 2]);
+    // The progress was past the last season left: all of it is watched.
+    var item = (await lists.getItem(show.id))!;
+    expect((item.season, item.episode), (2, 8));
+
+    await lists.undoSeasonCount(show.id, change);
+    parts = await lists.watchParts(show.id).first;
+    expect(parts.map((p) => (p.season, p.episode)), [
+      (1, null),
+      (2, null),
+      (3, null),
+      (3, 1),
+      (4, null),
+    ]);
+    item = (await lists.getItem(show.id))!;
+    expect((item.season, item.episode), (4, 2));
+  });
+
   test('rating an episode, and clearing it, keeps only rated ones', () async {
     final item = await lists.addTitle(ListType.anime, 'Frieren');
     await lists.rateEpisode(item.id, 1, 4, 8);

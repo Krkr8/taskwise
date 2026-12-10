@@ -2533,7 +2533,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get listsNotes => 'ملاحظات';
 
   @override
-  String get listsSeasons => 'المواسم';
+  String get listsSeasons => 'عدد المواسم';
 
   @override
   String listsSeason(int number) {
@@ -3174,4 +3174,74 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get lessonsOpenSubject => 'افتح المادة';
+
+  @override
+  String get listsEpisodesPerSeason => 'عدد الحلقات في كل موسم';
+
+  @override
+  String get listsPartsCount => 'عدد الأجزاء';
+
+  @override
+  String get listsParts => 'الأجزاء';
+
+  @override
+  String listsSeasonsChip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count موسم',
+      many: '$count موسمًا',
+      few: '$count مواسم',
+      two: 'موسمان',
+      one: 'موسم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listsEpisodesChip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count حلقة',
+      many: '$count حلقة',
+      few: '$count حلقات',
+      two: 'حلقتان',
+      one: 'حلقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listsPartsChip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جزء',
+      many: '$count جزءًا',
+      few: '$count أجزاء',
+      two: 'جزآن',
+      one: 'جزء واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listsPartNumber(int number) {
+    return 'الجزء $number';
+  }
+
+  @override
+  String listsPartWatched(int number) {
+    return 'شوهد الجزء $number';
+  }
+
+  @override
+  String get listsMarkAllWatched => 'علّم الكل كمشاهَد';
+
+  @override
+  String get listsAllWatched => 'شوهدت كلها';
+
+  @override
+  String get listsSeasonsRemoved => 'حُذفت المواسم';
 }

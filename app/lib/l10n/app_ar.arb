@@ -685,7 +685,7 @@
   "listsCollection": "السلسلة",
   "listsPart": "الجزء",
   "listsNotes": "ملاحظات",
-  "listsSeasons": "المواسم",
+  "listsSeasons": "عدد المواسم",
   "listsSeason": "الموسم {number}",
   "listsEpisode": "الحلقة {number}",
   "listsSeasonEpisode": "الموسم {season}، الحلقة {episode}",
@@ -876,5 +876,16 @@
   "listsSeasonWatched": "شوهد الموسم",
   "listsMarkSeasonWatched": "علّم الموسم كمشاهَد",
   "groupClasses": "محاضرات هذا الأسبوع",
-  "lessonsOpenSubject": "افتح المادة"
+  "lessonsOpenSubject": "افتح المادة",
+  "listsEpisodesPerSeason": "عدد الحلقات في كل موسم",
+  "listsPartsCount": "عدد الأجزاء",
+  "listsParts": "الأجزاء",
+  "listsSeasonsChip": "{count, plural, =1{موسم واحد} =2{موسمان} few{{count} مواسم} many{{count} موسمًا} other{{count} موسم}}",
+  "listsEpisodesChip": "{count, plural, =1{حلقة واحدة} =2{حلقتان} few{{count} حلقات} many{{count} حلقة} other{{count} حلقة}}",
+  "listsPartsChip": "{count, plural, =1{جزء واحد} =2{جزآن} few{{count} أجزاء} many{{count} جزءًا} other{{count} جزء}}",
+  "listsPartNumber": "الجزء {number}",
+  "listsPartWatched": "شوهد الجزء {number}",
+  "listsMarkAllWatched": "علّم الكل كمشاهَد",
+  "listsAllWatched": "شوهدت كلها",
+  "listsSeasonsRemoved": "حُذفت المواسم"
 }

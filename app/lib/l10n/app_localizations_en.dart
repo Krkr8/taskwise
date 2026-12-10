@@ -2494,7 +2494,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listsNotes => 'Notes';
 
   @override
-  String get listsSeasons => 'Seasons';
+  String get listsSeasons => 'Number of seasons';
 
   @override
   String listsSeason(int number) {
@@ -3128,4 +3128,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lessonsOpenSubject => 'Open subject';
+
+  @override
+  String get listsEpisodesPerSeason => 'Episodes in each season';
+
+  @override
+  String get listsPartsCount => 'Number of parts';
+
+  @override
+  String get listsParts => 'Parts';
+
+  @override
+  String listsSeasonsChip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seasons',
+      one: '1 season',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listsEpisodesChip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes',
+      one: '1 episode',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listsPartsChip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parts',
+      one: '1 part',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listsPartNumber(int number) {
+    return 'Part $number';
+  }
+
+  @override
+  String listsPartWatched(int number) {
+    return 'Part $number watched';
+  }
+
+  @override
+  String get listsMarkAllWatched => 'Mark all watched';
+
+  @override
+  String get listsAllWatched => 'All watched';
+
+  @override
+  String get listsSeasonsRemoved => 'Seasons removed';
 }

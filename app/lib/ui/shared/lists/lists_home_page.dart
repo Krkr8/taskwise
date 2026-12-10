@@ -13,8 +13,8 @@ import 'list_editor.dart';
 import 'list_labels.dart';
 import 'list_page.dart';
 import 'lists_skin.dart';
+import 'new_title_dialog.dart';
 import 'rating_stars.dart';
-import 'text_prompt.dart';
 
 /// Which cards the Lists tab shows.
 enum ListsFilter { all, anime, series, films, watchLater }
@@ -78,9 +78,14 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
       );
       return;
     }
-    final title = await showTitleNameDialog(context, choice);
+    final title = await showNewTitleDialog(context, choice);
     if (title == null) return;
-    await repo.addTitle(choice, title);
+    await repo.addTitle(
+      choice,
+      title.title,
+      seasons: title.seasons,
+      episodes: title.episodes,
+    );
   }
 
   bool _shows(ListType type) => switch (_filter) {
@@ -311,21 +316,6 @@ int _byStatusThenTitle(
       .compareTo(_statusOrder.indexOf(b.item.status));
   if (byStatus != 0) return byStatus;
   return a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase());
-}
-
-/// Asks for the name of a new series, anime or film.
-Future<String?> showTitleNameDialog(BuildContext context, ListType type) {
-  final l10n = context.l10n;
-  return showTextPrompt(
-    context,
-    title: switch (type) {
-      ListType.anime => l10n.listsNewAnime,
-      ListType.series => l10n.listsNewSeries,
-      _ => l10n.listsNewFilm,
-    },
-    label: l10n.listsName,
-    fieldKey: const ValueKey('title-name'),
-  );
 }
 
 /// "Pick for me": a random entry of the watch later list [listId] not

@@ -9,6 +9,13 @@ import 'json_records.dart';
 import 'photo_repository.dart';
 import 'repository_base.dart';
 
+/// What [ListRepository.setSeasonCount] did, for Undo: the seasons it
+/// deleted (with their delete times) and the progress before, if it moved.
+typedef SeasonCountChange = ({
+  List<(int, DateTime)> removed,
+  Progress? progress,
+});
+
 /// Reads and writes the Lists tab: lists, their items, seasons and episodes
 /// ([ListPart]) and the episodes watched per day ([WatchLog]).
 ///
@@ -364,14 +371,97 @@ class ListRepository extends RepositoryBase with JsonRecords {
     return id;
   }
 
-  /// A new series, anime or film: its card goes straight on the Lists tab.
-  Future<ListItem> addTitle(ListType type, String title) {
+  /// A new series, anime or film: its card goes straight on the Lists tab,
+  /// with [seasons] seasons of [episodes] episodes each (a film's parts are
+  /// the episodes of its one season).
+  Future<ListItem> addTitle(
+    ListType type,
+    String title, {
+    int seasons = 0,
+    int? episodes,
+  }) {
     assert(type.isTitle, 'only series, anime and films are titles');
     return db.transaction(() async {
       final shelf = await _ensureShelf(type);
-      return addItem(shelf, title);
+      final item = await addItem(shelf, title);
+      for (var n = 1; n <= seasons; n++) {
+        await addSeason(item.id, n, episodeCount: episodes);
+      }
+      return item;
     });
   }
+
+  /// Sets the status; Completed also marks every episode of every season
+  /// watched (`progressAllWatched`).
+  Future<void> setStatus(String itemId, ItemStatus status) =>
+      db.transaction(() async {
+        final item = await getItem(itemId);
+        if (item == null) return;
+        final all = status == ItemStatus.completed
+            ? progressAllWatched(item, await watchParts(itemId).first)
+            : null;
+        await saveItem(
+          item.copyWith(
+            status: status,
+            season: all == null ? null : () => all.season,
+            episode: all == null ? null : () => all.episode,
+          ),
+        );
+      });
+
+  /// Makes a show [count] seasons long: new seasons get the last season's
+  /// episode count; seasons past [count] are deleted (as [deleteSeason]),
+  /// and progress past them becomes "all watched". Pass the result to
+  /// [undoSeasonCount] for Undo.
+  Future<SeasonCountChange> setSeasonCount(String itemId, int count) =>
+      db.transaction(() async {
+        final item = await getItem(itemId);
+        final seasons = <int, int?>{
+          for (final p in await watchParts(itemId).first)
+            if (p.kind == PartKind.season) p.season: p.episodeCount,
+        };
+        final numbers = seasons.keys.toList()..sort();
+        final last = numbers.isEmpty ? null : seasons[numbers.last];
+        for (var n = 1; n <= count; n++) {
+          if (!seasons.containsKey(n)) {
+            await addSeason(itemId, n, episodeCount: last);
+          }
+        }
+        final removed = <(int, DateTime)>[
+          for (final n in numbers.where((n) => n > count))
+            (n, await deleteSeason(itemId, n)),
+        ];
+        Progress? before;
+        if (item != null && (item.season ?? 0) > count && count > 0) {
+          before = (season: item.season!, episode: item.episode ?? 0);
+          final kept = (await getItem(itemId))!;
+          await saveItem(
+            kept.copyWith(
+              season: () => count,
+              episode: () => seasons[count] ?? last ?? 0,
+            ),
+          );
+        }
+        return (removed: removed, progress: before);
+      });
+
+  /// Undoes [setSeasonCount]'s deletes (and its progress change).
+  Future<void> undoSeasonCount(String itemId, SeasonCountChange change) =>
+      db.transaction(() async {
+        for (final (season, at) in change.removed) {
+          await restoreSeason(itemId, season, at);
+        }
+        final before = change.progress;
+        final item = await getItem(itemId);
+        if (before != null && item != null) {
+          await saveItem(
+            item.copyWith(
+              season: () => before.season,
+              episode: () => before.episode,
+            ),
+          );
+        }
+      });
 
   /// Turns a watch-later entry into a title of [kind] and starts it.
   Future<void> startWatching(String itemId, ListType kind) =>

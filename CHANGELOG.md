@@ -13,6 +13,9 @@ The Lists tab is simpler: your anime, series and films are cards you open straig
 ### Added
 
 - **Anime, series and films are cards** on the Lists tab. Tap **Add**, choose Anime, Series or Film and type its name. Chips at the top show All, Anime, Series, Films or Watch later.
+- **Seasons and episodes from the start:** adding a series or an anime asks how many seasons it has and how many episodes are in each; a film asks how many parts it has. On the show's page, tap the counts to change them: the number of seasons, this season's episodes, or a film's parts.
+- **Completed means watched:** setting a show's status to Completed ticks every episode of every season (a film: every part).
+- **A film's parts** (for a film series like Dune) are listed on its page when there's more than one: tick and rate each, or **Mark all watched**.
 - **Episodes on a show's page:** each season lists its episodes. Tick an episode and it and every earlier one are watched; rate an episode with the stars next to its number. The arrows switch seasons, and **Mark season watched** ticks the whole season. The page shows the average episode rating of the season and of the whole show.
 - **Classes this week** in the Tasks tab, after Today: this week's classes, each with **Attended**, **Absent** and **Cancelled** buttons. A marked class stays in the section, marked, until the week is over.
 - **Mark a class from the calendar:** tapping a class shows the same three buttons.

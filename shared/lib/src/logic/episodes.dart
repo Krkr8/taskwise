@@ -28,6 +28,22 @@ Progress? progressAfterSeason(ListItem item, int season, int count) {
   return (season: season, episode: count);
 }
 
+/// The progress with every episode watched (the status set to Completed):
+/// the last episode of the last season. A last season without an episode
+/// count keeps the progress already in it. Null when there are no seasons.
+Progress? progressAllWatched(ListItem item, Iterable<ListPart> parts) {
+  final counts = <int, int?>{
+    for (final p in parts)
+      if (!p.deleted && p.kind == PartKind.season) p.season: p.episodeCount,
+  };
+  final seasons = {...counts.keys, ?item.season};
+  if (seasons.isEmpty) return null;
+  final last = seasons.reduce((a, b) => a > b ? a : b);
+  final here = item.season == last ? item.episode ?? 0 : 0;
+  final count = counts[last];
+  return (season: last, episode: count == null || count < here ? here : count);
+}
+
 /// The mean rating (1 to 10) of the rated episodes of [season], or of the
 /// whole show; null when none is rated.
 double? averageEpisodeRating(Iterable<ListPart> parts, {int? season}) {

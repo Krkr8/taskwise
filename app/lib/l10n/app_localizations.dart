@@ -4127,7 +4127,7 @@ abstract class AppLocalizations {
   /// No description provided for @listsSeasons.
   ///
   /// In en, this message translates to:
-  /// **'Seasons'**
+  /// **'Number of seasons'**
   String get listsSeasons;
 
   /// No description provided for @listsSeason.
@@ -5257,6 +5257,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open subject'**
   String get lessonsOpenSubject;
+
+  /// No description provided for @listsEpisodesPerSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes in each season'**
+  String get listsEpisodesPerSeason;
+
+  /// No description provided for @listsPartsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of parts'**
+  String get listsPartsCount;
+
+  /// No description provided for @listsParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts'**
+  String get listsParts;
+
+  /// No description provided for @listsSeasonsChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 season} other{{count} seasons}}'**
+  String listsSeasonsChip(int count);
+
+  /// No description provided for @listsEpisodesChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 episode} other{{count} episodes}}'**
+  String listsEpisodesChip(int count);
+
+  /// No description provided for @listsPartsChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 part} other{{count} parts}}'**
+  String listsPartsChip(int count);
+
+  /// No description provided for @listsPartNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String listsPartNumber(int number);
+
+  /// No description provided for @listsPartWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number} watched'**
+  String listsPartWatched(int number);
+
+  /// No description provided for @listsMarkAllWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all watched'**
+  String get listsMarkAllWatched;
+
+  /// No description provided for @listsAllWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'All watched'**
+  String get listsAllWatched;
+
+  /// No description provided for @listsSeasonsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Seasons removed'**
+  String get listsSeasonsRemoved;
 }
 
 class _AppLocalizationsDelegate

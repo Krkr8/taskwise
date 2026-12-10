@@ -167,7 +167,10 @@ class _ItemPageState extends ConsumerState<ItemPage> {
                       ),
                   ],
                   onChanged: (status) {
-                    if (status != null) _save(item.copyWith(status: status));
+                    if (status == null) return;
+                    _flush();
+                    // Completed also ticks every episode.
+                    _repo.setStatus(item.id, status);
                   },
                 ),
               ],
@@ -190,6 +193,13 @@ class _ItemPageState extends ConsumerState<ItemPage> {
       ],
       // ---------------------------------------------- films, watch later
       if (type == ListType.films) ...[
+        const SizedBox(height: Spacing.md),
+        _EpisodesPanel(
+          item: item,
+          parts: parts,
+          beforeChange: _flush,
+          film: true,
+        ),
         const SizedBox(height: Spacing.md),
         skin.panel(
           context,
@@ -370,7 +380,10 @@ class _ItemPageState extends ConsumerState<ItemPage> {
             keyboard: TextInputType.number,
           ),
       ],
-      if (type == ListType.films) ...[
+      // Since 2.0.0 a film's parts are listed on its page; the old
+      // collection fields stay only where they were filled in.
+      if (type == ListType.films &&
+          (item.collection.isNotEmpty || item.part != null)) ...[
         text(
           'collection',
           l10n.listsCollection,
@@ -543,16 +556,22 @@ String averageStars(AppLocalizations l10n, double mean) =>
 
 /// A series' or an anime's episodes, one season at a time: a tick (ticking
 /// episode 7 ticks 1 to 6 too) and stars on each, "Mark season watched",
-/// and the season's and the show's average episode rating.
+/// and the season's and the show's average episode rating. The number of
+/// seasons and of the season's episodes are chips that edit them.
+///
+/// With [film], a film's parts: the episodes of its one season, listed only
+/// when there's more than one.
 class _EpisodesPanel extends ConsumerStatefulWidget {
   const _EpisodesPanel({
     required this.item,
     required this.parts,
     required this.beforeChange,
+    this.film = false,
   });
 
   final ListItem item;
   final List<ListPart> parts;
+  final bool film;
 
   /// Saves the page's unsaved edits first.
   final VoidCallback beforeChange;
@@ -573,26 +592,81 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
 
   ListRepository get _repo => ref.read(listRepositoryProvider);
 
-  List<int> get _seasons => <int>{
-    for (final p in widget.parts)
-      if (p.kind == PartKind.season) p.season,
-    ?widget.item.season,
-  }.toList()..sort();
+  List<int> get _seasons => widget.film
+      ? const [1]
+      : (<int>{
+          for (final p in widget.parts)
+            if (p.kind == PartKind.season) p.season,
+          ?widget.item.season,
+        }.toList()..sort());
 
   ListPart? _seasonPart(int n) => widget.parts
       .where((p) => p.season == n && p.kind == PartKind.season)
       .firstOrNull;
 
-  Future<int?> _askCount({int? current, required String title}) async {
+  Future<int?> _askCount({
+    int? current,
+    required String title,
+    String? label,
+    Key fieldKey = const ValueKey('episode-count-dialog'),
+    int max = 2000,
+  }) async {
     final text = await showTextPrompt(
       context,
       title: title,
-      label: context.l10n.listsEpisodeCount,
-      fieldKey: const ValueKey('episode-count-dialog'),
+      label: label ?? context.l10n.listsEpisodeCount,
+      fieldKey: fieldKey,
       initial: current?.toString() ?? '',
       number: true,
+      max: max,
     );
     return text == null ? null : int.tryParse(text);
+  }
+
+  Future<void> _changeEpisodeCount(int season, int? count) async {
+    final l10n = context.l10n;
+    final n = widget.film
+        ? await _askCount(
+            current: count ?? 1,
+            title: l10n.listsPartsCount,
+            label: l10n.listsPartsCount,
+            fieldKey: const ValueKey('part-count-dialog'),
+            max: 100,
+          )
+        : await _askCount(current: count, title: l10n.listsSeason(season));
+    if (n == null) return;
+    widget.beforeChange();
+    await _repo.setEpisodeCount(widget.item.id, season, n);
+  }
+
+  /// Asks for the number of seasons: more adds seasons, fewer deletes the
+  /// last ones (with Undo).
+  Future<void> _changeSeasonCount(int current) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final n = await _askCount(
+      current: current,
+      title: l10n.listsSeasons,
+      label: l10n.listsSeasons,
+      fieldKey: const ValueKey('season-count-dialog'),
+      max: 100,
+    );
+    if (n == null || n == current) return;
+    widget.beforeChange();
+    final repo = _repo;
+    final itemId = widget.item.id;
+    final change = await repo.setSeasonCount(itemId, n);
+    if (change.removed.isEmpty) return;
+    if (mounted) setState(() => _season = null);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.listsSeasonsRemoved),
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () => repo.undoSeasonCount(itemId, change),
+        ),
+      ),
+    );
   }
 
   Future<void> _addSeason() async {
@@ -671,6 +745,8 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
     final seasonAverage = averageEpisodeRating(widget.parts, season: season);
     final allWatched =
         count != null && count > 0 && episodeWatched(item, season, count);
+    // A film of one part has nothing to list: its rating is the film's.
+    final listed = count != null && (!widget.film || count > 1);
 
     return skin.panel(
       context,
@@ -681,63 +757,107 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
             children: [
               Expanded(
                 child: Text(
-                  l10n.listsEpisodes,
+                  widget.film ? l10n.listsParts : l10n.listsEpisodes,
                   style: theme.textTheme.titleMedium,
                 ),
               ),
-              PopupMenuButton<void>(
-                key: ValueKey('season-$season-menu'),
-                tooltip: l10n.listsSeasonOptions,
-                itemBuilder: (_) => [
-                  PopupMenuItem<void>(
-                    onTap: () async {
-                      final n = await _askCount(
-                        current: count,
-                        title: l10n.listsSeason(season),
-                      );
-                      if (n == null) return;
-                      widget.beforeChange();
-                      await _repo.setEpisodeCount(item.id, season, n);
-                    },
-                    child: Text(l10n.listsSetEpisodeCount),
-                  ),
-                  PopupMenuItem<void>(
-                    onTap: () => _deleteSeason(season),
-                    child: Text(l10n.listsDeleteSeason),
-                  ),
-                ],
-              ),
+              if (!widget.film)
+                PopupMenuButton<void>(
+                  key: ValueKey('season-$season-menu'),
+                  tooltip: l10n.listsSeasonOptions,
+                  itemBuilder: (_) => [
+                    PopupMenuItem<void>(
+                      onTap: () async {
+                        final n = await _askCount(
+                          current: count,
+                          title: l10n.listsSeason(season),
+                        );
+                        if (n == null) return;
+                        widget.beforeChange();
+                        await _repo.setEpisodeCount(item.id, season, n);
+                      },
+                      child: Text(l10n.listsSetEpisodeCount),
+                    ),
+                    PopupMenuItem<void>(
+                      onTap: () => _deleteSeason(season),
+                      child: Text(l10n.listsDeleteSeason),
+                    ),
+                  ],
+                ),
             ],
           ),
-          Row(
+          const SizedBox(height: Spacing.xs),
+          Wrap(
+            spacing: Spacing.sm,
+            runSpacing: Spacing.xs,
             children: [
-              IconButton(
-                key: const ValueKey('season-prev'),
-                tooltip: l10n.listsPreviousSeason,
-                onPressed: at > 0
-                    ? () => setState(() => _season = seasons[at - 1])
-                    : null,
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Text(
-                  l10n.listsSeason(season),
-                  key: const ValueKey('season-title'),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleSmall,
+              if (widget.film)
+                ActionChip(
+                  key: const ValueKey('part-count'),
+                  avatar: const Icon(Icons.edit_outlined, size: 16),
+                  label: Text(l10n.listsPartsChip(count ?? 1)),
+                  onPressed: () => _changeEpisodeCount(season, count),
+                )
+              else ...[
+                ActionChip(
+                  key: const ValueKey('season-count'),
+                  avatar: const Icon(Icons.edit_outlined, size: 16),
+                  label: Text(l10n.listsSeasonsChip(seasons.length)),
+                  onPressed: () => _changeSeasonCount(seasons.length),
+                ),
+                if (count != null)
+                  ActionChip(
+                    key: const ValueKey('episode-count'),
+                    avatar: const Icon(Icons.edit_outlined, size: 16),
+                    label: Text(l10n.listsEpisodesChip(count)),
+                    onPressed: () => _changeEpisodeCount(season, count),
+                  ),
+              ],
+            ],
+          ),
+          if (!widget.film)
+            Row(
+              children: [
+                IconButton(
+                  key: const ValueKey('season-prev'),
+                  tooltip: l10n.listsPreviousSeason,
+                  onPressed: at > 0
+                      ? () => setState(() => _season = seasons[at - 1])
+                      : null,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: Text(
+                    l10n.listsSeason(season),
+                    key: const ValueKey('season-title'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('season-next'),
+                  tooltip: l10n.listsNextSeason,
+                  onPressed: at < seasons.length - 1
+                      ? () => setState(() => _season = seasons[at + 1])
+                      : null,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          if (widget.film && listed && seasonAverage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.sm),
+              child: Text(
+                averageStars(l10n, seasonAverage),
+                key: const ValueKey('episode-averages'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              IconButton(
-                key: const ValueKey('season-next'),
-                tooltip: l10n.listsNextSeason,
-                onPressed: at < seasons.length - 1
-                    ? () => setState(() => _season = seasons[at + 1])
-                    : null,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-          if (seasonAverage != null || showAverage != null)
+            )
+          else if (!widget.film &&
+              (seasonAverage != null || showAverage != null))
             Padding(
               padding: const EdgeInsets.only(bottom: Spacing.sm),
               child: Text(
@@ -754,7 +874,7 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
                 ),
               ),
             ),
-          if (count == null)
+          if (count == null && !widget.film)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
               child: Row(
@@ -784,7 +904,7 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
                 ],
               ),
             )
-          else
+          else if (listed)
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 360),
               child: ListView.builder(
@@ -808,7 +928,9 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
                       Checkbox(
                         key: ValueKey('episode-$n-tick'),
                         value: watched,
-                        semanticLabel: l10n.listsEpisodeWatched(n),
+                        semanticLabel: widget.film
+                            ? l10n.listsPartWatched(n)
+                            : l10n.listsEpisodeWatched(n),
                         onChanged: (_) {
                           widget.beforeChange();
                           _repo.tickEpisode(item.id, season, n);
@@ -822,7 +944,9 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
                             key: ValueKey('episode-$n-rating'),
                             size: 22,
                             value: ratings[n],
-                            semanticLabel: l10n.listsEpisode(n),
+                            semanticLabel: widget.film
+                                ? l10n.listsPartNumber(n)
+                                : l10n.listsEpisode(n),
                             valueLabel: l10n.listsRatingStars,
                             onChanged: (rating) =>
                                 _repo.rateEpisode(item.id, season, n, rating),
@@ -834,14 +958,13 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
                 },
               ),
             ),
-          const SizedBox(height: Spacing.sm),
-          Wrap(
-            spacing: Spacing.sm,
-            runSpacing: Spacing.sm,
-            children: [
-              FilledButton.tonalIcon(
-                key: const ValueKey('mark-season'),
-                onPressed: count == null || allWatched
+          if (widget.film && listed) ...[
+            const SizedBox(height: Spacing.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.tonalIcon(
+                key: const ValueKey('mark-all'),
+                onPressed: allWatched
                     ? null
                     : () {
                         widget.beforeChange();
@@ -849,19 +972,41 @@ class _EpisodesPanelState extends ConsumerState<_EpisodesPanel> {
                       },
                 icon: const Icon(Icons.done_all_rounded),
                 label: Text(
-                  allWatched
-                      ? l10n.listsSeasonWatched
-                      : l10n.listsMarkSeasonWatched,
+                  allWatched ? l10n.listsAllWatched : l10n.listsMarkAllWatched,
                 ),
               ),
-              OutlinedButton.icon(
-                key: const ValueKey('add-season'),
-                onPressed: _addSeason,
-                icon: const Icon(Icons.add),
-                label: Text(l10n.listsAddSeason),
-              ),
-            ],
-          ),
+            ),
+          ],
+          if (!widget.film) ...[
+            const SizedBox(height: Spacing.sm),
+            Wrap(
+              spacing: Spacing.sm,
+              runSpacing: Spacing.sm,
+              children: [
+                FilledButton.tonalIcon(
+                  key: const ValueKey('mark-season'),
+                  onPressed: count == null || allWatched
+                      ? null
+                      : () {
+                          widget.beforeChange();
+                          _repo.markSeasonWatched(item.id, season);
+                        },
+                  icon: const Icon(Icons.done_all_rounded),
+                  label: Text(
+                    allWatched
+                        ? l10n.listsSeasonWatched
+                        : l10n.listsMarkSeasonWatched,
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('add-season'),
+                  onPressed: _addSeason,
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.listsAddSeason),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

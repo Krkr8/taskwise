@@ -79,6 +79,40 @@ void main() {
     });
   });
 
+  group('progressAllWatched', () {
+    test('everything up to the last episode of the last season', () {
+      final parts = [_part(1, count: 10), _part(3, count: 8), _part(2)];
+      expect(progressAllWatched(_item(season: 1, episode: 2), parts), (
+        season: 3,
+        episode: 8,
+      ));
+    });
+
+    test('a deleted season and an episode part are not seasons', () {
+      final parts = [
+        _part(1, count: 10),
+        _part(2, count: 9, deleted: true),
+        _part(4, episode: 2, rating: 8),
+      ];
+      expect(progressAllWatched(_item(), parts), (season: 1, episode: 10));
+    });
+
+    test('a last season without a count keeps the progress in it', () {
+      expect(
+        progressAllWatched(_item(season: 2, episode: 5), [_part(1, count: 3)]),
+        (season: 2, episode: 5),
+      );
+      expect(progressAllWatched(_item(), [_part(1, count: 3), _part(2)]), (
+        season: 2,
+        episode: 0,
+      ));
+    });
+
+    test('null with no seasons at all', () {
+      expect(progressAllWatched(_item(), const []), isNull);
+    });
+  });
+
   group('averageEpisodeRating', () {
     final parts = [
       _part(1, count: 3),

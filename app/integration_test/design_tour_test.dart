@@ -217,6 +217,17 @@ void main() {
         await settle(tester);
         await shot(tester, n('12b-episodes'));
         await popTop(tester);
+        // The Films chip, so the film's card is near the top on phones.
+        await tester.tap(find.byKey(const ValueKey('lists-filter-films')));
+        await settle(tester);
+        await tester.tap(labelled(_film));
+        await settle(tester);
+        await tester.ensureVisible(find.byKey(const ValueKey('mark-all')));
+        await settle(tester);
+        await shot(tester, n('12c-film-parts'));
+        await popTop(tester);
+        await tester.tap(find.byKey(const ValueKey('lists-filter-all')));
+        await settle(tester);
 
         // 13. Lessons, 14. a semester, 15. a subject (M20).
         await tester.tap(labelled(l10n.lessonsTitle));
@@ -440,6 +451,7 @@ Future<void> seed(ProviderContainer container) async {
 
 const _laterList = 'Someday';
 const _seriesShow = 'Dark';
+const _film = 'Dune';
 
 /// A made-up poster (two colours, a sun and a bar) as [itemId]'s photo, kept
 /// on this device as if it came from the server.
@@ -552,14 +564,16 @@ Future<void> _seedLists(ProviderContainer container) async {
     schedule: ContinuingSchedule(rule: weekly, minutes: 18 * 60),
   );
 
-  await add(
+  final dune = await add(
     ListType.films,
-    'Dune: Part Two',
-    status: ItemStatus.completed,
+    _film,
+    status: ItemStatus.watching,
     rating: 9,
-    collection: 'Dune',
-    part: 2,
+    seasons: [3],
+    at: (1, 2),
   );
+  await lists.rateEpisode(dune.id, 1, 1, 8);
+  await lists.rateEpisode(dune.id, 1, 2, 10);
   await add(
     ListType.films,
     'Past Lives',

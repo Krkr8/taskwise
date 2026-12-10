@@ -135,6 +135,95 @@ void main() {
     expect(find.textContaining('Whole show ★ 3'), findsOneWidget);
   });
 
+  testWidgets('a new series starts with its seasons and episodes, and the '
+      'counts can be changed on its page', (tester) async {
+    final app = await ListsTestApp.start(tester);
+    await app.tapText('Add');
+    await app.tap(find.byKey(const ValueKey('add-series')));
+    await app.type(find.byKey(const ValueKey('title-name')), 'Dark');
+    await app.type(find.byKey(const ValueKey('title-seasons')), '3');
+    await app.type(find.byKey(const ValueKey('title-episodes')), '8');
+    await app.tapText('Save');
+    await app.tapText('Dark');
+    expect(find.text('3 seasons'), findsOneWidget);
+    expect(find.text('8 episodes'), findsOneWidget);
+    expect(find.byKey(const ValueKey('episode-1')), findsOneWidget);
+
+    // This season's episodes.
+    await app.tap(find.byKey(const ValueKey('episode-count')));
+    await app.type(find.byKey(const ValueKey('episode-count-dialog')), '10');
+    await app.tapText('Save');
+    expect(find.text('10 episodes'), findsOneWidget);
+
+    // Fewer seasons, then Undo.
+    await app.tap(find.byKey(const ValueKey('season-count')));
+    await app.type(find.byKey(const ValueKey('season-count-dialog')), '1');
+    await app.tapText('Save');
+    expect(find.text('1 season'), findsOneWidget);
+    expect(find.text('Seasons removed'), findsOneWidget);
+    await app.tapText('Undo');
+    expect(find.text('3 seasons'), findsOneWidget);
+  });
+
+  testWidgets('Completed ticks every episode of every season', (tester) async {
+    final app = await ListsTestApp.start(tester);
+    final show = await app.run(
+      () => app.lists.addTitle(
+        ListType.anime,
+        'Frieren',
+        seasons: 2,
+        episodes: 12,
+      ),
+    );
+    await app.settle();
+    await app.tapText('Frieren');
+    await app.tap(find.byType(DropdownButtonFormField<ItemStatus>));
+    await app.tapText('Completed');
+    final after = (await item(app, show.id))!;
+    expect(after.status, ItemStatus.completed);
+    expect((after.season, after.episode), (2, 12));
+    expect(find.text('Season watched'), findsOneWidget);
+  });
+
+  testWidgets('a film has parts: listed when more than one, ticked and '
+      'rated like episodes', (tester) async {
+    final app = await ListsTestApp.start(tester);
+    await app.tapText('Add');
+    await app.tap(find.byKey(const ValueKey('add-films')));
+    expect(find.byKey(const ValueKey('title-seasons')), findsNothing);
+    await app.type(find.byKey(const ValueKey('title-name')), 'Dune');
+    await app.type(find.byKey(const ValueKey('title-parts')), '3');
+    await app.tapText('Save');
+    await app.tapText('Dune');
+    expect(find.text('Parts'), findsOneWidget);
+    expect(find.text('3 parts'), findsOneWidget);
+    expect(find.byKey(const ValueKey('season-next')), findsNothing);
+
+    await app.tap(find.byKey(const ValueKey('episode-2-tick')));
+    await tapStar(app, find.byKey(const ValueKey('episode-1-rating')), 3);
+    expect(find.text('★ 4'), findsOneWidget);
+    await app.tap(find.byKey(const ValueKey('mark-all')));
+    expect(find.text('All watched'), findsOneWidget);
+
+    // One part: nothing to list.
+    await app.tap(find.byKey(const ValueKey('part-count')));
+    await app.type(find.byKey(const ValueKey('part-count-dialog')), '1');
+    await app.tapText('Save');
+    expect(find.text('1 part'), findsOneWidget);
+    expect(find.byKey(const ValueKey('episode-1')), findsNothing);
+  });
+
+  testWidgets('a single film added the old way still shows 1 part', (
+    tester,
+  ) async {
+    final app = await ListsTestApp.start(tester);
+    await makeTitle(app, ListType.films, 'Past Lives');
+    await app.settle();
+    await app.tapText('Past Lives');
+    expect(find.text('1 part'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mark-all')), findsNothing);
+  });
+
   testWidgets('rate a show', (tester) async {
     final app = await ListsTestApp.start(tester);
     final show = await makeTitle(app, ListType.series, 'Dark');
