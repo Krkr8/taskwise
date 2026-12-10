@@ -275,11 +275,17 @@ void main() {
     expect(await laptop.lists.photos.pending(id), isNull);
     await laptop.engine.sync();
     final mine = (await laptop.lists.photos.cached(id))!.bytes;
+    final mineThumb = (await laptop.lists.photos.cached(photoThumbId(id)))!;
     final quota = await laptop.engine.api.photoQuota();
-    expect(quota.usedBytes, before + mine.length);
+    // Counted at what the storage holds: the photo and its thumbnail.
+    expect(quota.usedBytes, before + mine.length + mineThumb.bytes.length);
 
     await phone.engine.sync();
     expect((await phone.lists.getItem(film.id))!.photoId, id);
+    // A list row gets the thumbnail only.
+    final row = await phone.photos().loadThumb(id);
+    expect((row as PhotoReady).bytes, mineThumb.bytes);
+    expect(await phone.lists.photos.cached(id), isNull);
     final shown = await phone.photos().load(id);
     expect(shown, isA<PhotoReady>());
     expect((shown as PhotoReady).bytes, mine);

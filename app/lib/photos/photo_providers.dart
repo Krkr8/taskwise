@@ -17,6 +17,7 @@ final photoServiceProvider = Provider<PhotoService>((ref) {
           (:final api, devices: _, :final vault) => (api: api, vault: vault),
           null => null,
         },
+    locked: () => ref.read(syncControllerProvider).phase == SyncPhase.locked,
     clock: ref.read(clockProvider),
     onProblem: (problem) =>
         ref.read(photoProblemProvider.notifier).report(problem),
@@ -63,6 +64,19 @@ final photoViewProvider = FutureProvider.family<PhotoView, String>((
   id,
 ) async {
   final view = await ref.watch(photoServiceProvider).load(id);
+  if (view is PhotoMissing) {
+    ref.watch(syncControllerProvider.select((s) => s.lastSyncedAt));
+  }
+  return view;
+});
+
+/// A photo's thumbnail (list rows); asked again after each sync while it's
+/// missing.
+final photoThumbProvider = FutureProvider.family<PhotoView, String>((
+  ref,
+  id,
+) async {
+  final view = await ref.watch(photoServiceProvider).loadThumb(id);
   if (view is PhotoMissing) {
     ref.watch(syncControllerProvider.select((s) => s.lastSyncedAt));
   }

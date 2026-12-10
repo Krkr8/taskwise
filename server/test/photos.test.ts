@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { removedKeptMs } from '../src/accounts.js';
 import { configFromEnv } from '../src/config.js';
@@ -10,10 +10,14 @@ const mb = 1024 * 1024;
 const id1 = '0199a3c0-0000-7000-8000-000000000401';
 const id2 = '0199a3c0-0000-7000-8000-000000000402';
 
-/** Storage that remembers what it was asked; [failRemove] makes deletes fail. */
+/**
+ * Storage that remembers what it was asked; [failRemove] makes deletes fail.
+ * [objects] holds the sizes of what devices uploaded.
+ */
 function fakeStorage() {
   const calls: string[] = [];
   const state = { failRemove: false };
+  const objects = new Map<string, number>();
   const storage: PhotoStorage = {
     uploadUrl: async (key, size, seconds) => {
       calls.push(`put ${key} ${size} ${seconds}`);
@@ -26,17 +30,34 @@ function fakeStorage() {
     remove: async (key) => {
       if (state.failRemove) throw new Error('storage down');
       calls.push(`delete ${key}`);
+      objects.delete(key);
     },
+    size: async (key) => objects.get(key) ?? null,
   };
-  return { storage, calls, state };
+  return { storage, calls, state, objects };
 }
 
-async function photosApp(quotaBytes = 2 * mb) {
+async function photosApp(quotaBytes = 2 * mb, linkLimit?: number) {
   const fake = fakeStorage();
-  const t = await testApp(undefined, { photos: { storage: fake.storage, quotaBytes } });
+  const t = await testApp(undefined, {
+    photos: { storage: fake.storage, quotaBytes, ...(linkLimit ? { linkLimit } : {}) },
+  });
   await t.setup();
   const token = await t.login('device-1');
   return { ...t, ...fake, token };
+}
+
+type PhotosApp = Awaited<ReturnType<typeof photosApp>>;
+
+/** Asks for links, "uploads" the bytes and says it's done, as the app does. */
+async function upload(t: PhotosApp, token: string, id: string, size: number, thumbSize?: number) {
+  const asked = await t.request('POST', '/photos', { token, body: { id, size, thumbSize } });
+  expect(asked.status).toBe(201);
+  const account = new URL(asked.body.url).pathname.split('/')[2];
+  t.objects.set(`${account}/${id}`, size);
+  if (thumbSize) t.objects.set(`${account}/${id}.t`, thumbSize);
+  const done = await t.request('POST', `/photos/${id}/done`, { token });
+  expect(done.status).toBe(200);
 }
 
 describe('photos', () => {
@@ -118,7 +139,7 @@ describe('photos', () => {
 
   it('gives a download link only for a photo of this account', async () => {
     const t = await photosApp();
-    await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 10 } });
+    await upload(t, t.token, id1, 10);
     const got = await t.request('GET', `/photos/${id1}`, { token: t.token });
     expect(got.status).toBe(200);
     expect(got.body.url).toBe(`https://s3.test/bucket/a1/${id1}?signed`);
@@ -126,11 +147,11 @@ describe('photos', () => {
     expect((await t.request('GET', `/photos/${id2}`, { token: t.token })).status).toBe(404);
   });
 
-  it('deleting a photo removes it from storage and frees its space', async () => {
+  it('deleting a photo removes it and its thumbnail from storage and frees its space', async () => {
     const t = await photosApp();
-    await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 500 } });
+    await upload(t, t.token, id1, 500, 20);
     expect((await t.request('DELETE', `/photos/${id1}`, { token: t.token })).status).toBe(204);
-    expect(t.calls.at(-1)).toBe(`delete a1/${id1}`);
+    expect(t.calls.slice(-2)).toEqual([`delete a1/${id1}`, `delete a1/${id1}.t`]);
     expect((await t.request('GET', '/photos', { token: t.token })).body.usedBytes).toBe(0);
     // Deleting again is fine (the app may retry).
     expect((await t.request('DELETE', `/photos/${id1}`, { token: t.token })).status).toBe(204);
@@ -150,12 +171,13 @@ describe('photos', () => {
     const t = await photosApp();
     const friendId = await t.addAccount('Friend');
     const friend = await t.login('device-1', 'linux', {}, 'Friend');
-    await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 500 } });
+    await upload(t, t.token, id1, 500);
     expect((await t.request('GET', `/photos/${id1}`, { token: friend })).status).toBe(404);
+    expect((await t.request('POST', `/photos/${id1}/done`, { token: friend })).status).toBe(404);
     const theirs = await t.request('POST', '/photos', { token: friend, body: { id: id1, size: 700 } });
     expect(theirs.body.url).toBe(`https://s3.test/bucket/a${friendId}/${id1}?signed`);
     await t.request('DELETE', `/photos/${id1}`, { token: friend });
-    expect(t.calls.at(-1)).toBe(`delete a${friendId}/${id1}`);
+    expect(t.calls.at(-2)).toBe(`delete a${friendId}/${id1}`);
     expect((await t.request('GET', '/photos', { token: t.token })).body.usedBytes).toBe(500);
     expect((await t.request('GET', `/photos/${id1}`, { token: t.token })).status).toBe(200);
   });
@@ -173,12 +195,149 @@ describe('photos', () => {
     expect(withKey.status).toBe(201);
   });
 
+  it('gives a thumbnail link too, and counts both', async () => {
+    const t = await photosApp();
+    const asked = await t.request('POST', '/photos', {
+      token: t.token,
+      body: { id: id1, size: 80_000, thumbSize: 3_000 },
+    });
+    expect(asked.status).toBe(201);
+    expect(asked.body.thumb.url).toBe(`https://s3.test/bucket/a1/${id1}.t?signed`);
+    expect(t.calls).toContain(`put a1/${id1}.t 3000 900`);
+    expect((await t.request('GET', '/photos', { token: t.token })).body.usedBytes).toBe(83_000);
+    const big = await t.request('POST', '/photos', {
+      token: t.token,
+      body: { id: id2, size: 10, thumbSize: 64 * 1024 + 1 },
+    });
+    expect(big.status).toBe(413);
+  });
+
+  it('a photo is shown only once its upload is done, and counts at its real size', async () => {
+    const t = await photosApp();
+    await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 80_000, thumbSize: 3_000 } });
+    expect((await t.request('GET', `/photos/${id1}`, { token: t.token })).status).toBe(404);
+    const early = await t.request('POST', `/photos/${id1}/done`, { token: t.token });
+    expect(early.status).toBe(409);
+    expect(early.body.error.code).toBe('not_uploaded');
+    t.objects.set(`a1/${id1}`, 70_000);
+    t.objects.set(`a1/${id1}.t`, 2_000);
+    const done = await t.request('POST', `/photos/${id1}/done`, { token: t.token });
+    expect(done.status).toBe(200);
+    expect((await t.request('GET', '/photos', { token: t.token })).body.usedBytes).toBe(72_000);
+    const thumb = await t.request('GET', `/photos/${id1}?thumb=1`, { token: t.token });
+    expect(thumb.body.url).toBe(`https://s3.test/bucket/a1/${id1}.t?signed`);
+  });
+
+  it('the daily job forgets a photo whose upload was never done after a day', async () => {
+    const t = await photosApp();
+    await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 500, thumbSize: 20 } });
+    await upload(t, t.token, id2, 400);
+    t.clock.now += 24 * 60 * 60 * 1000 + 1;
+    const cron = await t.request('GET', '/cron/daily', { headers: { authorization: `Bearer ${cronSecret}` } });
+    expect(cron.status).toBe(200);
+    expect(t.calls).toContain(`delete a1/${id1}`);
+    expect(t.calls).toContain(`delete a1/${id1}.t`);
+    expect(t.calls).not.toContain(`delete a1/${id2}`);
+    expect((await t.request('GET', '/photos', { token: t.token })).body.usedBytes).toBe(400);
+  });
+
+  it('a photo that replaces another may use the other\'s space, once', async () => {
+    const t = await photosApp(mb);
+    await upload(t, t.token, id1, 700_000);
+    const without = await t.request('POST', '/photos', { token: t.token, body: { id: id2, size: 600_000 } });
+    expect(without.status).toBe(409);
+    const replacing = await t.request('POST', '/photos', {
+      token: t.token,
+      body: { id: id2, size: 600_000, replaces: id1 },
+    });
+    expect(replacing.status).toBe(201);
+    const id3 = '0199a3c0-0000-7000-8000-000000000403';
+    const again = await t.request('POST', '/photos', {
+      token: t.token,
+      body: { id: id3, size: 600_000, replaces: id1 },
+    });
+    expect(again.status).toBe(409);
+    const bad = await t.request('POST', '/photos', {
+      token: t.token,
+      body: { id: id3, size: 10, replaces: '../x' },
+    });
+    expect(bad.status).toBe(400);
+  });
+
+  it('an encrypting account\'s device must send the key to get a download link', async () => {
+    const t = await photosApp();
+    await upload(t, t.token, id1, 10);
+    await t.db.execute("UPDATE accounts SET enc_key_id = 'k1', enc_wrapped = '{}' WHERE id = 1");
+    const without = await t.request('GET', `/photos/${id1}`, { token: t.token });
+    expect(without.status).toBe(409);
+    expect(without.body.error.code).toBe('encryption_key');
+    const withKey = await t.request('GET', `/photos/${id1}`, { token: t.token, headers: { 'taskwise-key': 'k1' } });
+    expect(withKey.status).toBe(200);
+  });
+
+  it('a device asking for too many photo links waits', async () => {
+    const t = await photosApp(2 * mb, 3);
+    for (let i = 0; i < 3; i++) {
+      expect((await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 10 } })).status).toBe(201);
+    }
+    const limited = await t.request('GET', `/photos/${id1}`, { token: t.token });
+    expect(limited.status).toBe(429);
+    expect(limited.body.error.code).toBe('rate_limited');
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+    // GET /photos (the space) isn't limited.
+    expect((await t.request('GET', '/photos', { token: t.token })).status).toBe(200);
+    t.clock.now += 10 * 60 * 1000 + 1;
+    expect((await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 10 } })).status).toBe(201);
+  });
+
+  it('photo routes log no links, keys or photo ids', async () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((line: string) => void lines.push(line));
+    const spyError = vi.spyOn(console, 'error').mockImplementation((line: string) => void lines.push(line));
+    try {
+      const t = await photosApp();
+      await upload(t, t.token, id1, 500, 20);
+      await t.request('GET', `/photos/${id1}`, { token: t.token });
+      t.state.failRemove = true;
+      await t.request('DELETE', `/photos/${id1}`, { token: t.token });
+    } finally {
+      spy.mockRestore();
+      spyError.mockRestore();
+    }
+    const text = lines.join('\n');
+    expect(text).toContain('photo_upload');
+    expect(text).not.toContain(id1);
+    expect(text).not.toContain('https://');
+    expect(text).not.toContain('signed');
+  });
+
+  it('the daily job keeps a removed account until storage has deleted its photos', async () => {
+    const t = await photosApp();
+    const friendId = await t.addAccount('Friend');
+    const friend = await t.login('device-1', 'linux', {}, 'Friend');
+    await upload(t, friend, id1, 10, 5);
+    await t.db.execute({ sql: 'UPDATE accounts SET removed_at = ? WHERE id = ?', args: [t.clock.now, friendId] });
+    t.clock.now += removedKeptMs + 1;
+    t.state.failRemove = true;
+    await t.request('GET', '/cron/daily', { headers: { authorization: `Bearer ${cronSecret}` } });
+    const kept = await t.db.execute({ sql: 'SELECT id FROM accounts WHERE id = ?', args: [friendId] });
+    expect(kept.rows.length).toBe(1);
+    expect((await t.db.execute('SELECT id FROM photos')).rows.length).toBe(1);
+    t.state.failRemove = false;
+    t.clock.now += 24 * 60 * 60 * 1000;
+    await t.request('GET', '/cron/daily', { headers: { authorization: `Bearer ${cronSecret}` } });
+    expect(t.calls).toContain(`delete a${friendId}/${id1}.t`);
+    const gone = await t.db.execute({ sql: 'SELECT id FROM accounts WHERE id = ?', args: [friendId] });
+    expect(gone.rows.length).toBe(0);
+    expect((await t.db.execute('SELECT id FROM photos')).rows.length).toBe(0);
+  });
+
   it('the daily job deletes the photos of an account removed 30 days ago', async () => {
     const t = await photosApp();
     const friendId = await t.addAccount('Friend');
     const friend = await t.login('device-1', 'linux', {}, 'Friend');
-    await t.request('POST', '/photos', { token: friend, body: { id: id1, size: 10 } });
-    await t.request('POST', '/photos', { token: t.token, body: { id: id2, size: 10 } });
+    await upload(t, friend, id1, 10);
+    await upload(t, t.token, id2, 10);
     await t.db.execute({ sql: 'UPDATE accounts SET removed_at = ? WHERE id = ?', args: [t.clock.now, friendId] });
     t.clock.now += removedKeptMs + 1;
     const cron = await t.request('GET', '/cron/daily', { headers: { authorization: `Bearer ${cronSecret}` } });
@@ -235,10 +394,10 @@ describe('S3 links', () => {
       `https://acct.r2.cloudflarestorage.com/taskwise-photos/a1/${id1}`,
     );
     expect(parsed.searchParams.get('X-Amz-Expires')).toBe('900');
-    expect(parsed.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;host');
+    expect(parsed.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;content-type;host');
     expect(parsed.searchParams.get('X-Amz-Credential')).toMatch(/^AKID\/\d{8}\/auto\/s3\/aws4_request$/);
     expect(parsed.searchParams.get('X-Amz-Signature')).toMatch(/^[0-9a-f]{64}$/);
-    expect(headers).toEqual({ 'content-length': '1234' });
+    expect(headers).toEqual({ 'content-length': '1234', 'content-type': 'application/octet-stream' });
     expect(url).not.toContain('SECRET');
   });
 

@@ -107,6 +107,62 @@ void main() {
     },
   );
 
+  Future<String?> replacesOf(String id) async => (await (db.select(
+    db.photoOps,
+  )..where((o) => o.photoId.equals(id))).getSingleOrNull())?.replaces;
+
+  test(
+    'a new photo waiting to upload keeps the old one until it\'s up',
+    () async {
+      final item = await itemWithPhoto('p1');
+      await photos.queue('p2', PhotoOp.upload);
+      await lists.setPhoto(item.id, 'p2');
+      expect(await ops(), {'p2': ('upload', clock.current)});
+      expect(await replacesOf('p2'), 'p1');
+      // Changed again before it was up: the newest replaces the first one,
+      // and the one between goes.
+      await photos.queue('p3', PhotoOp.upload);
+      await lists.setPhoto(item.id, 'p3');
+      expect(await replacesOf('p3'), 'p1');
+      expect((await ops())['p2']?.$1, 'delete');
+      // Removed before it was up: both go.
+      await lists.setPhoto(item.id, null);
+      expect((await ops())['p3']?.$1, 'delete');
+      expect((await ops())['p1']?.$1, 'delete');
+    },
+  );
+
+  test('deleting an item whose new photo waits deletes the old one too; '
+      'Undo puts both back', () async {
+    final item = await itemWithPhoto('p1');
+    await photos.store('p2', Uint8List.fromList([1, 2, 3]));
+    await photos.queue('p2', PhotoOp.upload);
+    await lists.setPhoto(item.id, 'p2');
+    final at = await lists.deleteItem(item.id);
+    final later = at.toUtc().add(const Duration(minutes: 10));
+    expect(await ops(), {'p2': ('delete', later), 'p1': ('delete', later)});
+    await lists.restoreItem(item.id, at);
+    expect((await ops()).keys, ['p2']);
+    expect((await ops())['p2']!.$1, 'upload');
+    expect(await replacesOf('p2'), 'p1');
+  });
+
+  test(
+    'Undo of a delete of a photo that was never uploaded uploads it',
+    () async {
+      final item = await lists.addItem(
+        (await lists.createList('Films', ListType.films, 1)).id,
+        'Dune',
+      );
+      await photos.store('p1', Uint8List.fromList([1, 2, 3]));
+      await photos.queue('p1', PhotoOp.upload);
+      await lists.setPhoto(item.id, 'p1');
+      final at = await lists.deleteItem(item.id);
+      await lists.restoreItem(item.id, at);
+      expect((await ops())['p1']?.$1, 'upload');
+    },
+  );
+
   group('the outbox', () {
     test('gives the due operations, then the next time one is due', () async {
       await photos.queue('a', PhotoOp.upload);

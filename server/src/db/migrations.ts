@@ -266,6 +266,10 @@ export const migrations: readonly (readonly string[])[] = [
        PRIMARY KEY (account_id, id)
      )`,
   ],
+  // 11: photos whose upload the device hasn't confirmed (uploaded = 0) are
+  // forgotten after a day; [size] then holds the stored size of the photo
+  // and its thumbnail.
+  ['ALTER TABLE photos ADD COLUMN uploaded INTEGER NOT NULL DEFAULT 1'],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */

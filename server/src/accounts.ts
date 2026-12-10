@@ -198,17 +198,23 @@ export class AccountStore {
     });
   }
 
-  /** Deletes the accounts removed more than [removedKeptMs] ago, with all their data. */
+  /**
+   * Deletes the accounts removed more than [removedKeptMs] ago, with all
+   * their data; an account whose [beforeDelete] answers false stays.
+   */
   async deleteExpired(
-    beforeDelete: (accountId: number) => Promise<void> = async () => {},
+    beforeDelete: (accountId: number) => Promise<boolean | void> = async () => {},
   ): Promise<number> {
     const result = await this.db.execute({
       sql: `SELECT id FROM accounts WHERE removed_at <= ? AND id <> ${ownerId}`,
       args: [this.now() - removedKeptMs],
     });
+    let deleted = 0;
     for (const row of result.rows) {
       const id = Number(row['id']);
-      await beforeDelete(id);
+      // False: something (photos in storage) couldn't go yet; tried tomorrow.
+      if ((await beforeDelete(id)) === false) continue;
+      deleted++;
       await this.db.batch(
         [
           ...accountTables.map((table) => ({
@@ -220,6 +226,6 @@ export class AccountStore {
         'write',
       );
     }
-    return result.rows.length;
+    return deleted;
   }
 }

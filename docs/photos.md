@@ -1,8 +1,8 @@
 # Photos
 
-Since 1.11.0 a list item can have its own photo: a poster, a cover. You add it on the item's page with **Add a photo**. Each photo is made 600 pixels wide (about 50 to 150 KB) on your device before it's uploaded, and it shows on every device you sign in to.
+Since 1.11.0 a list item can have its own photo: a poster, a cover. You add it on the item's page with **Add a photo**. Each photo is made 600 pixels wide and at most 80 KB on your device before it's uploaded, with a small thumbnail for the lists (about 4 KB), and it shows on every device you sign in to. Lists download only the thumbnails; the full photo comes when you open the item. Pictures over 50 megapixels can't be added (save a smaller copy first).
 
-- **Your photo space:** each account has 250 MB by default, about 3,000 posters. The item page shows how much is used.
+- **Your photo space:** each account has 250 MB by default, about 3,000 posters. The item page shows how much is used. Changing a photo works even when the space is nearly full: the old one is kept until the new one is up, and comes back if the new one doesn't fit.
 - **Encryption:** if you use encryption, a photo is locked on your device before it leaves it, like your tasks. The server stores only the locked copy. A device that doesn't have your encryption key shows a lock instead of the photo.
 - **Backups:** the backup file (Settings → Backup) doesn't contain photos. They stay on the server.
 - **Deleting:** removing a photo, or deleting its item, frees its space. A deleted item's photo stays for 10 minutes, so **Undo** brings it back.
@@ -55,7 +55,9 @@ If the free 10 GB isn't enough for everyone, set `PHOTO_QUOTA_MB` lower, or allo
 
 ## Other S3 storage
 
-Any S3 service works the same way (Backblaze B2, MinIO, SeaweedFS, AWS S3). Set `PHOTOS_S3_ENDPOINT` to its address, set `PHOTOS_S3_REGION` to its region when it needs one, and allow `GET` and `PUT` from your web app's address in its CORS settings. The server uses path-style addresses (`<endpoint>/<bucket>/<key>`).
+Any S3 service works the same way (Backblaze B2, MinIO, SeaweedFS, AWS S3). Set `PHOTOS_S3_ENDPOINT` to its address, set `PHOTOS_S3_REGION` to its region when it needs one, and allow `GET` and `PUT` with the `content-type` header from your web app's address in its CORS settings.
+
+To check that the storage refuses what it should (changed links, links that ran out, other file types, other websites), run the server's live storage test against it: `cd server && S3_LIVE_ENDPOINT=… S3_LIVE_BUCKET=… S3_LIVE_KEY_ID=… S3_LIVE_SECRET=… S3_LIVE_ORIGIN=<your web app's address> npx vitest run test/s3-live.test.ts` (it uses `security-test/` in the bucket and cleans up). The server uses path-style addresses (`<endpoint>/<bucket>/<key>`).
 
 ---
 
@@ -65,7 +67,8 @@ Any S3 service works the same way (Backblaze B2, MinIO, SeaweedFS, AWS S3). Set 
 
 منذ الإصدار 1.11.0 يمكنك إضافة صورة خاصة بك إلى أي عنصر في قوائمك، مثل ملصق مسلسل أو غلاف كتاب. افتح صفحة العنصر واختر **أضف صورة**.
 
-- **مساحة صورك:** 250 ميغابايت لكل حساب، أي نحو 3000 ملصق.
+- **الحجم:** تُصغَّر كل صورة على جهازك إلى عرض 600 بكسل وحجم لا يتجاوز 80 كيلوبايت، مع صورة مصغّرة للقوائم (نحو 4 كيلوبايت). لا تُقبل الصور التي تزيد على 50 ميغابكسل.
+- **مساحة صورك:** 250 ميغابايت لكل حساب، أي نحو 3000 ملصق. تغيير الصورة ممكن حتى لو امتلأت المساحة تقريبًا: تبقى القديمة حتى تُرفع الجديدة، وتعود إن لم تتّسع الجديدة.
 - **التشفير:** إذا كنت تستخدم التشفير، تُقفل الصورة على جهازك قبل رفعها، فلا يرى الخادم إلا نسخة مقفلة.
 - **النسخ الاحتياطية:** ملف النسخة الاحتياطية لا يحتوي على الصور، فهي تبقى على الخادم.
 - **الحذف:** حذف الصورة أو حذف عنصرها يحرّر مساحتها. صورة العنصر المحذوف تبقى 10 دقائق، فيعيدها **تراجع**.

@@ -5108,6 +5108,12 @@ abstract class AppLocalizations {
   /// **'That photo is too large.'**
   String get photoTooLarge;
 
+  /// No description provided for @photoTooManyPixels.
+  ///
+  /// In en, this message translates to:
+  /// **'That picture is too big to add (more than 50 megapixels). Try a smaller copy of it.'**
+  String get photoTooManyPixels;
+
   /// No description provided for @photoMissing.
   ///
   /// In en, this message translates to:

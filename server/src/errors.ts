@@ -24,6 +24,7 @@ export type ErrorCode =
   | 'photos_not_configured'
   | 'photo_too_large'
   | 'quota_full'
+  | 'not_uploaded'
   | 'storage_failed'
   | 'internal';
 

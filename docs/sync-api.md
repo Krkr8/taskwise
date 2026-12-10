@@ -36,6 +36,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 409 | `conflict` | `/auth/setup` when the account already exists; a reset link for a removed account; `/encryption…` when encryption is on, off or not finished already |
 | 409 | `encryption_key` | The `Taskwise-Key` header isn't the key the account is encrypted with (see [Encryption](#encryption)) |
 | 409 | `quota_full` | `POST /photos` when the account's photos would pass its quota |
+| 409 | `not_uploaded` | `POST /photos/{id}/done` before the photo is in the storage |
 | 409 | `username_taken` | `/auth/invite` with a name someone has |
 | 410 | `resync_required` | `GET /sync` with a `since` older than purged deletions (see [Tombstones](#tombstones-and-purging)) |
 | 413 | `payload_too_large` | Body over 1 MiB |
@@ -45,7 +46,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 500 | `internal` | Anything else (details only in the server log) |
 | 503 | `not_configured` | `/cron/daily` when `CRON_SECRET` is not set |
 | 503 | `setup_disabled` | `/auth/setup` and `/auth/owner-reset` when `SETUP_SECRET` is not set |
-| 502 | `storage_failed` | `DELETE /photos/{id}` when the photo storage didn't answer; the photo stays counted, try again later |
+| 502 | `storage_failed` | `DELETE /photos/{id}` or `POST /photos/{id}/done` when the photo storage didn't answer; the photo stays counted, try again later |
 | 503 | `push_failed` | `/place/…` when no reminder could be sent |
 
 ## Health
@@ -333,11 +334,12 @@ Without the settings `PHOTOS_S3_ENDPOINT`, `PHOTOS_S3_BUCKET`, `PHOTOS_S3_ACCESS
 All these endpoints need a device token. Photo ids are the app's UUIDs (letters, digits and `-`, at most 64).
 
 - `GET /photos` → `{"quotaBytes": 262144000, "usedBytes": 1234567, "maxBytes": 1048576}`.
-- `POST /photos` with `{"id": "<uuid>", "size": <bytes>}` counts the photo (asking again for the same id keeps the larger of the two sizes counted) and answers `201 {"url", "headers", "expiresAt"}`: `PUT` exactly `size` bytes to `url` with `headers` (the length is signed; browsers set it themselves). `409 quota_full` when it doesn't fit, `413 photo_too_large` over `maxBytes`. Needs the `Taskwise-Key` header when the account is encrypted, like a push, so that a device that doesn't know yet can't upload a plain photo. A sealed photo is `TWP1`, one byte with the key id's length, the key id, and the AES-GCM box of the JPEG (nonce, ciphertext, tag) with the associated data `taskwise photo 1:<id>`; see [encryption.md](encryption.md).
-- `GET /photos/{id}` → `{"url", "expiresAt"}`: `GET` the bytes from `url`. `404 not_found` for a photo this account doesn't have.
-- `DELETE /photos/{id}` deletes it from the storage and frees its space: `204`, also when it was gone already. `502 storage_failed` when the storage didn't answer.
+- `POST /photos` with `{"id": "<uuid>", "size": <bytes>, "thumbSize": <bytes>, "replaces": "<uuid>"}` (`thumbSize` and `replaces` are optional) counts the photo and its thumbnail and answers `201 {"url", "headers", "thumb": {"url", "headers"}, "expiresAt"}` (`thumb` only when `thumbSize` was sent). `PUT` exactly `size` bytes to `url` with `headers`, and the thumbnail to `thumb.url`: the length and `content-type: application/octet-stream` are signed (browsers set the length themselves). The photo named in `replaces` (the one this photo takes the place of on its item; the app deletes it once this one is up) doesn't count against the space, so a photo can be changed when the space is nearly full. Asking again for the same id keeps the larger size counted. `409 quota_full` when it doesn't fit, `413 photo_too_large` over `maxBytes` (or a thumbnail over 64 KiB). Needs the `Taskwise-Key` header when the account is encrypted, like a push, so that a device that doesn't know yet can't upload a plain photo. A sealed photo is `TWP1`, one byte with the key id's length, the key id, and the AES-GCM box of the JPEG (nonce, ciphertext, tag) with the associated data `taskwise photo 1:<id>` (`<id>.t` for its thumbnail); see [encryption.md](encryption.md).
+- `POST /photos/{id}/done` after the uploads: the server checks the storage and counts what's really there → `{"size"}`. `409 not_uploaded` when the photo isn't in the storage yet. Until this call other devices don't see the photo (`404`), and a photo whose upload isn't done within a day is forgotten by the daily job (bytes too).
+- `GET /photos/{id}` → `{"url", "expiresAt"}`: `GET` the bytes from `url`; `GET /photos/{id}?thumb=1` gives the thumbnail's link (the storage answers `404` for a photo stored without one). `404 not_found` for a photo this account doesn't have (or whose upload isn't done). Needs the `Taskwise-Key` header when the account is encrypted.
+- `DELETE /photos/{id}` deletes it and its thumbnail from the storage and frees its space: `204`, also when it was gone already. `502 storage_failed` when the storage didn't answer.
 
-A photo that was counted but never uploaded stays counted until the app deletes it. When the daily job deletes a removed account, its photos go too.
+`POST /photos`, `POST /photos/{id}/done` and `GET /photos/{id}` count toward a limit of 1,200 a 10 minutes per account: over it, `429 rate_limited` with `Retry-After` (seconds). When the daily job deletes a removed account, its photos go too; an account whose photos the storage couldn't delete waits for the next day.
 
 ## Daily job: `GET /cron/daily`
 

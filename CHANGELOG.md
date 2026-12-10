@@ -10,14 +10,19 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ### Added
 
-- **Photos for your list items:** give a series, a film or anything on your lists its own poster or cover. Open the item and choose **Add a photo**. It shows on the item's page and next to the item in your lists and search, on all your devices. Taskwise makes it small (600 pixels wide) before uploading, so each photo takes about 100 KB. Your account has 250 MB for photos, about 3,000 posters; the item page shows how much you've used.
-- With **encryption** on, a photo is locked on your device before it's uploaded, like your tasks.
+- **Photos for your list items:** give a series, a film or anything on your lists its own poster or cover. Open the item and choose **Add a photo**. It shows on the item's page and next to the item in your lists and search, on all your devices. Taskwise makes it small (600 pixels wide, at most 80 KB) before uploading, with a tiny thumbnail for your lists, so lists stay quick: they download only the thumbnails. Your account has 250 MB for photos, about 3,000 posters; the item page shows how much you've used. Changing a photo works even when your space is nearly full, and if the new one doesn't fit, the old one stays.
+- With **encryption** on, a photo and its thumbnail are locked on your device before they're uploaded, like your tasks.
 
 ### Changed
 
-- **Update the server** if you run your own. It adds a small table by itself. Photos also need S3 storage, such as Cloudflare R2, which has a free plan; [docs/photos.md](docs/photos.md) explains each step. Without it, everything else works and the apps don't offer photos.
+- **Update the server** if you run your own. It adds a small table by itself (and a column to it). Photos also need S3 storage, such as Cloudflare R2, which has a free plan; [docs/photos.md](docs/photos.md) explains each step. Without it, everything else works and the apps don't offer photos.
 - Older apps keep syncing and don't show photos. An item deleted on an older app keeps its photo on the server, where it still counts toward your 250 MB, so update all your devices.
 - The backup file doesn't contain photos. They stay on the server.
+- Pictures over 50 megapixels can't be added; save a smaller copy first.
+
+### Security
+
+- Upload links only take the exact size and type that was asked for, and run out after 15 minutes. A server answers at most 1,200 photo requests every 10 minutes per account. A device without your encryption key can't even get the link to a locked photo.
 
 ## [1.10.0] - 2026-12-09
 

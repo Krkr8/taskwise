@@ -3040,6 +3040,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoTooLarge => 'That photo is too large.';
 
   @override
+  String get photoTooManyPixels =>
+      'That picture is too big to add (more than 50 megapixels). Try a smaller copy of it.';
+
+  @override
   String get photoMissing => 'The photo isn\'t here yet.';
 
   @override

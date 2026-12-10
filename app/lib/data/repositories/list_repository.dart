@@ -226,17 +226,32 @@ class ListRepository extends RepositoryBase with JsonRecords {
       if (item.photoId != null) item,
   ];
 
-  /// Gives the item another photo (null: none). The old one is deleted on
-  /// the server; the new one must be stored and queued already.
-  Future<void> setPhoto(String itemId, String? photoId) =>
-      db.transaction(() async {
-        final item = await getItem(itemId);
-        if (item == null || item.photoId == photoId) return;
-        await saveItem(item.copyWith(photoId: () => photoId));
-        if (item.photoId case final old?) {
+  /// Gives the item another photo (null: none); a new one must be stored
+  /// and queued already. When the new one is waiting to upload, the old one
+  /// stays on the server until it's up (and comes back if the server
+  /// refuses it); otherwise the old one is deleted now.
+  Future<void> setPhoto(String itemId, String? photoId) => db.transaction(
+    () async {
+      final item = await getItem(itemId);
+      if (item == null || item.photoId == photoId) return;
+      await saveItem(item.copyWith(photoId: () => photoId));
+      final old = item.photoId;
+      if (old == null) return;
+      // What the old photo replaced itself, if it never got up.
+      final oldOp = await photos.pending(old);
+      final before = oldOp?.op == PhotoOp.upload.name ? oldOp?.replaces : null;
+      final newOp = photoId == null ? null : await photos.pending(photoId);
+      if (newOp?.op == PhotoOp.upload.name) {
+        await photos.setReplaces(photoId!, before ?? old);
+        if (oldOp?.op == PhotoOp.upload.name) {
           await photos.queue(old, PhotoOp.delete);
         }
-      });
+      } else {
+        await photos.queue(old, PhotoOp.delete);
+        if (before != null) await photos.queue(before, PhotoOp.delete);
+      }
+    },
+  );
 
   /// Tombstones the item, its seasons, episodes and logs; returns the time
   /// to pass to [restoreItem] for Undo.
@@ -620,11 +635,20 @@ class ListRepository extends RepositoryBase with JsonRecords {
     )..where((i) => i.id.equals(id))).getSingleOrNull();
     final photo = row == null || row.deleted ? null : toItem(row).photoId;
     if (photo != null) {
+      // A photo still waiting to upload keeps what it replaces (for Undo),
+      // and that one goes too.
+      final op = await photos.pending(photo);
+      final replaces = op?.op == PhotoOp.upload.name ? op?.replaces : null;
+      final later = at.add(photoKeptAfterDelete);
       await photos.queue(
         photo,
         PhotoOp.delete,
-        notBefore: at.add(photoKeptAfterDelete),
+        notBefore: later,
+        replaces: replaces,
       );
+      if (replaces != null) {
+        await photos.queue(replaces, PhotoOp.delete, notBefore: later);
+      }
     }
     await _tombstone(db.listItems, id, at);
     for (final table in <TableInfo<Table, Object?>>[
@@ -647,10 +671,23 @@ class ListRepository extends RepositoryBase with JsonRecords {
   Future<void> _restoreItemWithChildren(String id, DateTime at) async {
     await _revive(db.listItems, id, at);
     if ((await getItem(id))?.photoId case final photo?) {
-      // Its delete is still waiting, or this device can upload it again.
-      if (!await photos.cancelDelete(photo) &&
-          await photos.cached(photo) != null &&
-          await photos.pending(photo) == null) {
+      final cancelled = await photos.cancelDelete(photo);
+      final copy = await photos.cached(photo);
+      if (cancelled != null) {
+        // Its delete was still waiting. If it never got up, it goes up
+        // now, still replacing what it replaced.
+        if (cancelled.replaces case final replaced?) {
+          await photos.cancelDelete(replaced);
+        }
+        if (copy != null && copy.sealedKey == null) {
+          await photos.queue(
+            photo,
+            PhotoOp.upload,
+            replaces: cancelled.replaces,
+          );
+        }
+      } else if (copy != null && await photos.pending(photo) == null) {
+        // The delete ran: this device uploads its copy again.
         await photos.queue(photo, PhotoOp.upload);
       }
     }

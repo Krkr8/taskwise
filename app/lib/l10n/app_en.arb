@@ -985,6 +985,7 @@
   "photoNotPicture": "That file isn't a picture Taskwise can read. Try a JPEG or PNG.",
   "photoFull": "Your photo space is full. Remove some photos to add more.",
   "photoTooLarge": "That photo is too large.",
+  "photoTooManyPixels": "That picture is too big to add (more than 50 megapixels). Try a smaller copy of it.",
   "photoMissing": "The photo isn't here yet.",
   "photoLocked": "This photo is locked. Unlock encryption on this device to see it.",
   "photoSpace": "{used} of {quota} used",

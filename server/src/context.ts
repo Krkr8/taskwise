@@ -20,6 +20,8 @@ export interface PhotoDeps {
   storage: PhotoStorage;
   /** Bytes each account may use. */
   quotaBytes: number;
+  /** Photo links an account may ask for in 10 minutes (default 1200). */
+  linkLimit?: number;
 }
 
 /** Everything [createApp] needs; tests pass their own. */

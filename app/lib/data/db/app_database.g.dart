@@ -9734,8 +9734,25 @@ class $PhotoOpsTable extends PhotoOps
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _replacesMeta = const VerificationMeta(
+    'replaces',
+  );
   @override
-  List<GeneratedColumn> get $columns => [photoId, op, notBefore, attempts];
+  late final GeneratedColumn<String> replaces = GeneratedColumn<String>(
+    'replaces',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    photoId,
+    op,
+    notBefore,
+    attempts,
+    replaces,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -9775,6 +9792,12 @@ class $PhotoOpsTable extends PhotoOps
         attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
       );
     }
+    if (data.containsKey('replaces')) {
+      context.handle(
+        _replacesMeta,
+        replaces.isAcceptableOrUnknown(data['replaces']!, _replacesMeta),
+      );
+    }
     return context;
   }
 
@@ -9800,6 +9823,10 @@ class $PhotoOpsTable extends PhotoOps
         DriftSqlType.int,
         data['${effectivePrefix}attempts'],
       )!,
+      replaces: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}replaces'],
+      ),
     );
   }
 
@@ -9814,11 +9841,16 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
   final String op;
   final int notBefore;
   final int attempts;
+
+  /// The photo this one replaces on its item (schema 9): deleted once this
+  /// one is uploaded, put back if the server refuses this one.
+  final String? replaces;
   const PhotoOpRow({
     required this.photoId,
     required this.op,
     required this.notBefore,
     required this.attempts,
+    this.replaces,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9827,6 +9859,9 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
     map['op'] = Variable<String>(op);
     map['not_before'] = Variable<int>(notBefore);
     map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || replaces != null) {
+      map['replaces'] = Variable<String>(replaces);
+    }
     return map;
   }
 
@@ -9836,6 +9871,9 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
       op: Value(op),
       notBefore: Value(notBefore),
       attempts: Value(attempts),
+      replaces: replaces == null && nullToAbsent
+          ? const Value.absent()
+          : Value(replaces),
     );
   }
 
@@ -9849,6 +9887,7 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
       op: serializer.fromJson<String>(json['op']),
       notBefore: serializer.fromJson<int>(json['notBefore']),
       attempts: serializer.fromJson<int>(json['attempts']),
+      replaces: serializer.fromJson<String?>(json['replaces']),
     );
   }
   @override
@@ -9859,6 +9898,7 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
       'op': serializer.toJson<String>(op),
       'notBefore': serializer.toJson<int>(notBefore),
       'attempts': serializer.toJson<int>(attempts),
+      'replaces': serializer.toJson<String?>(replaces),
     };
   }
 
@@ -9867,11 +9907,13 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
     String? op,
     int? notBefore,
     int? attempts,
+    Value<String?> replaces = const Value.absent(),
   }) => PhotoOpRow(
     photoId: photoId ?? this.photoId,
     op: op ?? this.op,
     notBefore: notBefore ?? this.notBefore,
     attempts: attempts ?? this.attempts,
+    replaces: replaces.present ? replaces.value : this.replaces,
   );
   PhotoOpRow copyWithCompanion(PhotoOpsCompanion data) {
     return PhotoOpRow(
@@ -9879,6 +9921,7 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
       op: data.op.present ? data.op.value : this.op,
       notBefore: data.notBefore.present ? data.notBefore.value : this.notBefore,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      replaces: data.replaces.present ? data.replaces.value : this.replaces,
     );
   }
 
@@ -9888,13 +9931,14 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
           ..write('photoId: $photoId, ')
           ..write('op: $op, ')
           ..write('notBefore: $notBefore, ')
-          ..write('attempts: $attempts')
+          ..write('attempts: $attempts, ')
+          ..write('replaces: $replaces')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(photoId, op, notBefore, attempts);
+  int get hashCode => Object.hash(photoId, op, notBefore, attempts, replaces);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9902,7 +9946,8 @@ class PhotoOpRow extends DataClass implements Insertable<PhotoOpRow> {
           other.photoId == this.photoId &&
           other.op == this.op &&
           other.notBefore == this.notBefore &&
-          other.attempts == this.attempts);
+          other.attempts == this.attempts &&
+          other.replaces == this.replaces);
 }
 
 class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
@@ -9910,12 +9955,14 @@ class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
   final Value<String> op;
   final Value<int> notBefore;
   final Value<int> attempts;
+  final Value<String?> replaces;
   final Value<int> rowid;
   const PhotoOpsCompanion({
     this.photoId = const Value.absent(),
     this.op = const Value.absent(),
     this.notBefore = const Value.absent(),
     this.attempts = const Value.absent(),
+    this.replaces = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PhotoOpsCompanion.insert({
@@ -9923,6 +9970,7 @@ class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
     required String op,
     required int notBefore,
     this.attempts = const Value.absent(),
+    this.replaces = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : photoId = Value(photoId),
        op = Value(op),
@@ -9932,6 +9980,7 @@ class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
     Expression<String>? op,
     Expression<int>? notBefore,
     Expression<int>? attempts,
+    Expression<String>? replaces,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9939,6 +9988,7 @@ class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
       if (op != null) 'op': op,
       if (notBefore != null) 'not_before': notBefore,
       if (attempts != null) 'attempts': attempts,
+      if (replaces != null) 'replaces': replaces,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9948,6 +9998,7 @@ class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
     Value<String>? op,
     Value<int>? notBefore,
     Value<int>? attempts,
+    Value<String?>? replaces,
     Value<int>? rowid,
   }) {
     return PhotoOpsCompanion(
@@ -9955,6 +10006,7 @@ class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
       op: op ?? this.op,
       notBefore: notBefore ?? this.notBefore,
       attempts: attempts ?? this.attempts,
+      replaces: replaces ?? this.replaces,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9974,6 +10026,9 @@ class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
     if (attempts.present) {
       map['attempts'] = Variable<int>(attempts.value);
     }
+    if (replaces.present) {
+      map['replaces'] = Variable<String>(replaces.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9987,6 +10042,7 @@ class PhotoOpsCompanion extends UpdateCompanion<PhotoOpRow> {
           ..write('op: $op, ')
           ..write('notBefore: $notBefore, ')
           ..write('attempts: $attempts, ')
+          ..write('replaces: $replaces, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -15255,6 +15311,7 @@ typedef $$PhotoOpsTableCreateCompanionBuilder = PhotoOpsCompanion Function({
   required String op,
   required int notBefore,
   Value<int> attempts,
+  Value<String?> replaces,
   Value<int> rowid,
 });
 typedef $$PhotoOpsTableUpdateCompanionBuilder = PhotoOpsCompanion Function({
@@ -15262,6 +15319,7 @@ typedef $$PhotoOpsTableUpdateCompanionBuilder = PhotoOpsCompanion Function({
   Value<String> op,
   Value<int> notBefore,
   Value<int> attempts,
+  Value<String?> replaces,
   Value<int> rowid,
 });
 
@@ -15291,6 +15349,11 @@ class $$PhotoOpsTableFilterComposer
 
   ColumnFilters<int> get attempts => $composableBuilder(
     column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get replaces => $composableBuilder(
+    column: $table.replaces,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -15323,6 +15386,11 @@ class $$PhotoOpsTableOrderingComposer
     column: $table.attempts,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get replaces => $composableBuilder(
+    column: $table.replaces,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PhotoOpsTableAnnotationComposer
@@ -15345,6 +15413,9 @@ class $$PhotoOpsTableAnnotationComposer
 
   GeneratedColumn<int> get attempts =>
       $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get replaces =>
+      $composableBuilder(column: $table.replaces, builder: (column) => column);
 }
 
 class $$PhotoOpsTableTableManager
@@ -15382,12 +15453,14 @@ class $$PhotoOpsTableTableManager
                 Value<String> op = const Value.absent(),
                 Value<int> notBefore = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
+                Value<String?> replaces = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhotoOpsCompanion(
                 photoId: photoId,
                 op: op,
                 notBefore: notBefore,
                 attempts: attempts,
+                replaces: replaces,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -15396,12 +15469,14 @@ class $$PhotoOpsTableTableManager
                 required String op,
                 required int notBefore,
                 Value<int> attempts = const Value.absent(),
+                Value<String?> replaces = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhotoOpsCompanion.insert(
                 photoId: photoId,
                 op: op,
                 notBefore: notBefore,
                 attempts: attempts,
+                replaces: replaces,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -7,7 +7,7 @@ export interface SignedUpload {
 }
 
 /**
- * Where photo bytes live (S3: Cloudflare R2 in production, MinIO in tests).
+ * Where photo bytes live (S3: Cloudflare R2 in production, SeaweedFS in local tests).
  * The keys stay on the server; devices only get short-lived links.
  */
 export interface PhotoStorage {
@@ -17,7 +17,12 @@ export interface PhotoStorage {
   downloadUrl(key: string, seconds: number): Promise<string>;
   /** Deletes [key]; a key that isn't there counts as deleted. */
   remove(key: string): Promise<void>;
+  /** The stored size of [key] in bytes, or null when it isn't there. */
+  size(key: string): Promise<number | null>;
 }
+
+/** The only type an upload link takes (photos are JPEG, or sealed bytes). */
+export const photoContentType = 'application/octet-stream';
 
 export interface S3Settings {
   /** For R2: `https://<account id>.r2.cloudflarestorage.com`. */
@@ -51,8 +56,9 @@ export class S3PhotoStorage implements PhotoStorage {
   }
 
   async uploadUrl(key: string, size: number, seconds: number): Promise<SignedUpload> {
-    // The length is signed, so the link can't upload more than was counted.
-    const headers = { 'content-length': String(size) };
+    // The length and type are signed, so the link can't upload more than
+    // was counted, or something a browser would treat as a page.
+    const headers = { 'content-length': String(size), 'content-type': photoContentType };
     const signed = await this.client.sign(this.objectUrl(key, seconds), {
       method: 'PUT',
       headers,
@@ -75,5 +81,13 @@ export class S3PhotoStorage implements PhotoStorage {
     if (!response.ok && response.status !== 404) {
       throw new Error(`Storage answered ${response.status} to a delete`);
     }
+  }
+
+  async size(key: string): Promise<number | null> {
+    const response = await this.client.fetch(this.objectUrl(key), { method: 'HEAD' });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Storage answered ${response.status} to a size check`);
+    const length = Number(response.headers.get('content-length'));
+    return Number.isFinite(length) ? length : null;
   }
 }

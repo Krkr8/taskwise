@@ -65,6 +65,8 @@ class _ItemPhotoPanelState extends ConsumerState<ItemPhotoPanel> {
       await ref.read(photoServiceProvider).addPhoto(widget.item.id, bytes);
     } on PhotoFormatException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.photoNotPicture)));
+    } on PhotoTooBigException {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.photoTooManyPixels)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -223,8 +225,9 @@ class ItemPhotoImage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
-    final view = ref.watch(photoViewProvider(photoId)).value;
+    final view = ref
+        .watch((small ? photoThumbProvider : photoViewProvider)(photoId))
+        .value;
     if (view case PhotoReady(:final bytes)) {
       return Image.memory(
         bytes,
@@ -232,8 +235,17 @@ class ItemPhotoImage extends ConsumerWidget {
         gaplessPlayback: true,
         cacheWidth: small ? 120 : null,
         semanticLabel: l10n.photoLabel,
+        // Bytes that aren't a picture show the placeholder, not an error.
+        errorBuilder: (context, _, _) =>
+            _placeholder(context, const PhotoMissing()),
       );
     }
+    return _placeholder(context, view);
+  }
+
+  Widget _placeholder(BuildContext context, PhotoView? view) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     final locked = view is PhotoLocked;
     return ColoredBox(
       color: scheme.surfaceContainerHighest,

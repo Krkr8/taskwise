@@ -126,6 +126,9 @@ typedef PhotoQuota = ({int quotaBytes, int usedBytes, int maxBytes});
 /// Where to PUT a photo's bytes, with exactly these headers.
 typedef PhotoUpload = ({Uri url, Map<String, String> headers});
 
+/// The upload links of a photo and its thumbnail (null when none was asked).
+typedef PhotoUploads = ({PhotoUpload photo, PhotoUpload? thumb});
+
 /// HTTP client for the sync API (docs/sync-api.md).
 class SyncApi {
   SyncApi({
@@ -611,18 +614,49 @@ class SyncApi {
     );
   }
 
-  /// Counts photo [id] of [size] bytes and gets its upload link.
-  Future<PhotoUpload> photoUpload(String id, int size) async {
-    final json = await _send('POST', '/photos', body: {'id': id, 'size': size});
-    return (
+  /// Counts photo [id] of [size] bytes and its thumbnail of [thumbSize],
+  /// and gets their upload links. The photo it [replaces] (deleted once
+  /// this one is up) doesn't count against the space.
+  Future<PhotoUploads> photoUpload(
+    String id,
+    int size, {
+    int? thumbSize,
+    String? replaces,
+  }) async {
+    final json = await _send(
+      'POST',
+      '/photos',
+      body: {
+        'id': id,
+        'size': size,
+        'thumbSize': ?thumbSize,
+        'replaces': ?replaces,
+      },
+    );
+    PhotoUpload link(Map<String, Object?> json) => (
       url: Uri.parse(json['url']! as String),
       headers: (json['headers']! as Map).cast<String, String>(),
     );
+    return (
+      photo: link(json),
+      thumb: switch (json['thumb']) {
+        final Map<String, Object?> thumb => link(thumb),
+        _ => null,
+      },
+    );
   }
 
-  /// The download link of photo [id].
-  Future<Uri> photoDownload(String id) async => Uri.parse(
-    (await _send('GET', '/photos/${Uri.encodeComponent(id)}'))['url']!
+  /// Tells the server photo [id] (and its thumbnail) is uploaded; it then
+  /// counts what's stored. Throws 409 `not_uploaded` when it isn't there.
+  Future<void> photoDone(String id) =>
+      _send('POST', '/photos/${Uri.encodeComponent(id)}/done');
+
+  /// The download link of photo [id], or of its [thumb]nail.
+  Future<Uri> photoDownload(String id, {bool thumb = false}) async => Uri.parse(
+    (await _send(
+          'GET',
+          '/photos/${Uri.encodeComponent(id)}${thumb ? '?thumb=1' : ''}',
+        ))['url']!
         as String,
   );
 

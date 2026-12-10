@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -146,12 +147,20 @@ class FakeSyncServer {
   /// photos (404 `photos_not_configured`).
   int? photoQuota = 250 * 1024 * 1024;
 
-  /// Photos counted on the server (id → size) and the bytes in storage.
+  /// Photos counted on the server (id → size of the photo and its
+  /// thumbnail), the ones whose upload was confirmed, and the bytes in
+  /// storage (photos and thumbnails apart).
   final photoSizes = <String, int>{};
+  final photoUploaded = <String>{};
   final photoObjects = <String, Uint8List>{};
+  final photoThumbs = <String, Uint8List>{};
+  final _photoLengths = <String, int>{};
 
   /// The next this many uploads to the storage fail.
   int photoUploadFailures = 0;
+
+  /// The next this many photo link requests answer 429 `rate_limited`.
+  int photoRateLimited = 0;
 
   /// Requests seen, as "METHOD /path".
   final requests = <String>[];
@@ -362,6 +371,7 @@ class FakeSyncServer {
         path,
         body,
         request.headers['taskwise-key'],
+        thumb: request.url.queryParameters['thumb'] == '1',
       );
     }
     if (path == '/devices') return _json({'devices': devices.values.toList()});
@@ -407,8 +417,9 @@ class FakeSyncServer {
     String method,
     String path,
     Map<String, Object?>? body,
-    String? key,
-  ) {
+    String? key, {
+    bool thumb = false,
+  }) {
     final quota = photoQuota;
     if (quota == null) return _error(404, 'photos_not_configured');
     int used() => photoSizes.values.fold(0, (a, b) => a + b);
@@ -419,36 +430,70 @@ class FakeSyncServer {
         'maxBytes': 1024 * 1024,
       });
     }
+    if (method != 'DELETE' && photoRateLimited > 0) {
+      photoRateLimited--;
+      return _error(429, 'rate_limited');
+    }
     if (path == '/photos' && method == 'POST') {
       if (key != keyId) return _error(409, 'encryption_key');
       final id = body!['id']! as String;
       final size = body['size']! as int;
+      final thumbSize = body['thumbSize'] as int?;
+      final replaces = body['replaces'] as String?;
       if (size > 1024 * 1024) return _error(413, 'photo_too_large');
-      if (used() - (photoSizes[id] ?? 0) + size > quota) {
-        return _error(409, 'quota_full');
-      }
-      photoSizes[id] = size;
+      final counted = size + (thumbSize ?? 0);
+      final others =
+          used() -
+          (photoSizes[id] ?? 0) -
+          (replaces == null || replaces == id ? 0 : photoSizes[replaces] ?? 0);
+      if (others + counted > quota) return _error(409, 'quota_full');
+      photoSizes[id] = max(photoSizes[id] ?? 0, counted);
+      photoUploaded.remove(id);
+      _photoLengths[id] = size;
+      if (thumbSize != null) _photoLengths['$id.t'] = thumbSize;
+      Map<String, Object?> link(String name, int length) => {
+        'url': 'https://storage.test/b/$name?sig=put',
+        'headers': {
+          'content-length': '$length',
+          'content-type': 'application/octet-stream',
+        },
+      };
       return _json({
-        'url': 'https://storage.test/b/$id?sig=put',
-        'headers': {'content-length': '$size'},
+        ...link(id, size),
+        if (thumbSize != null) 'thumb': link('$id.t', thumbSize),
         'expiresAt': '2099-01-01T00:00:00.000Z',
       }, 201);
     }
+    if (path.endsWith('/done') && method == 'POST') {
+      final id = path.substring('/photos/'.length, path.length - 5);
+      if (!photoSizes.containsKey(id)) return _error(404, 'not_found');
+      final photo = photoObjects[id];
+      if (photo == null) return _error(409, 'not_uploaded');
+      photoSizes[id] = photo.length + (photoThumbs[id]?.length ?? 0);
+      photoUploaded.add(id);
+      return _json({'size': photoSizes[id]});
+    }
     final id = path.substring('/photos/'.length);
     if (method == 'GET') {
-      if (!photoSizes.containsKey(id)) return _error(404, 'not_found');
+      if (key != keyId) return _error(409, 'encryption_key');
+      if (!photoUploaded.contains(id)) return _error(404, 'not_found');
       return _json({
-        'url': 'https://storage.test/b/$id?sig=get',
+        'url': 'https://storage.test/b/$id${thumb ? '.t' : ''}?sig=get',
         'expiresAt': '2099-01-01T00:00:00.000Z',
       });
     }
     photoSizes.remove(id);
+    photoUploaded.remove(id);
     photoObjects.remove(id);
+    photoThumbs.remove(id);
     return http.Response('', 204);
   }
 
   http.Response _storage(http.Request request) {
-    final id = request.url.pathSegments.last;
+    final name = request.url.pathSegments.last;
+    final isThumb = name.endsWith('.t');
+    final id = isThumb ? name.substring(0, name.length - 2) : name;
+    final objects = isThumb ? photoThumbs : photoObjects;
     if (request.headers.containsKey('authorization')) {
       return http.Response('<Error>two auths</Error>', 400);
     }
@@ -457,13 +502,15 @@ class FakeSyncServer {
         photoUploadFailures--;
         return http.Response('<Error>down</Error>', 500);
       }
-      if (request.bodyBytes.length != photoSizes[id]) {
-        return http.Response('<Error>length</Error>', 403);
+      // The length and type are signed.
+      if (request.bodyBytes.length != _photoLengths[name] ||
+          request.headers['content-type'] != 'application/octet-stream') {
+        return http.Response('<Error>signature</Error>', 403);
       }
-      photoObjects[id] = Uint8List.fromList(request.bodyBytes);
+      objects[id] = Uint8List.fromList(request.bodyBytes);
       return http.Response('', 200);
     }
-    final bytes = photoObjects[id];
+    final bytes = objects[id];
     return bytes == null
         ? http.Response('<Error>NoSuchKey</Error>', 404)
         : http.Response.bytes(bytes, 200);

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
 
+import '../data/db/app_database.dart';
 import '../data/repositories/list_repository.dart';
 import '../data/repositories/photo_repository.dart';
 import '../encryption/vault.dart';
@@ -34,7 +35,7 @@ final class PhotoLocked extends PhotoView {
   const PhotoLocked();
 }
 
-/// Why a photo was taken off its item.
+/// Why a photo was taken off its item (or the one before put back).
 enum PhotoProblem { full, tooLarge }
 
 /// Adds and removes item photos, uploads and deletes them on the server
@@ -44,15 +45,23 @@ class PhotoService {
   PhotoService({
     required this.lists,
     required this.context,
+    bool Function()? locked,
     DateTime Function()? clock,
     this.onProblem,
     this.autoRun = true,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? DateTime.now,
+       _locked = locked ?? _never;
+
+  static bool _never() => false;
 
   final ListRepository lists;
 
   /// The signed-in API and key, asked anew for every run.
   final PhotoContext? Function() context;
+
+  /// Whether the account is encrypted and this device doesn't have the key
+  /// yet (then [context] is null, and photos show as locked).
+  final bool Function() _locked;
   final DateTime Function() _clock;
 
   /// Called when the server refuses a photo.
@@ -77,12 +86,14 @@ class PhotoService {
 
   /// Shrinks [picked] (any picture file), keeps it and makes it [itemId]'s
   /// photo; it's uploaded when the server can be reached. Throws
-  /// [PhotoFormatException] for a file that isn't a picture.
+  /// [PhotoFormatException] for a file that isn't a picture, and
+  /// [PhotoTooBigException] for one with too many pixels.
   Future<String> addPhoto(String itemId, Uint8List picked) async {
-    final bytes = await shrinkPhoto(picked);
+    final shrunk = await shrinkPhoto(picked);
     final id = _uuid.v7();
     await lists.db.transaction(() async {
-      await _repo.store(id, bytes);
+      await _repo.store(id, shrunk.photo);
+      await _repo.store(photoThumbId(id), shrunk.thumb);
       await _repo.queue(id, PhotoOp.upload);
       await lists.setPhoto(itemId, id);
     });
@@ -100,32 +111,88 @@ class PhotoService {
     final cached = await _repo.cached(id);
     if (cached != null) return PhotoReady(cached.bytes);
     final context = this.context();
-    if (context == null) return const PhotoMissing();
+    if (context == null) return _offline();
+    return await _fetch(context, id) ?? const PhotoMissing();
+  }
+
+  /// [id]'s thumbnail (list rows): this device's copy, made from the photo
+  /// here, or from the server; for a photo stored without one, made from
+  /// the photo.
+  Future<PhotoView> loadThumb(String id) async {
+    final thumbId = photoThumbId(id);
+    final cached = await _repo.cached(thumbId);
+    if (cached != null) return PhotoReady(cached.bytes);
+    final photo = await _repo.cached(id);
+    if (photo != null) return _keepThumb(id, photo.bytes, photo.sealedKey);
+    final context = this.context();
+    if (context == null) return _offline();
+    final thumb = await _fetch(context, id, thumb: true);
+    if (thumb != null) return thumb;
+    return switch (await load(id)) {
+      PhotoReady(:final bytes) => _keepThumb(id, bytes, ''),
+      final view => view,
+    };
+  }
+
+  PhotoView _offline() =>
+      _locked() ? const PhotoLocked() : const PhotoMissing();
+
+  Future<PhotoView> _keepThumb(
+    String id,
+    Uint8List photo,
+    String? sealedKey,
+  ) async {
+    try {
+      final thumb = await photoThumb(photo);
+      await _repo.store(photoThumbId(id), thumb, sealedKey: sealedKey);
+      return PhotoReady(thumb);
+    } on PhotoFormatException {
+      return const PhotoMissing();
+    }
+  }
+
+  /// Downloads [id] (or its [thumb]nail), opens it and keeps it; null when
+  /// the storage doesn't have it.
+  Future<PhotoView?> _fetch(
+    PhotoContext context,
+    String id, {
+    bool thumb = false,
+  }) async {
+    final name = thumb ? photoThumbId(id) : id;
     final Uint8List? bytes;
     try {
       bytes = await context.api.getPhotoBytes(
-        await context.api.photoDownload(id),
+        await context.api.photoDownload(id, thumb: thumb),
       );
     } on SyncApiException catch (e) {
-      appLog.info('photos', 'Could not download a photo: ${e.message}');
+      appLog.info('photos', 'Could not download a photo: ${_why(e)}');
+      // The account's key changed and this device doesn't have it (yet).
+      if (e is SyncHttpException && e.code == 'encryption_key') {
+        return const PhotoLocked();
+      }
       return const PhotoMissing();
     }
-    if (bytes == null) return const PhotoMissing();
+    if (bytes == null) return null;
     final key = sealedPhotoKey(bytes);
     if (key == null) {
-      await _repo.store(id, bytes, sealedKey: '');
+      await _repo.store(name, bytes, sealedKey: '');
       return PhotoReady(bytes);
     }
     final vault = context.vault;
     if (vault == null || vault.keyId != key) return const PhotoLocked();
     try {
-      final plain = await vault.openPhoto(id, bytes);
-      await _repo.store(id, plain, sealedKey: key);
+      final plain = await vault.openPhoto(name, bytes);
+      await _repo.store(name, plain, sealedKey: key);
       return PhotoReady(plain);
     } on VaultException {
       return const PhotoLocked();
     }
   }
+
+  /// What went wrong, for the log: a code, never a message (a network
+  /// error's message can hold the storage's address).
+  static String _why(SyncApiException e) =>
+      e is SyncHttpException ? e.code : 'offline';
 
   /// Downloads every item's photo this device doesn't have (before the
   /// account's encryption changes, so that [run] can re-upload them all).
@@ -156,8 +223,18 @@ class PhotoService {
   Future<void> _runOnce() async {
     final context = this.context();
     if (context == null || _disposed) return;
-    if (!await _process(context)) return;
-    if (await _matchEncryption(context)) await _process(context);
+    if (!await _processAll(context)) return;
+    if (await _matchEncryption(context)) await _processAll(context);
+  }
+
+  /// [_process] again while what it did made more work due (an upload
+  /// makes the photo it replaced go), a few rounds at most.
+  Future<bool> _processAll(PhotoContext context) async {
+    for (var round = 0; round < 4; round++) {
+      if (!await _process(context)) return false;
+      if ((await _repo.due()).isEmpty) break;
+    }
+    return true;
   }
 
   /// False when the server can't take photos now (offline, no photos).
@@ -173,20 +250,22 @@ class PhotoService {
       if (_disposed) return false;
       try {
         if (op.op == PhotoOp.upload.name) {
-          await _upload(context, op.photoId);
+          await _upload(context, op);
         } else {
           await context.api.deletePhoto(op.photoId);
           await _repo.done(op.photoId);
         }
-      } on SyncNetworkException catch (e) {
-        appLog.info('photos', 'Photo ${op.op} waits: ${e.message}');
+      } on SyncNetworkException {
+        appLog.info('photos', 'Photo ${op.op} waits: offline');
         await _repo.failed(op.photoId);
         return false;
       } on SyncHttpException catch (e) {
         switch (e.code) {
           case 'photos_not_configured' || 'not_found' when e.status == 404:
-            // No photos on this server (now): ask again later, not every
-            // 30 seconds.
+          case 'rate_limited':
+            // No photos on this server (now), or too many asked for: ask
+            // again later, not every 30 seconds.
+            appLog.info('photos', 'Photos wait: ${e.code}');
             for (final waiting in due) {
               await _repo.failed(waiting.photoId);
             }
@@ -194,9 +273,9 @@ class PhotoService {
           case 'encryption_key':
             return false; // The next sync learns the new key.
           case 'quota_full':
-            await _rejected(op.photoId, PhotoProblem.full);
+            await _rejected(op, PhotoProblem.full);
           case 'photo_too_large':
-            await _rejected(op.photoId, PhotoProblem.tooLarge);
+            await _rejected(op, PhotoProblem.tooLarge);
           default:
             appLog.warning('photos', 'Photo ${op.op} failed: ${e.code}');
             await _repo.failed(op.photoId);
@@ -206,32 +285,63 @@ class PhotoService {
     return true;
   }
 
-  Future<void> _upload(PhotoContext context, String id) async {
+  Future<void> _upload(PhotoContext context, PhotoOpRow op) async {
+    final id = op.photoId;
+    final thumbId = photoThumbId(id);
     final row = await _repo.cached(id);
     if (row == null) {
       await _repo.done(id); // Nothing left to upload.
       return;
     }
+    var thumb = (await _repo.cached(thumbId))?.bytes;
+    if (thumb == null) {
+      try {
+        thumb = await photoThumb(row.bytes);
+        await _repo.store(thumbId, thumb);
+      } on PhotoFormatException {
+        thumb = null;
+      }
+    }
     final vault = context.vault;
     final bytes = vault == null
         ? row.bytes
         : await vault.sealPhoto(id, row.bytes);
-    final upload = await context.api.photoUpload(id, bytes.length);
-    await context.api.putPhotoBytes(upload, bytes);
+    final thumbBytes = thumb == null || vault == null
+        ? thumb
+        : await vault.sealPhoto(thumbId, thumb);
+    final links = await context.api.photoUpload(
+      id,
+      bytes.length,
+      thumbSize: thumbBytes?.length,
+      replaces: op.replaces,
+    );
+    await context.api.putPhotoBytes(links.photo, bytes);
+    if ((links.thumb, thumbBytes) case (final link?, final thumbBytes?)) {
+      await context.api.putPhotoBytes(link, thumbBytes);
+    }
+    await context.api.photoDone(id);
     await lists.db.transaction(() async {
       await _repo.setSealedKey(id, vault?.keyId ?? '');
+      await _repo.setSealedKey(thumbId, vault?.keyId ?? '');
       await _repo.done(id);
+      // The photo it replaced goes now that this one is up.
+      if (op.replaces case final replaced?) {
+        await _repo.queue(replaced, PhotoOp.delete);
+      }
     });
   }
 
-  /// The server refused photo [id]: it comes off its item.
-  Future<void> _rejected(String id, PhotoProblem problem) async {
+  /// The server refused [op]'s photo: it comes off its item, and the photo
+  /// it replaced (still on the server) goes back.
+  Future<void> _rejected(PhotoOpRow op, PhotoProblem problem) async {
+    final id = op.photoId;
     await lists.db.transaction(() async {
       await _repo.done(id);
       for (final item in await lists.itemsWithPhotos()) {
-        if (item.photoId == id) await lists.setPhoto(item.id, null);
+        if (item.photoId == id) await lists.setPhoto(item.id, op.replaces);
       }
       await _repo.forget(id);
+      await _repo.forget(photoThumbId(id));
     });
     onProblem?.call(problem);
   }
@@ -249,8 +359,11 @@ class PhotoService {
       }
       if (await _repo.pending(old) != null) continue;
       final id = _uuid.v7();
+      final thumb = await _repo.cached(photoThumbId(old));
       await lists.db.transaction(() async {
         await _repo.store(id, row.bytes);
+        if (thumb != null) await _repo.store(photoThumbId(id), thumb.bytes);
+        // The old one stays until this one is up (setPhoto links them).
         await _repo.queue(id, PhotoOp.upload);
         await lists.setPhoto(item.id, id);
       });

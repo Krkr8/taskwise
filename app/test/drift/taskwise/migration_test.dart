@@ -208,4 +208,21 @@ void main() {
     expect(await db.select(db.syncOutbox).get(), isEmpty);
     await db.close();
   });
+
+  test('v8 to v9 keeps the photo outbox; nothing replaces another', () async {
+    final schema = await verifier.schemaAt(8);
+    schema.rawDatabase.execute(
+      'INSERT INTO photo_ops (photo_id, op, not_before, attempts) '
+      "VALUES ('p1', 'upload', 5, 1)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 9);
+    final op = await db.select(db.photoOps).getSingle();
+    expect(
+      (op.photoId, op.op, op.notBefore, op.attempts),
+      ('p1', 'upload', 5, 1),
+    );
+    expect(op.replaces, null);
+    await db.close();
+  });
 }

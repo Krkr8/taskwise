@@ -239,6 +239,10 @@ class PhotoOps extends Table {
   IntColumn get notBefore => integer()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
 
+  /// The photo this one replaces on its item (schema 9): deleted once this
+  /// one is uploaded, put back if the server refuses this one.
+  TextColumn get replaces => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {photoId};
 }

@@ -53,8 +53,14 @@ class PhotoRepository {
   // ------------------------------------------------------------- outbox
 
   /// Plans [op] for [id] (replacing what was planned for it), not before
-  /// [notBefore] (now when null).
-  Future<void> queue(String id, PhotoOp op, {DateTime? notBefore}) => db
+  /// [notBefore] (now when null). [replaces]: the photo [id] replaces on its
+  /// item (see [PhotoOps.replaces]).
+  Future<void> queue(
+    String id,
+    PhotoOp op, {
+    DateTime? notBefore,
+    String? replaces,
+  }) => db
       .into(db.photoOps)
       .insertOnConflictUpdate(
         PhotoOpsCompanion.insert(
@@ -62,20 +68,28 @@ class PhotoRepository {
           op: op.name,
           notBefore: notBefore?.millisecondsSinceEpoch ?? _now,
           attempts: const Value(0),
+          replaces: Value(replaces),
         ),
+      );
+
+  /// Sets what waiting [id] replaces.
+  Future<void> setReplaces(String id, String? replaces) =>
+      (db.update(db.photoOps)..where((o) => o.photoId.equals(id))).write(
+        PhotoOpsCompanion(replaces: Value(replaces)),
       );
 
   Future<PhotoOpRow?> pending(String id) => (db.select(
     db.photoOps,
   )..where((o) => o.photoId.equals(id))).getSingleOrNull();
 
-  /// Drops a planned delete of [id]; false when none was planned.
-  Future<bool> cancelDelete(String id) async =>
-      await (db.delete(db.photoOps)..where(
-            (o) => o.photoId.equals(id) & o.op.equals(PhotoOp.delete.name),
-          ))
-          .go() >
-      0;
+  /// Drops a planned delete of [id] and gives it; null when none was
+  /// planned.
+  Future<PhotoOpRow?> cancelDelete(String id) => db.transaction(() async {
+    final op = await pending(id);
+    if (op == null || op.op != PhotoOp.delete.name) return null;
+    await done(id);
+    return op;
+  });
 
   /// What is due now, oldest first.
   Future<List<PhotoOpRow>> due() =>
