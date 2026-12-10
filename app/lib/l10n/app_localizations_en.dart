@@ -3130,7 +3130,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lessonsOpenSubject => 'Open subject';
 
   @override
-  String get listsEpisodesPerSeason => 'Episodes in each season';
+  String get listsEpisodesPerSeason => 'Episodes per season';
 
   @override
   String get listsPartsCount => 'Number of parts';

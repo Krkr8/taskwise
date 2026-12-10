@@ -877,7 +877,7 @@
   "listsMarkSeasonWatched": "علّم الموسم كمشاهَد",
   "groupClasses": "محاضرات هذا الأسبوع",
   "lessonsOpenSubject": "افتح المادة",
-  "listsEpisodesPerSeason": "عدد الحلقات في كل موسم",
+  "listsEpisodesPerSeason": "الحلقات في كل موسم",
   "listsPartsCount": "عدد الأجزاء",
   "listsParts": "الأجزاء",
   "listsSeasonsChip": "{count, plural, =1{موسم واحد} =2{موسمان} few{{count} مواسم} many{{count} موسمًا} other{{count} موسم}}",

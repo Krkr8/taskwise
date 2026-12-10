@@ -246,6 +246,31 @@ void main() {
     );
   });
 
+  testWidgets('the Semester grades show their names, and are saved so they '
+      'still read right in the other language', (tester) async {
+    final app = await ListsTestApp.start(tester);
+    await makeSemester(app);
+    await app.settle();
+    await app.tapText('Semesters');
+    await app.tapText('Autumn');
+    await app.tap(find.byTooltip('Edit semester'));
+    expect(find.widgetWithText(TextField, 'Very good'), findsOneWidget);
+    expect(find.text('veryGood'), findsNothing);
+    // A renamed grade keeps its new name.
+    await app.type(find.widgetWithText(TextField, 'Fair'), 'Okay');
+    await app.tapText('Save');
+
+    final saved = (await app.run(() => app.lessons.getSemesters())).single;
+    expect(saved.grading.bands.map((b) => b.label), [
+      'excellent',
+      'veryGood',
+      'good',
+      'Okay',
+      'pass',
+      'fail',
+    ]);
+  });
+
   testWidgets('switch a semester to Bologna and change its pass mark', (
     tester,
   ) async {

@@ -96,40 +96,44 @@ class _NewTitleDialogState extends State<_NewTitleDialog> {
         _ => l10n.listsNewFilm,
       }),
       content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              key: const ValueKey('title-name'),
-              controller: _name,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: l10n.listsName,
-                prefixIcon: Icon(listTypeIcon(widget.type)),
+        // As wide as the screen allows, so no label is cut short.
+        child: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const ValueKey('title-name'),
+                controller: _name,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: l10n.listsName,
+                  prefixIcon: Icon(listTypeIcon(widget.type)),
+                ),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _save(),
               ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _save(),
-            ),
-            if (_film)
-              _number(
-                const ValueKey('title-parts'),
-                _parts,
-                l10n.listsPartsCount,
-              )
-            else ...[
-              _number(
-                const ValueKey('title-seasons'),
-                _seasons,
-                l10n.listsSeasons,
-              ),
-              _number(
-                const ValueKey('title-episodes'),
-                _episodes,
-                l10n.listsEpisodesPerSeason,
-              ),
+              if (_film)
+                _number(
+                  const ValueKey('title-parts'),
+                  _parts,
+                  l10n.listsPartsCount,
+                )
+              else ...[
+                _number(
+                  const ValueKey('title-seasons'),
+                  _seasons,
+                  l10n.listsSeasons,
+                ),
+                _number(
+                  const ValueKey('title-episodes'),
+                  _episodes,
+                  l10n.listsEpisodesPerSeason,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       actions: [

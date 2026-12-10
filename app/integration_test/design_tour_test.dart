@@ -12,6 +12,7 @@
 // task), so a new layout keeps working. Buttons inside screens are found by
 // their translated labels; if a redesign renames or moves one, update the
 // finder here, but keep the list of screenshots the same.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -23,6 +24,10 @@ import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/l10n/app_localizations.dart';
 import 'package:taskwise/state/providers.dart';
+import 'package:taskwise/ui/shared/lists/lessons/lesson_item_editors.dart';
+import 'package:taskwise/ui/shared/lists/lessons/semester_editor.dart';
+import 'package:taskwise/ui/shared/lists/lessons/subject_editor.dart';
+import 'package:taskwise/ui/shared/lists/new_title_dialog.dart';
 import 'package:taskwise/ui/shared/theme/tokens.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
@@ -206,6 +211,11 @@ void main() {
         container.read(shellTabProvider.notifier).select(ShellTab.lists);
         await settle(tester);
         await shot(tester, n('10-lists'));
+        // 10b. Adding a series.
+        unawaited(showNewTitleDialog(top(tester), ListType.series));
+        await settle(tester);
+        await shot(tester, n('10b-new-title'));
+        await popTop(tester);
         await tester.tap(labelled(_laterList));
         await settle(tester);
         await shot(tester, n('11-list'));
@@ -233,12 +243,56 @@ void main() {
         await tester.tap(labelled(l10n.lessonsTitle));
         await settle(tester);
         await shot(tester, n('13-lessons'));
+        // 13b. A new semester's grades, 13c. the defaults page.
+        unawaited(
+          showSemesterEditor(
+            top(tester),
+            today: container.read(todayProvider),
+            defaults: const LessonDefaults(),
+          ),
+        );
+        await settle(tester);
+        await tester.ensureVisible(find.text(l10n.lessonsResetBands).last);
+        await settle(tester);
+        await shot(tester, n('13b-semester-editor'));
+        await popTop(tester);
+        await tester.tap(find.byTooltip(l10n.lessonsDefaults).last);
+        await settle(tester);
+        await shot(tester, n('13c-lesson-defaults'));
+        await popTop(tester);
         await tester.tap(labelled(_semesterName));
         await settle(tester);
         await shot(tester, n('14-semester'));
         await tester.tap(labelled(_subjectName));
         await settle(tester);
         await shot(tester, n('15-subject'));
+        // 15b to 15d: the subject's editors.
+        unawaited(
+          showSubjectEditor(top(tester), defaults: const LessonDefaults()),
+        );
+        await settle(tester);
+        await shot(tester, n('15b-subject-editor'));
+        await popTop(tester);
+        unawaited(
+          showClassTimeEditor(
+            top(tester),
+            newId: 'tour',
+            format: TimeFormat.h12,
+          ),
+        );
+        await settle(tester);
+        await shot(tester, n('15c-class-time'));
+        await popTop(tester);
+        unawaited(
+          showGradeItemEditor(
+            top(tester),
+            today: container.read(todayProvider),
+            format: TimeFormat.h12,
+          ),
+        );
+        await settle(tester);
+        await shot(tester, n('15d-grade-item'));
+        await popTop(tester);
         await popTop(tester);
         await popTop(tester);
         await popTop(tester);
@@ -323,6 +377,10 @@ Finder _classInCalendar() => find
       },
     )
     .first;
+
+/// A context inside the page on top, to open a dialog or page from.
+BuildContext top(WidgetTester tester) =>
+    tester.element(find.byType(Scaffold).last);
 
 /// Closes the top dialog, sheet, menu or page without saving.
 Future<void> popTop(WidgetTester tester) async {

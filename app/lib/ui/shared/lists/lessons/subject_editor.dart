@@ -101,34 +101,26 @@ class _SubjectEditorState extends State<_SubjectEditor> {
                 onSubmitted: (_) => _save(),
               ),
               const SizedBox(height: Spacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('subject-credits'),
-                      controller: _credits,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: [numberInput],
-                      decoration: InputDecoration(
-                        labelText: l10n.lessonsCredits,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Spacing.md),
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('subject-limit'),
-                      controller: _limit,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [numberInput],
-                      decoration: InputDecoration(
-                        labelText: l10n.lessonsAbsenceLimit,
-                      ),
-                    ),
-                  ),
-                ],
+              // One under the other: a dialog is too narrow for both
+              // labels side by side.
+              TextField(
+                key: const ValueKey('subject-credits'),
+                controller: _credits,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [numberInput],
+                decoration: InputDecoration(labelText: l10n.lessonsCredits),
+              ),
+              const SizedBox(height: Spacing.md),
+              TextField(
+                key: const ValueKey('subject-limit'),
+                controller: _limit,
+                keyboardType: TextInputType.number,
+                inputFormatters: [numberInput],
+                decoration: InputDecoration(
+                  labelText: l10n.lessonsAbsenceLimit,
+                ),
               ),
               const SizedBox(height: Spacing.md),
               TextField(
@@ -243,11 +235,13 @@ class _ClassTimeEditorState extends State<_ClassTimeEditor> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: OutlinedButton(
                     key: const ValueKey('class-start'),
                     onPressed: () => _pick(start: true),
-                    icon: const Icon(Icons.schedule),
-                    label: Text(l10n.clockTime(_start, format)),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(l10n.clockTime(_start, format), maxLines: 1),
+                    ),
                   ),
                 ),
                 const Padding(
@@ -258,7 +252,10 @@ class _ClassTimeEditorState extends State<_ClassTimeEditor> {
                   child: OutlinedButton(
                     key: const ValueKey('class-end'),
                     onPressed: () => _pick(start: false),
-                    child: Text(l10n.clockTime(_end, format)),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(l10n.clockTime(_end, format), maxLines: 1),
+                    ),
                   ),
                 ),
               ],

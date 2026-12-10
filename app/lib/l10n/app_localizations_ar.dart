@@ -3176,7 +3176,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lessonsOpenSubject => 'افتح المادة';
 
   @override
-  String get listsEpisodesPerSeason => 'عدد الحلقات في كل موسم';
+  String get listsEpisodesPerSeason => 'الحلقات في كل موسم';
 
   @override
   String get listsPartsCount => 'عدد الأجزاء';

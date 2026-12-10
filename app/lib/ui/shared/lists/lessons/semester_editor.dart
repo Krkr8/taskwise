@@ -238,15 +238,35 @@ class _GradingScaleEditorState extends State<GradingScaleEditor> {
     widget.scale.bands,
   );
 
-  static List<(TextEditingController, TextEditingController)> _fields(
+  /// The preset grades' keys ("veryGood"): a field shows the name in the
+  /// app's language, and that name is saved as the key again, so it still
+  /// reads right in the other language.
+  static const _presetKeys = [
+    'excellent',
+    'veryGood',
+    'good',
+    'fair',
+    'pass',
+    'fail',
+  ];
+
+  List<(TextEditingController, TextEditingController)> _fields(
     List<GradeBand> bands,
   ) => [
     for (final b in bands)
       (
-        TextEditingController(text: b.label),
+        TextEditingController(text: context.l10n.bandName(b)),
         TextEditingController(text: _plain(b.min)),
       ),
   ];
+
+  String _labelOf(String text) {
+    final l10n = context.l10n;
+    for (final key in _presetKeys) {
+      if (l10n.bandName(GradeBand(label: key, min: 0)) == text) return key;
+    }
+    return text;
+  }
 
   @override
   void dispose() {
@@ -269,7 +289,7 @@ class _GradingScaleEditorState extends State<GradingScaleEditor> {
         for (final (label, min) in _bands)
           if (label.text.trim().isNotEmpty)
             GradeBand(
-              label: label.text.trim(),
+              label: _labelOf(label.text.trim()),
               min: double.tryParse(min.text.trim()) ?? 0,
             ),
       ],
@@ -326,50 +346,47 @@ class _GradingScaleEditorState extends State<GradingScaleEditor> {
           const SizedBox(height: Spacing.md),
           Text(l10n.lessonsBands, style: theme.textTheme.labelLarge),
           for (final (i, (label, min)) in _bands.indexed)
-            Row(
+            Padding(
               key: ObjectKey(label),
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: label,
-                    decoration: InputDecoration(
-                      labelText: l10n.lessonsBandLabel,
-                      // A preset key shows what it reads as.
-                      helperText: switch (l10n.bandName(
-                        GradeBand(label: label.text, min: 0),
-                      )) {
-                        final shown when shown != label.text => shown,
-                        _ => null,
-                      },
+              // Room for each field's floating label.
+              padding: const EdgeInsets.only(top: Spacing.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: label,
+                      decoration: InputDecoration(
+                        labelText: l10n.lessonsBandLabel,
+                      ),
+                      onChanged: (_) => _emit(),
                     ),
-                    onChanged: (_) => _emit(),
                   ),
-                ),
-                const SizedBox(width: Spacing.sm),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: min,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  const SizedBox(width: Spacing.sm),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: min,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [numberInput],
+                      decoration: InputDecoration(
+                        labelText: l10n.lessonsBandFrom,
+                      ),
+                      onChanged: (_) => _emit(),
                     ),
-                    inputFormatters: [numberInput],
-                    decoration: InputDecoration(
-                      labelText: l10n.lessonsBandFrom,
-                    ),
-                    onChanged: (_) => _emit(),
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.lessonsRemoveBand,
-                  icon: const Icon(Icons.remove_circle_outline),
-                  onPressed: () {
-                    setState(() => _bands.removeAt(i));
-                    _emit();
-                  },
-                ),
-              ],
+                  IconButton(
+                    tooltip: l10n.lessonsRemoveBand,
+                    icon: const Icon(Icons.remove_circle_outline),
+                    onPressed: () {
+                      setState(() => _bands.removeAt(i));
+                      _emit();
+                    },
+                  ),
+                ],
+              ),
             ),
         ],
         const SizedBox(height: Spacing.sm),

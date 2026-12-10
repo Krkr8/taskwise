@@ -1016,7 +1016,7 @@
   "listsMarkSeasonWatched": "Mark season watched",
   "groupClasses": "Classes this week",
   "lessonsOpenSubject": "Open subject",
-  "listsEpisodesPerSeason": "Episodes in each season",
+  "listsEpisodesPerSeason": "Episodes per season",
   "listsPartsCount": "Number of parts",
   "listsParts": "Parts",
   "listsSeasonsChip": "{count, plural, =1{1 season} other{{count} seasons}}",

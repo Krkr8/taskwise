@@ -5261,7 +5261,7 @@ abstract class AppLocalizations {
   /// No description provided for @listsEpisodesPerSeason.
   ///
   /// In en, this message translates to:
-  /// **'Episodes in each season'**
+  /// **'Episodes per season'**
   String get listsEpisodesPerSeason;
 
   /// No description provided for @listsPartsCount.

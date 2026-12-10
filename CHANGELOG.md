@@ -27,6 +27,7 @@ The Lists tab is simpler: your anime, series and films are cards you open straig
 - Your anime, series and film lists from 1.9.0 and 1.10.0 aren't shown as lists any more; their shows are cards. Checklists show as Watch later lists. Nothing is deleted.
 - **Lessons are now Semesters.** Subjects have no lectures, and adding a subject asks only for its name, credits and class times; its page then opens, where you can still turn on class reminders.
 - The Lists tab has no stats.
+- A semester's grades show their names ("Very good", not "veryGood"), each grade row has room for its labels, and the subject and class time windows no longer cut their texts.
 - **Phones:** tapping a task that has subtasks shows only its subtasks (Settings → Tasks changes it).
 - Today's classes moved from the Today strip to Classes this week. The setting is now **New episodes and exams in Today**.
 - **Linux:** with **Start on login**, Taskwise stays in the tray instead of opening its window, as on Windows.
