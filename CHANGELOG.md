@@ -8,23 +8,28 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [2.0.0] - 2026-12-10
 
-This version finishes the Lists work of 1.9.0 and 1.10.0 with photos. It was going to be 1.11.0.
+The Lists tab is simpler: your anime, series and films are cards you open straight away, with every episode listed. Lessons are now Semesters, and marking a class takes one tap from the Tasks tab.
 
 ### Added
 
-- **Photos for your list items:** give a series, a film or anything on your lists its own poster or cover. Open the item and choose **Add a photo**. It shows on the item's page and next to the item in your lists and search, on all your devices. Taskwise makes it small (600 pixels wide, at most 80 KB) before uploading, with a tiny thumbnail for your lists, so lists stay quick: they download only the thumbnails. Your account has 250 MB for photos, about 3,000 posters; the item page shows how much you've used. Changing a photo works even when your space is nearly full, and if the new one doesn't fit, the old one stays.
-- With **encryption** on, a photo and its thumbnail are locked on your device before they're uploaded, like your tasks.
+- **Anime, series and films are cards** on the Lists tab. Tap **Add**, choose Anime, Series or Film and type its name. Chips at the top show All, Anime, Series, Films or Watch later.
+- **Episodes on a show's page:** each season lists its episodes. Tick an episode and it and every earlier one are watched; rate an episode with the stars next to its number. The arrows switch seasons, and **Mark season watched** ticks the whole season. The page shows the average episode rating of the season and of the whole show.
+- **Classes this week** in the Tasks tab, after Today: this week's classes, each with **Attended**, **Absent** and **Cancelled** buttons. A marked class stays in the section, marked, until the week is over.
+- **Mark a class from the calendar:** tapping a class shows the same three buttons.
+- **The web app goes back like an app:** the browser's back button, and the swipe from the screen's edge on an iPhone, close the page or window you're on instead of leaving Taskwise.
 
 ### Changed
 
-- **Update the server** if you run your own. It adds a small table by itself (and a column to it). Photos also need S3 storage, such as Cloudflare R2, which has a free plan; [docs/photos.md](docs/photos.md) explains each step. Without it, everything else works and the apps don't offer photos.
-- Older apps keep syncing and don't show photos. An item deleted on an older app keeps its photo on the server, where it still counts toward your 250 MB, so update all your devices.
-- The backup file doesn't contain photos. They stay on the server.
-- Pictures over 50 megapixels can't be added; save a smaller copy first.
-
-### Security
-
-- Upload links only take the exact size and type that was asked for, and run out after 15 minutes. A server answers at most 1,200 photo requests every 10 minutes per account. A device without your encryption key can't even get the link to a locked photo.
+- **Watch later lists** hold only names: what it is (anime, series or film), notes and a priority. **Pick for me** is inside each Watch later list. **Start watching** turns an entry into a card.
+- Your anime, series and film lists from 1.9.0 and 1.10.0 aren't shown as lists any more; their shows are cards. Checklists show as Watch later lists. Nothing is deleted.
+- **Lessons are now Semesters.** Subjects have no lectures, and adding a subject asks only for its name, credits and class times; its page then opens, where you can still turn on class reminders.
+- The Lists tab has no stats.
+- **Phones:** tapping a task that has subtasks shows only its subtasks (Settings → Tasks changes it).
+- Today's classes moved from the Today strip to Classes this week. The setting is now **New episodes and exams in Today**.
+- **Linux:** with **Start on login**, Taskwise stays in the tray instead of opening its window, as on Windows.
+- **Photos:** the server can keep a poster for each list item (stored in S3 storage such as Cloudflare R2; [docs/photos.md](docs/photos.md)), but this version has no way to add one. A photo that is already there shows and can be removed.
+- **Update the server** if you run your own. It adds a small table by itself.
+- **Update all your devices.** On 1.9.0 and 1.10.0, the new cards show inside lists named Series, Anime and Films.
 
 ## [1.10.0] - 2026-12-09
 

@@ -63,31 +63,42 @@ class LabelledMarkButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return SizedBox(
-      width: double.infinity,
-      child: SegmentedButton<MarkState>(
-        emptySelectionAllowed: true,
-        showSelectedIcon: false,
-        style: const ButtonStyle(
-          visualDensity: VisualDensity.compact,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
-        ),
-        segments: [
-          for (final s in MarkState.values)
-            ButtonSegment(
-              value: s,
-              icon: Icon(MarkButtons.iconOf(s), size: 18),
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(l10n.markName(s), key: ValueKey('mark-${s.name}')),
+    // Icons only when every label still fits at full size next to its icon.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final icons = constraints.maxWidth >= 360;
+        return SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<MarkState>(
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 4),
               ),
             ),
-        ],
-        selected: {?state},
-        onSelectionChanged: (picked) =>
-            onChanged(picked.isEmpty ? null : picked.first),
-      ),
+            segments: [
+              for (final s in MarkState.values)
+                ButtonSegment(
+                  value: s,
+                  icon: icons ? Icon(MarkButtons.iconOf(s), size: 18) : null,
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      l10n.markName(s),
+                      key: ValueKey('mark-${s.name}'),
+                    ),
+                  ),
+                ),
+            ],
+            selected: {?state},
+            onSelectionChanged: (picked) =>
+                onChanged(picked.isEmpty ? null : picked.first),
+          ),
+        );
+      },
     );
   }
 }

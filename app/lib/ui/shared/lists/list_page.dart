@@ -139,7 +139,11 @@ class _ListPageState extends ConsumerState<ListPage> {
       leading: switch (item.photoId) {
         final String photo => ItemPhotoThumb(photoId: photo),
         null when anyPhoto => const ItemPhotoThumb.gap(),
-        null => Icon(listTypeIcon(item.kind ?? ListType.watchLater)),
+        // As wide as a checkbox, so the title lines up in every design.
+        null => SizedBox(
+          width: 40,
+          child: Icon(listTypeIcon(item.kind ?? ListType.watchLater)),
+        ),
       },
       trailing: null,
       rating: null,

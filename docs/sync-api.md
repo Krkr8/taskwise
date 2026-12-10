@@ -182,7 +182,7 @@ The server stores records of these types and doesn't look inside them beyond the
 | `setting` | (none) | `{id: <setting key>, value: <string>, …}`. Only settings marked synced are pushed. |
 | `taskTargetDevice` | `TaskTargetDevice` | has `taskId`, `deviceId` |
 | `list` | `TaskList` | since 1.9.0: `name`, `type` (`series`, `anime`, `films`, `watchLater`, `custom`), `colorValue`, `sortOrder` |
-| `listItem` | `ListItem` | since 1.9.0: has `listId`; `rating` is 1–10 (half stars); `schedule` is `{rule, minutes, remind}` for a continuing series |
+| `listItem` | `ListItem` | since 1.9.0: has `listId`; `rating` is 1–10 (half stars); `schedule` is `{rule, minutes, remind}` for a continuing series; since 2.0.0 `kind` (`series`, `anime`, `films` or null) says what a watch-later entry is |
 | `listPart` | `ListPart` | since 1.9.0: a season or an episode (`kind`), has `itemId` |
 | `watchLog` | `WatchLog` | since 1.9.0: episodes of `itemId` watched on `day`; the id is derived from both |
 | `semester` | `Semester` | since 1.10.0: `name`, `colorValue`, `start`, `end`, `totalCredits`, `grading` (`{system: custom\|bologna\|semester, passMark, bands: [{label, min}]}`) |

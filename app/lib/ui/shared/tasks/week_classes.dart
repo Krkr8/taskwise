@@ -82,27 +82,59 @@ class _ClassRow extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Spacing.sm),
-    child: skin.panel(
-      context,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          skin.itemRow(context, (
-            title: title,
-            done: state == MarkState.attended,
-            favourite: false,
-            subtitle: subtitle,
-            leading: Icon(lessonsIcon),
-            trailing: null,
-            rating: null,
-            onTap: onOpen,
-          )),
-          LabelledMarkButtons(state: state, onChanged: onMark),
-        ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final attended = state == MarkState.attended;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.sm),
+      child: skin.panel(
+        context,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: onOpen,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Spacing.sm),
+                child: Row(
+                  children: [
+                    Icon(
+                      attended ? Icons.check_circle : lessonsIcon,
+                      color: attended ? theme.colorScheme.primary : null,
+                    ),
+                    const SizedBox(width: Spacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ),
+            LabelledMarkButtons(state: state, onChanged: onMark),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -12,6 +12,8 @@
 // task), so a new layout keeps working. Buttons inside screens are found by
 // their translated labels; if a redesign renames or moves one, update the
 // finder here, but keep the list of screenshots the same.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,22 +188,34 @@ void main() {
         await tester.tap(labelled(l10n.calendarWeek));
         await settle(tester);
 
+        // 6b. Tapping a class in the calendar: mark it there.
+        await tester.ensureVisible(_classInCalendar());
+        await settle(tester);
+        await tester.tap(_classInCalendar());
+        await settle(tester);
+        await shot(tester, n('06b-calendar-class'));
+        await popTop(tester);
+
         // 8. Settings.
         container.read(shellTabProvider.notifier).select(ShellTab.settings);
         await settle(tester);
         await shot(tester, n('08-settings'));
 
-        // 10. The Lists tab, 11. a list, 12. one of its shows (M19).
+        // 10. The Lists tab, 11. a Watch later list, 12. a show with its
+        // episodes (2.0.0).
         container.read(shellTabProvider.notifier).select(ShellTab.lists);
         await settle(tester);
         await shot(tester, n('10-lists'));
-        await tester.tap(labelled(_seriesList));
+        await tester.tap(labelled(_laterList));
         await settle(tester);
         await shot(tester, n('11-list'));
+        await popTop(tester);
         await tester.tap(labelled(_seriesShow));
         await settle(tester);
         await shot(tester, n('12-list-item'));
-        await popTop(tester);
+        await tester.ensureVisible(find.byKey(const ValueKey('mark-season')));
+        await settle(tester);
+        await shot(tester, n('12b-episodes'));
         await popTop(tester);
 
         // 13. Lessons, 14. a semester, 15. a subject (M20).
@@ -218,16 +232,28 @@ void main() {
         await popTop(tester);
         await popTop(tester);
 
-        // 16. The task list with the Today strip on.
-        await container
-            .read(settingsRepositoryProvider)
-            .setShowLessonsInTasks(true);
+        // 16. Classes this week in the task list.
         container.read(shellTabProvider.notifier).select(ShellTab.tasks);
         await settle(tester);
-        await shot(tester, n('16-tasks-today-strip'));
-        await container
-            .read(settingsRepositoryProvider)
-            .setShowLessonsInTasks(false);
+        final taskScroll = find
+            .ancestor(
+              of: find.text('Pay the electricity bill').first,
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        final taskPosition = tester.state<ScrollableState>(taskScroll).position;
+        final classes = find.byKey(const ValueKey('week-classes'));
+        while (classes.evaluate().isEmpty &&
+            taskPosition.pixels < taskPosition.maxScrollExtent) {
+          taskPosition.jumpTo(taskPosition.pixels + 200);
+          await tester.pump();
+        }
+        await Scrollable.ensureVisible(tester.element(classes), alignment: 0.1);
+        // Show the section's header too.
+        taskPosition.jumpTo(math.max(0, taskPosition.pixels - 120));
+        await settle(tester);
+        await shot(tester, n('16-tasks-classes'));
+        taskPosition.jumpTo(0);
         await settle(tester);
       }
     }
@@ -272,6 +298,20 @@ Finder labelled(String label) {
   final text = find.text(label);
   return text.evaluate().isNotEmpty ? text.last : find.byTooltip(label).last;
 }
+
+/// The first Calculus class shown in the calendar, whichever way the design
+/// draws its title.
+Finder _classInCalendar() => find
+    .byWidgetPredicate(
+      (w) => switch (w) {
+        Semantics(:final properties) =>
+          properties.label?.contains(_subjectName) ?? false,
+        Text(:final data) => data?.contains(_subjectName) ?? false,
+        RichText(:final text) => text.toPlainText().contains(_subjectName),
+        _ => false,
+      },
+    )
+    .first;
 
 /// Closes the top dialog, sheet, menu or page without saving.
 Future<void> popTop(WidgetTester tester) async {
@@ -398,7 +438,7 @@ Future<void> seed(ProviderContainer container) async {
   );
 }
 
-const _seriesList = 'TV nights';
+const _laterList = 'Someday';
 const _seriesShow = 'Dark';
 
 /// A made-up poster (two colours, a sun and a bar) as [itemId]'s photo, kept
@@ -420,33 +460,34 @@ Future<void> _poster(
   await lists.setPhoto(itemId, id);
 }
 
-/// Sample lists for the Lists screens: a few of every type, some watched.
+/// Sample titles for the Lists screens: series, anime and films as cards
+/// (some with seasons and rated episodes), and a Watch later list.
 Future<void> _seedLists(ProviderContainer container) async {
   final lists = container.read(listRepositoryProvider);
   final today = container.read(todayProvider);
 
   Future<ListItem> add(
-    TaskList list,
+    ListType type,
     String title, {
     ItemStatus status = ItemStatus.planned,
     int? rating,
-    int episodes = 0,
+    List<int> seasons = const [],
+    (int, int)? at,
     bool favourite = false,
-    bool done = false,
     ContinuingSchedule? schedule,
     String collection = '',
     int? part,
   }) async {
-    final item = await lists.addItem(list.id, title, status: status);
-    for (var i = 0; i < episodes; i++) {
-      await lists.addEpisode(item.id);
+    final item = await lists.addTitle(type, title);
+    for (final (i, count) in seasons.indexed) {
+      await lists.addSeason(item.id, i + 1, episodeCount: count);
     }
-    final now = (await lists.getItem(item.id))!;
-    final saved = now.copyWith(
+    final saved = item.copyWith(
       status: status,
       rating: () => rating,
       favourite: favourite,
-      done: done,
+      season: () => at?.$1,
+      episode: () => at?.$2,
       schedule: () => schedule,
       collection: collection,
       part: () => part,
@@ -460,83 +501,85 @@ Future<void> _seedLists(ProviderContainer container) async {
     start: today.addDays(2),
   ).toString();
 
-  final tv = await lists.createList(_seriesList, ListType.series, 0xFF3949AB);
   final dark = await add(
-    tv,
+    ListType.series,
     _seriesShow,
     status: ItemStatus.watching,
     rating: 9,
-    episodes: 5,
+    seasons: [10, 8, 8],
+    at: (2, 3),
     favourite: true,
   );
   await _poster(lists, dark.id, 0xFF263238, 0xFFFFB300);
-  await lists.savePart(dark.id, season: 1, rating: () => 10);
-  await lists.savePart(dark.id, season: 1, episode: 8, rating: () => 10);
-  await lists.savePart(dark.id, season: 2, rating: () => 8);
+  for (final (episode, stars) in [(1, 8), (2, 10), (3, 9)]) {
+    await lists.rateEpisode(dark.id, 2, episode, stars);
+  }
+  await lists.rateEpisode(dark.id, 1, 8, 10);
   final severance = await add(
-    tv,
+    ListType.series,
     'Severance',
     status: ItemStatus.watching,
-    episodes: 3,
+    seasons: [9, 10],
+    at: (2, 3),
     rating: 8,
     schedule: ContinuingSchedule(rule: weekly, minutes: 21 * 60, remind: true),
   );
   await _poster(lists, severance.id, 0xFF0D47A1, 0xFFE3F2FD);
   final bear = await add(
-    tv,
+    ListType.series,
     'The Bear',
     status: ItemStatus.completed,
     rating: 7,
   );
   await _poster(lists, bear.id, 0xFFB71C1C, 0xFFFFF3E0);
-  await add(tv, 'Slow Horses');
 
-  final anime = await lists.createList(
-    'Anime club',
+  final frieren = await add(
     ListType.anime,
-    0xFFD81B60,
-  );
-  await add(
-    anime,
     'Frieren',
     status: ItemStatus.watching,
     rating: 10,
-    episodes: 12,
+    seasons: [28],
+    at: (1, 12),
   );
+  for (var episode = 1; episode <= 12; episode++) {
+    await lists.rateEpisode(frieren.id, 1, episode, 8 + episode % 3);
+  }
   await add(
-    anime,
+    ListType.anime,
     'One Piece',
     status: ItemStatus.watching,
-    episodes: 2,
+    at: (1, 2),
     schedule: ContinuingSchedule(rule: weekly, minutes: 18 * 60),
   );
 
-  final films = await lists.createList(
-    'Film diary',
-    ListType.films,
-    0xFFF4511E,
-  );
   await add(
-    films,
+    ListType.films,
     'Dune: Part Two',
     status: ItemStatus.completed,
     rating: 9,
     collection: 'Dune',
     part: 2,
   );
-  await add(films, 'Past Lives', status: ItemStatus.completed, rating: 8);
+  await add(
+    ListType.films,
+    'Past Lives',
+    status: ItemStatus.completed,
+    rating: 8,
+  );
 
   final later = await lists.createList(
-    'Someday',
+    _laterList,
     ListType.watchLater,
     0xFFFFB300,
   );
-  await add(later, 'Perfect Days');
-  await add(later, 'Shōgun');
-
-  final books = await lists.createList('Books', ListType.custom, 0xFF43A047);
-  await add(books, 'Piranesi', done: true);
-  await add(books, 'The Left Hand of Darkness');
+  for (final (title, kind) in [
+    ('Perfect Days', ListType.films),
+    ('Shōgun', ListType.series),
+    ('Mushishi', ListType.anime),
+  ]) {
+    final item = await lists.addItem(later.id, title);
+    await lists.saveItem(item.copyWith(kind: () => kind));
+  }
 }
 
 const _semesterName = 'Autumn 2026';
@@ -624,16 +667,6 @@ Future<void> _seedLessons(ProviderContainer container) async {
     'a',
     MarkState.attended,
   );
-
-  for (final (title, status) in [
-    ('Limits and continuity', LectureStatus.revised),
-    ('Derivatives', LectureStatus.studied),
-    ('Integration by parts', LectureStatus.attended),
-    ('Series', LectureStatus.none),
-  ]) {
-    final lecture = await lessons.addLecture(calculus.id, title);
-    await lessons.saveLecture(lecture.copyWith(status: status));
-  }
 
   final midterm = await lessons.addGradeItem(
     calculus.id,
