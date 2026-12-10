@@ -218,6 +218,53 @@ void main() {
     },
   );
 
+  test('a server without photos isn\'t asked again every 30 seconds', () async {
+    server.photoQuota = null;
+    final item = await phone.item();
+    final id = await phone.photos.addPhoto(item.id, _picture());
+    await phone.photos.run();
+    final op = (await phone.repo.pending(id))!;
+    expect(op.attempts, 1);
+    expect(
+      await phone.repo.nextDue(),
+      clock.call().toUtc().add(const Duration(minutes: 1)),
+    );
+  });
+
+  test('changing the photo with the photo space nearly full keeps the new '
+      'one', () async {
+    final item = await phone.item();
+    final first = await phone.photos.addPhoto(item.id, _picture());
+    await phone.photos.run();
+    server.photoQuota = server.photoSizes[first]! + 100;
+    final second = await phone.photos.addPhoto(item.id, _picture());
+    await phone.photos.run();
+    expect(phone.problems, isEmpty);
+    expect((await phone.lists.getItem(item.id))!.photoId, second);
+    expect(server.photoObjects.keys, [second]);
+  });
+
+  test('turning encryption on with the photo space nearly full keeps the '
+      'photo', () async {
+    final item = await phone.item();
+    final plain = await phone.photos.addPhoto(item.id, _picture());
+    await phone.photos.run();
+    server.photoQuota = server.photoSizes[plain]! + 100;
+    server.keyId = vault.keyId;
+    phone.vault = vault;
+    phone.api = SyncApi(
+      baseUrl: 'https://sync.test',
+      token: 'tok_dev1',
+      keyId: vault.keyId,
+      client: server.client,
+    );
+    await phone.photos.run();
+    expect(phone.problems, isEmpty);
+    final sealedId = (await phone.lists.getItem(item.id))!.photoId!;
+    expect(sealedId, isNot(plain));
+    expect(server.photoObjects.keys, [sealedId]);
+  });
+
   test('changing the photo deletes the old one', () async {
     final item = await phone.item();
     final first = await phone.photos.addPhoto(item.id, _picture());

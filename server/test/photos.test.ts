@@ -80,6 +80,14 @@ describe('photos', () => {
     expect((await t.request('GET', '/photos', { token: t.token })).body.usedBytes).toBe(90_000);
   });
 
+  it('asking again for the same photo with a smaller size keeps the larger one counted', async () => {
+    // The first upload may have finished: storage can still hold 900 KB.
+    const t = await photosApp();
+    await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 900_000 } });
+    await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 1 } });
+    expect((await t.request('GET', '/photos', { token: t.token })).body.usedBytes).toBe(900_000);
+  });
+
   it('refuses a photo over the quota or over the size limit', async () => {
     const t = await photosApp(mb);
     expect((await t.request('POST', '/photos', { token: t.token, body: { id: id1, size: 700_000 } })).status).toBe(201);

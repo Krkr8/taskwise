@@ -162,7 +162,14 @@ class PhotoService {
 
   /// False when the server can't take photos now (offline, no photos).
   Future<bool> _process(PhotoContext context) async {
-    for (final op in await _repo.due()) {
+    // Deletes first: they make room for a changed or re-sealed photo when
+    // the photo space is nearly full.
+    final all = await _repo.due();
+    final due = [
+      ...all.where((op) => op.op != PhotoOp.upload.name),
+      ...all.where((op) => op.op == PhotoOp.upload.name),
+    ];
+    for (final op in due) {
       if (_disposed) return false;
       try {
         if (op.op == PhotoOp.upload.name) {
@@ -178,6 +185,11 @@ class PhotoService {
       } on SyncHttpException catch (e) {
         switch (e.code) {
           case 'photos_not_configured' || 'not_found' when e.status == 404:
+            // No photos on this server (now): ask again later, not every
+            // 30 seconds.
+            for (final waiting in due) {
+              await _repo.failed(waiting.photoId);
+            }
             return false;
           case 'encryption_key':
             return false; // The next sync learns the new key.

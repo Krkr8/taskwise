@@ -21,9 +21,11 @@ export async function usedBytes(db: Client, accountId: number): Promise<number> 
 }
 
 /**
- * Counts [photoId] at [size] bytes, replacing its earlier size, unless the
- * account would then be over [quotaBytes]. One statement, so two uploads at
- * once can't pass the quota together. False when it's full.
+ * Counts [photoId] at [size] bytes, unless the account would then be over
+ * [quotaBytes]. Asking again for the same id keeps the larger size counted
+ * (an earlier upload may have finished), so a smaller size can't free room.
+ * One statement, so two uploads at once can't pass the quota together.
+ * False when it's full.
  */
 export async function reservePhoto(
   db: Client,
@@ -38,7 +40,7 @@ export async function reservePhoto(
           SELECT ?, ?, ?, ?
           WHERE (SELECT COALESCE(SUM(size), 0) FROM photos
                  WHERE account_id = ? AND id <> ?) + ? <= ?
-          ON CONFLICT (account_id, id) DO UPDATE SET size = excluded.size`,
+          ON CONFLICT (account_id, id) DO UPDATE SET size = MAX(photos.size, excluded.size)`,
     args: [accountId, photoId, size, now, accountId, photoId, size, quotaBytes],
   });
   return result.rowsAffected > 0;
