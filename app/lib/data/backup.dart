@@ -101,7 +101,10 @@ class Backup {
         if (item is! Map ||
             item['type'] is! String ||
             item['record'] is! Map ||
-            !_codec.knows(item['type'] as String)) {
+            !_codec.accepts(
+              item['type'] as String,
+              Map<String, Object?>.from(item['record'] as Map),
+            )) {
           skipped++;
           continue;
         }

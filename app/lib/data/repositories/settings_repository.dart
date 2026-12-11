@@ -78,6 +78,16 @@ abstract final class SettingKeys {
   // Updates (device only, M12).
   static const updateAutoCheck = 'update_auto_check';
   static const updateCheckedAt = 'update_checked_at';
+
+  /// The only keys shared across devices. Everything else (the server
+  /// address, this device's id, the sync position, ...) belongs to this
+  /// device alone, so a backup or a pulled record can never change it.
+  static const synced = {
+    weekStart,
+    lessonDefaults,
+    defaultReminder,
+    defaultLocationRadius,
+  };
 }
 
 /// The device-only sync bookkeeping kept in settings.
@@ -408,18 +418,24 @@ class SettingsRepository extends RepositoryBase {
   SimpleSelectStatement<$SettingsTable, SettingRow> _liveRows() =>
       db.select(db.settings)..where((s) => s.deleted.not());
 
-  Future<void> _put(String key, String value, {required bool synced}) => db
-      .into(db.settings)
-      .insertOnConflictUpdate(
-        SettingsCompanion.insert(
-          id: key,
-          value: value,
-          synced: Value(synced),
-          updatedAt: now(),
-          deleted: const Value(false),
-          updatedByDevice: Value(deviceId),
-        ),
-      );
+  Future<void> _put(String key, String value, {required bool synced}) {
+    assert(
+      synced == SettingKeys.synced.contains(key),
+      '$key: add it to SettingKeys.synced, or mark it device only',
+    );
+    return db
+        .into(db.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(
+            id: key,
+            value: value,
+            synced: Value(synced),
+            updatedAt: now(),
+            deleted: const Value(false),
+            updatedByDevice: Value(deviceId),
+          ),
+        );
+  }
 
   static AppSettings _parse(List<SettingRow> rows) {
     final values = {for (final row in rows) row.id: row.value};
@@ -440,8 +456,9 @@ class SettingsRepository extends RepositoryBase {
               .asNameMap()[values[SettingKeys.defaultReminder]] ??
           DefaultReminder.none,
       defaultLocationRadius:
-          int.tryParse(values[SettingKeys.defaultLocationRadius] ?? '') ??
-          Place.defaultRadiusMeters,
+          (int.tryParse(values[SettingKeys.defaultLocationRadius] ?? '') ??
+                  Place.defaultRadiusMeters)
+              .clamp(minLocationRadius, maxLocationRadius),
       snoozeMinutes: _parseSnoozes(values[SettingKeys.snoozeMinutes]),
       allDayReminderMinutes:
           int.tryParse(values[SettingKeys.allDayReminderMinutes] ?? '') ??

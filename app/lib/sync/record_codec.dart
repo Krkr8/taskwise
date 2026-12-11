@@ -8,6 +8,7 @@ import '../data/repositories/lesson_repository.dart';
 import '../data/repositories/list_repository.dart';
 import '../data/repositories/place_repository.dart';
 import '../data/repositories/reminder_repository.dart';
+import '../data/repositories/settings_repository.dart';
 import '../data/repositories/task_repository.dart';
 
 /// A record as the sync API sends it: `{type, record}` (docs/sync-api.md).
@@ -205,8 +206,20 @@ class RecordCodec {
 
   bool knows(String type) => _adapters.containsKey(type);
 
+  /// Whether a record from a backup or the server may be stored: a type
+  /// this app knows, and for settings only a key that syncs
+  /// ([SettingKeys.synced]). Device-only settings such as the server
+  /// address must never come from outside, or a crafted file could send
+  /// this device's sign-in to another server.
+  bool accepts(String type, Map<String, Object?> record) =>
+      knows(type) &&
+      (type != 'setting' || SettingKeys.synced.contains(record['id']));
+
   /// The stored row as a sync record, or null if it doesn't exist.
   Future<Map<String, Object?>?> read(String type, String id) async {
+    // A device-only setting is never pushed or exported, even if an older
+    // version stored it as synced.
+    if (type == 'setting' && !SettingKeys.synced.contains(id)) return null;
     final adapter = _adapter(type);
     final row = await (db.select(
       adapter.table,
@@ -235,6 +248,9 @@ class RecordCodec {
 
   /// Stores a record, replacing the row with the same id.
   Future<void> write(String type, Map<String, Object?> record) {
+    if (!accepts(type, record)) {
+      throw ArgumentError.value(record['id'], 'id', 'not a synced $type');
+    }
     final adapter = _adapter(type);
     return db
         .into(adapter.table)

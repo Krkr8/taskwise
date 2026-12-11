@@ -6,6 +6,17 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-11
+
+A security fix for importing backups. Update every device.
+
+### Security
+- **Importing a backup can no longer change this device's own settings.** A backup file (or a record from the sync server) could set the sync server's address, so a tampered file could make the app send your sign-in to another server; it could also change this device's id. Now only the settings that are shared between devices come in: week start, lesson defaults, default reminder and default place radius. Anything else in the file is skipped and counted as skipped.
+- A device-only setting stored that way by an earlier version is never sent to the server or written into a backup.
+
+### Fixed
+- An imported default place radius outside 30–500 m is kept within those limits.
+
 ## [2.0.0] - 2026-12-10
 
 The Lists tab is simpler: your anime, series and films are cards you open straight away, with every episode listed. Lessons are now Semesters, and marking a class takes one tap from the Tasks tab.

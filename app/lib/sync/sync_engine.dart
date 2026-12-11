@@ -291,7 +291,8 @@ class SyncEngine {
   /// wins). A local row that is newer is an edit not pushed yet: it stays,
   /// and goes to the server on the next push.
   Future<bool> _apply(String type, Map<String, Object?> record) async {
-    if (!_codec.knows(type)) return false; // From a newer app version.
+    // From a newer app version, or a device-only setting.
+    if (!_codec.accepts(type, record)) return false;
     final id = record['id']! as String;
     final incoming = (
       updatedAt: JsonFields.parseRequiredDateTime(record['updatedAt']),

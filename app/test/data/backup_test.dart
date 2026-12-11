@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/data/backup.dart';
 import 'package:taskwise/data/repositories/category_repository.dart';
 import 'package:taskwise/data/repositories/lesson_repository.dart';
@@ -187,5 +188,74 @@ void main() {
     expect(await copy.watchMarks().first, hasLength(1));
     await a.close();
     await b.close();
+  });
+
+  test('a backup can only change the settings that sync', () async {
+    final db = openTestDatabase();
+    final settings = SettingsRepository(db, deviceId: 'd');
+    await settings.setSyncAccount(
+      serverUrl: 'https://mine.example',
+      username: 'me',
+    );
+    Future<String> device() =>
+        ensureThisDevice(db, type: DeviceType.linux, name: 'laptop');
+    final deviceId = await device();
+    Map<String, Object?> setting(String key, String value) => {
+      'type': 'setting',
+      'record': {
+        'id': key,
+        'value': value,
+        'updatedAt': '2030-01-01T00:00:00.000Z',
+        'deleted': false,
+        'updatedByDevice': 'x',
+      },
+    };
+    final report = await Backup(db, deviceId: 'd').import(
+      jsonEncode({
+        'format': 'taskwise-backup',
+        'version': 1,
+        'records': [
+          setting(SettingKeys.serverUrl, 'https://attacker.example'),
+          setting(SettingKeys.syncUsername, 'attacker'),
+          setting(SettingKeys.thisDeviceId, 'stolen'),
+          setting(SettingKeys.theme, 'dark'),
+          setting(SettingKeys.weekStart, 'monday'),
+        ],
+      }),
+    );
+
+    expect(report.added, 1);
+    expect(report.skipped, 4);
+    final sync = await settings.getSyncSettings();
+    expect(sync.serverUrl, 'https://mine.example');
+    expect(sync.username, 'me');
+    expect(await device(), deviceId);
+    final loaded = await settings.loadSettings();
+    expect(loaded.theme, isNot(ThemePreference.dark));
+    expect(loaded.weekStart, WeekStart.monday);
+    await db.close();
+  });
+
+  test('an imported place radius stays within the limits', () async {
+    final db = openTestDatabase();
+    await Backup(db, deviceId: 'd').import(
+      jsonEncode({
+        'format': 'taskwise-backup',
+        'version': 1,
+        'records': [
+          {
+            'type': 'setting',
+            'record': {
+              'id': SettingKeys.defaultLocationRadius,
+              'value': '-5',
+              'updatedAt': '2030-01-01T00:00:00.000Z',
+            },
+          },
+        ],
+      }),
+    );
+    final settings = await SettingsRepository(db, deviceId: 'd').loadSettings();
+    expect(settings.defaultLocationRadius, minLocationRadius);
+    await db.close();
   });
 }

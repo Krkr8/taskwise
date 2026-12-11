@@ -219,6 +219,37 @@ void main() {
     expect(settings.theme, ThemePreference.system);
   });
 
+  test('a pulled setting can only change the settings that sync', () async {
+    await phone.settings.setSyncAccount(
+      serverUrl: 'https://mine.example',
+      username: 'me',
+    );
+    Map<String, Object?> setting(String key, String value) => {
+      'id': key,
+      'value': value,
+      'updatedAt': '2030-01-01T00:00:00.000Z',
+      'deleted': false,
+      'updatedByDevice': laptop.id,
+    };
+    server
+      ..put('setting', setting(SettingKeys.serverUrl, 'https://bad.example'))
+      ..put('setting', setting(SettingKeys.thisDeviceId, 'stolen'))
+      ..put('setting', setting(SettingKeys.theme, 'dark'))
+      ..put('setting', setting(SettingKeys.weekStart, 'monday'));
+
+    await phone.engine.sync();
+
+    expect(
+      (await phone.settings.getSyncSettings()).serverUrl,
+      'https://mine.example',
+    );
+    final settings = await phone.settings.loadSettings();
+    expect(settings.theme, ThemePreference.system);
+    expect(settings.weekStart, WeekStart.monday);
+    final ids = await phone.db.select(phone.db.settings).get();
+    expect(ids.where((s) => s.value == 'stolen'), isEmpty);
+  });
+
   test('410 starts over and drops records the server purged', () async {
     final kept = await laptop.tasks.createTask(title: 'kept');
     await laptop.engine.sync();
