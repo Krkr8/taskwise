@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'background/background_sync.dart';
 import 'bootstrap.dart';
+import 'data/app_settings.dart';
 import 'desktop/desktop_shell.dart';
 import 'logging/app_log.dart';
 import 'platform/app_target.dart';
@@ -50,6 +51,8 @@ Future<void> main(List<String> args) async {
   if (AppBootstrap.isDesktop) await DesktopShell.instance?.apply(boot.settings);
   // Phones: let the system sync in the background now and then.
   if (AppBootstrap.isMobile) unawaited(registerBackgroundSync());
+  // The first frame already in the design's fonts.
+  await boot.fonts.load(effectiveDesign(boot.settings.design, appTarget));
 
   runApp(ProviderScope(overrides: boot.overrides, child: const TaskwiseApp()));
 }

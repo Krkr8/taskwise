@@ -29,7 +29,8 @@ import 'package:taskwise/ui/shared/location/map_providers.dart';
 import 'package:taskwise/ui/shared/tasks/subtask_tree.dart';
 import 'package:taskwise/ui/designs/design.dart';
 import 'package:taskwise/ui/designs/classic/calendar/calendar_page.dart';
-import 'package:taskwise/ui/designs/classic/location/location_picker_page.dart';
+import 'package:taskwise/ui/shared/location/location_picker_loader.dart';
+import 'package:taskwise/ui/shared/location/location_picker_page.dart';
 import 'package:taskwise/ui/designs/classic/tasks/task_detail.dart';
 import 'package:taskwise/ui/designs/classic/theme/app_theme.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
@@ -124,6 +125,8 @@ Future<void> _quickAdd(WidgetTester tester, String title) async {
 }
 
 void main() {
+  // The map picker loads deferred; load it before the fake clocks start.
+  setUpAll(preloadLocationPicker);
   group('updates', () {
     late FakeRelease release;
     late Directory dir;

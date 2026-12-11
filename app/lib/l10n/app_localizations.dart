@@ -2672,12 +2672,6 @@ abstract class AppLocalizations {
   /// **'Location reminder'**
   String get locPickerTitle;
 
-  /// No description provided for @locPlacePickerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the place'**
-  String get locPlacePickerTitle;
-
   /// No description provided for @locSearchHint.
   ///
   /// In en, this message translates to:
@@ -3217,12 +3211,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh'**
   String get refresh;
-
-  /// No description provided for @syncBackgroundHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Phones also sync in the background now and then (the phone decides when).'**
-  String get syncBackgroundHint;
 
   /// No description provided for @lapisEmptyTasks.
   ///
@@ -3818,12 +3806,6 @@ abstract class AppLocalizations {
   /// **'Name'**
   String get listsName;
 
-  /// No description provided for @listsType.
-  ///
-  /// In en, this message translates to:
-  /// **'Type'**
-  String get listsType;
-
   /// No description provided for @listTypeSeries.
   ///
   /// In en, this message translates to:
@@ -3847,12 +3829,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Watch later'**
   String get listTypeWatchLater;
-
-  /// No description provided for @listTypeCustom.
-  ///
-  /// In en, this message translates to:
-  /// **'Checklist'**
-  String get listTypeCustom;
 
   /// No description provided for @listsItemCount.
   ///
@@ -3895,30 +3871,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open'**
   String get listsOpen;
-
-  /// No description provided for @listsStatsEpisodes.
-  ///
-  /// In en, this message translates to:
-  /// **'Episodes this month'**
-  String get listsStatsEpisodes;
-
-  /// No description provided for @listsStatsHours.
-  ///
-  /// In en, this message translates to:
-  /// **'Hours watched'**
-  String get listsStatsHours;
-
-  /// No description provided for @listsStatsRating.
-  ///
-  /// In en, this message translates to:
-  /// **'Average rating'**
-  String get listsStatsRating;
-
-  /// No description provided for @listsStatsNone.
-  ///
-  /// In en, this message translates to:
-  /// **'–'**
-  String get listsStatsNone;
 
   /// No description provided for @listsDelete.
   ///
@@ -4034,12 +3986,6 @@ abstract class AppLocalizations {
   /// **'S{season} · E{episode}'**
   String listsProgress(int season, int episode);
 
-  /// No description provided for @listsPlusOne.
-  ///
-  /// In en, this message translates to:
-  /// **'+1 episode'**
-  String get listsPlusOne;
-
   /// No description provided for @listsNextSeason.
   ///
   /// In en, this message translates to:
@@ -4057,18 +4003,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{stars} of 5 stars'**
   String listsRatingStars(String stars);
-
-  /// No description provided for @listsNotRated.
-  ///
-  /// In en, this message translates to:
-  /// **'Not rated'**
-  String get listsNotRated;
-
-  /// No description provided for @listsClearRating.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear rating'**
-  String get listsClearRating;
 
   /// No description provided for @listsFavourite.
   ///
@@ -4142,12 +4076,6 @@ abstract class AppLocalizations {
   /// **'Episode {number}'**
   String listsEpisode(int number);
 
-  /// No description provided for @listsSeasonEpisode.
-  ///
-  /// In en, this message translates to:
-  /// **'Season {season}, episode {episode}'**
-  String listsSeasonEpisode(int season, int episode);
-
   /// No description provided for @listsAddSeason.
   ///
   /// In en, this message translates to:
@@ -4159,18 +4087,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Number of episodes'**
   String get listsEpisodeCount;
-
-  /// No description provided for @listsRateEpisode.
-  ///
-  /// In en, this message translates to:
-  /// **'Rate an episode'**
-  String get listsRateEpisode;
-
-  /// No description provided for @listsEpisodeNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Episode number'**
-  String get listsEpisodeNumber;
 
   /// No description provided for @listsContinuing.
   ///
@@ -4202,18 +4118,6 @@ abstract class AppLocalizations {
   /// **'Start watching'**
   String get listsStartWatching;
 
-  /// No description provided for @listsStartWatchingWhere.
-  ///
-  /// In en, this message translates to:
-  /// **'Move it to which list?'**
-  String get listsStartWatchingWhere;
-
-  /// No description provided for @listsNoWatchLists.
-  ///
-  /// In en, this message translates to:
-  /// **'Make a Series, Anime or Films list first.'**
-  String get listsNoWatchLists;
-
   /// No description provided for @listsShowTab.
   ///
   /// In en, this message translates to:
@@ -4231,12 +4135,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More details'**
   String get listsMoreDetails;
-
-  /// No description provided for @listsDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get listsDone;
 
   /// No description provided for @listsDecrease.
   ///
@@ -4538,12 +4436,6 @@ abstract class AppLocalizations {
   /// **'Over your absence limit'**
   String get lessonsAbsenceOver;
 
-  /// No description provided for @lessonsLecturesProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Lectures {percent}%'**
-  String lessonsLecturesProgress(String percent);
-
   /// No description provided for @lessonsGradeSoFar.
   ///
   /// In en, this message translates to:
@@ -4670,101 +4562,11 @@ abstract class AppLocalizations {
   /// **'1 day before'**
   String get lessonsRemindDay;
 
-  /// No description provided for @lessonsLectures.
-  ///
-  /// In en, this message translates to:
-  /// **'Lectures'**
-  String get lessonsLectures;
-
-  /// No description provided for @lessonsAddLecture.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a lecture'**
-  String get lessonsAddLecture;
-
-  /// No description provided for @lessonsEditLecture.
-  ///
-  /// In en, this message translates to:
-  /// **'Lecture'**
-  String get lessonsEditLecture;
-
-  /// No description provided for @lessonsLectureTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Title'**
-  String get lessonsLectureTitle;
-
-  /// No description provided for @lessonsDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Date'**
-  String get lessonsDate;
-
-  /// No description provided for @lessonsStatusNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Not yet'**
-  String get lessonsStatusNone;
-
-  /// No description provided for @lessonsStatusAttended.
-  ///
-  /// In en, this message translates to:
-  /// **'Attended'**
-  String get lessonsStatusAttended;
-
-  /// No description provided for @lessonsStatusStudied.
-  ///
-  /// In en, this message translates to:
-  /// **'Studied'**
-  String get lessonsStatusStudied;
-
-  /// No description provided for @lessonsStatusRevised.
-  ///
-  /// In en, this message translates to:
-  /// **'Revised'**
-  String get lessonsStatusRevised;
-
-  /// No description provided for @lessonsNextStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Move to the next step'**
-  String get lessonsNextStatus;
-
-  /// No description provided for @lessonsLinks.
-  ///
-  /// In en, this message translates to:
-  /// **'Links'**
-  String get lessonsLinks;
-
-  /// No description provided for @lessonsAddLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a link'**
-  String get lessonsAddLink;
-
-  /// No description provided for @lessonsRemoveLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove this link'**
-  String get lessonsRemoveLink;
-
-  /// No description provided for @lessonsOpenLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
-  String get lessonsOpenLink;
-
   /// No description provided for @lessonsNotes.
   ///
   /// In en, this message translates to:
   /// **'Notes'**
   String get lessonsNotes;
-
-  /// No description provided for @lessonsDeleteLecture.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete lecture'**
-  String get lessonsDeleteLecture;
 
   /// No description provided for @lessonsGrades.
   ///
@@ -4843,12 +4645,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exam date'**
   String get lessonsExamDate;
-
-  /// No description provided for @lessonsExamTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Time'**
-  String get lessonsExamTime;
 
   /// No description provided for @lessonsAllDay.
   ///
@@ -4994,23 +4790,11 @@ abstract class AppLocalizations {
   /// **'Clear this mark'**
   String get lessonsClearMark;
 
-  /// No description provided for @lessonsLectureDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Lecture deleted'**
-  String get lessonsLectureDeleted;
-
   /// No description provided for @lessonsGradeItemDeleted.
   ///
   /// In en, this message translates to:
   /// **'Grade item deleted'**
   String get lessonsGradeItemDeleted;
-
-  /// No description provided for @lessonsLinkCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 link} other{{count} links}}'**
-  String lessonsLinkCount(int count);
 
   /// No description provided for @calendarFilterTooltip.
   ///
@@ -5060,41 +4844,17 @@ abstract class AppLocalizations {
   /// **'New episodes and exams at the top of Today. They never become tasks.'**
   String get settingsShowLessonsInTasksHelp;
 
-  /// No description provided for @photoAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a photo'**
-  String get photoAdd;
-
-  /// No description provided for @photoChange.
-  ///
-  /// In en, this message translates to:
-  /// **'Change photo'**
-  String get photoChange;
-
   /// No description provided for @photoRemove.
   ///
   /// In en, this message translates to:
   /// **'Remove photo'**
   String get photoRemove;
 
-  /// No description provided for @photoAdding.
-  ///
-  /// In en, this message translates to:
-  /// **'Adding the photo…'**
-  String get photoAdding;
-
   /// No description provided for @photoLabel.
   ///
   /// In en, this message translates to:
   /// **'Photo'**
   String get photoLabel;
-
-  /// No description provided for @photoNotPicture.
-  ///
-  /// In en, this message translates to:
-  /// **'That file isn\'t a picture Taskwise can read. Try a JPEG or PNG.'**
-  String get photoNotPicture;
 
   /// No description provided for @photoFull.
   ///
@@ -5108,12 +4868,6 @@ abstract class AppLocalizations {
   /// **'That photo is too large.'**
   String get photoTooLarge;
 
-  /// No description provided for @photoTooManyPixels.
-  ///
-  /// In en, this message translates to:
-  /// **'That picture is too big to add (more than 50 megapixels). Try a smaller copy of it.'**
-  String get photoTooManyPixels;
-
   /// No description provided for @photoMissing.
   ///
   /// In en, this message translates to:
@@ -5125,18 +4879,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This photo is locked. Unlock encryption on this device to see it.'**
   String get photoLocked;
-
-  /// No description provided for @photoSpace.
-  ///
-  /// In en, this message translates to:
-  /// **'{used} of {quota} used'**
-  String photoSpace(String used, String quota);
-
-  /// No description provided for @photoMegabytes.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} MB'**
-  String photoMegabytes(String count);
 
   /// No description provided for @listsNewAnime.
   ///

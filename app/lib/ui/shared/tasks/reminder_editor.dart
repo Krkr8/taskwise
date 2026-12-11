@@ -5,15 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
-import '../../../../data/app_settings.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../location/location_reminder_sync.dart';
-import '../../../../notifications/reminder_scheduler.dart';
-import '../../../../state/providers.dart';
-import '../../../shared/location/location_permission.dart';
-import '../location/location_picker_page.dart';
-import '../../../shared/theme/tokens.dart';
-import '../../../shared/tasks/labels.dart';
+import '../../../data/app_settings.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../location/location_reminder_sync.dart';
+import '../../../notifications/reminder_scheduler.dart';
+import '../../../state/providers.dart';
+import '../location/location_permission.dart';
+import '../location/location_picker_loader.dart';
+import '../location/location_picker_types.dart';
+import '../theme/tokens.dart';
+import 'labels.dart';
 
 /// Relative presets offered by "Add reminder", in minutes before due.
 const reminderPresets = [0, 5, 15, 30, 60, 24 * 60];
@@ -44,9 +45,16 @@ String reminderLabel(
 
 /// The task's reminders as removable chips, plus an "Add reminder" menu.
 class ReminderEditor extends ConsumerWidget {
-  const ReminderEditor({super.key, required this.task});
+  const ReminderEditor({
+    super.key,
+    required this.task,
+    this.pickerLook = const LocationPickerLook(),
+  });
 
   final Task task;
+
+  /// The design's look for the map picker.
+  final LocationPickerLook pickerLook;
 
   Future<void> _added(WidgetRef ref) async {
     // Ask for notification permission the first time (iOS).
@@ -88,7 +96,11 @@ class ReminderEditor extends ConsumerWidget {
     WidgetRef ref, {
     Reminder? existing,
   }) async {
-    final picked = await pickReminderLocation(context, initial: existing);
+    final picked = await openReminderLocationPicker(
+      context,
+      initial: existing,
+      look: pickerLook,
+    );
     if (picked == null) return;
     var placeId = picked.placeId;
     if (picked.newPlaceName case final name?) {

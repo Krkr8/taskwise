@@ -98,39 +98,6 @@ class ListRepository extends RepositoryBase with JsonRecords {
         (rows) => rows.map(toLog).toList(),
       );
 
-  /// Items whose title contains [query], ignoring case, in every list.
-  Stream<List<ListItem>> search(String query) {
-    final needle = query.trim().toLowerCase();
-    if (needle.isEmpty) return Stream.value(const []);
-    return watchAllItems().map(
-      (items) => [
-        for (final item in items)
-          if (item.title.toLowerCase().contains(needle)) item,
-      ],
-    );
-  }
-
-  /// [statsFor] over everything, again whenever lists change.
-  Stream<ListStats> watchStats() => db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {db.taskLists, db.listItems, db.watchLogs},
-      )
-      .watch()
-      .asyncMap((_) => _stats());
-
-  Future<ListStats> _stats() async {
-    final today = this.today();
-    return statsFor(
-      lists: await getLists(),
-      items: await _getItems(),
-      logs: (await (db.select(
-        db.watchLogs,
-      )..where((l) => l.deleted.not())).get()).map(toLog).toList(),
-      month: LocalDate(today.year, today.month, 1),
-    );
-  }
-
   // ----------------------------------------------------------- lists
 
   Future<TaskList> createList(String name, ListType type, int colorValue) =>
@@ -318,15 +285,6 @@ class ListRepository extends RepositoryBase with JsonRecords {
         updatedAt: now(),
         updatedByDevice: deviceId,
       ).toJson(),
-    );
-  });
-
-  /// Moves the progress to the next season's start.
-  Future<void> nextSeason(String itemId) => db.transaction(() async {
-    final item = await getItem(itemId);
-    if (item == null) return;
-    await saveItem(
-      item.copyWith(season: () => (item.season ?? 0) + 1, episode: () => 0),
     );
   });
 

@@ -21,7 +21,7 @@ import '../../../shared/tasks/labels.dart';
 import '../../../shared/tasks/task_actions.dart';
 import '../../../shared/tasks/task_rows.dart';
 import 'task_detail.dart';
-import 'task_filters.dart';
+import '../../classic/tasks/task_filters.dart';
 import 'task_tile.dart';
 
 /// The Tasks destination: list on the left, detail panel on the right when
@@ -138,9 +138,17 @@ class _TaskListPane extends ConsumerWidget {
             ),
             child: QuickAddField(onCreated: onOpen),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(Spacing.lg, 0, Spacing.lg, Spacing.xs),
-            child: TaskToolbar(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.lg,
+              0,
+              Spacing.lg,
+              Spacing.xs,
+            ),
+            child: TaskToolbar(
+              searchFocus: ref.read(searchFocusProvider),
+              searchLook: _searchLook,
+            ),
           ),
           Expanded(
             child: _Sections(selectedId: selectedId, onOpen: onOpen),
@@ -152,6 +160,18 @@ class _TaskListPane extends ConsumerWidget {
 }
 
 /// "Friday" over "6 November": the list opens on the day it is.
+/// Lapis' search box: smaller, filled, without an outline.
+InputDecoration _searchLook(BuildContext context, InputDecoration plain) =>
+    plain.copyWith(
+      isDense: true,
+      fillColor: Theme.of(context).colorScheme.surfaceContainer,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Radii.md),
+        borderSide: BorderSide.none,
+      ),
+      prefixIcon: const Icon(Icons.search, size: 20),
+    );
+
 class _DateHeading extends ConsumerWidget {
   const _DateHeading();
 

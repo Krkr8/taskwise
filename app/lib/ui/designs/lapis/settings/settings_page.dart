@@ -18,7 +18,7 @@ import '../../../shared/theme/tokens.dart' show centeredPadding;
 import '../theme/tokens.dart';
 import '../../../shared/settings/categories_page.dart';
 import '../../../shared/settings/location_debug_page.dart';
-import '../../classic/settings/places_page.dart';
+import '../../../shared/settings/places_page.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../../../shared/settings/web_notifications_section.dart';
 import '../../../../platform/app_target.dart';

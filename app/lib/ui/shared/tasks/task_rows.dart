@@ -76,7 +76,9 @@ final taskListRowsProvider = Provider<AsyncValue<TaskListRows>>((ref) {
   final collapsed = ref.watch(collapsedGroupsProvider);
   final unfiltered = ref.watch(taskFilterProvider).isEmpty;
   final extras = ref.watch(todayExtrasProvider).isNotEmpty && unfiltered;
-  final classCount = unfiltered ? ref.watch(weekClassesProvider).length : 0;
+  final classCount = unfiltered
+      ? ref.watch(weekClassesProvider.select((c) => c.length))
+      : 0;
   return ref.watch(taskSectionsProvider).whenData((sections) {
     if (extras && !sections.any((s) => s.group == TaskGroup.today)) {
       final at = sections.indexWhere(

@@ -6,7 +6,6 @@ import 'package:image/image.dart' as img;
 import 'package:taskwise/photos/photo_providers.dart';
 import 'package:taskwise/photos/photo_service.dart';
 import 'package:taskwise/sync/sync_api.dart';
-import 'package:taskwise/ui/shared/lists/item_photo.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import 'lists_test_app.dart';
@@ -44,7 +43,6 @@ void main() {
             autoRun: false,
           ),
         ),
-        photoPickerProvider.overrideWithValue(() async => _poster),
         ...more,
       ],
     );

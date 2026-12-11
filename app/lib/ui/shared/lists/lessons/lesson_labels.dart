@@ -33,13 +33,6 @@ extension LessonLabels on AppLocalizations {
     GradeKind.other => lessonsKindOther,
   };
 
-  String lectureStatusName(LectureStatus status) => switch (status) {
-    LectureStatus.none => lessonsStatusNone,
-    LectureStatus.attended => lessonsStatusAttended,
-    LectureStatus.studied => lessonsStatusStudied,
-    LectureStatus.revised => lessonsStatusRevised,
-  };
-
   String markName(MarkState state) => switch (state) {
     MarkState.attended => lessonsMarkAttended,
     MarkState.absent => lessonsMarkAbsent,

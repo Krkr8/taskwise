@@ -28,6 +28,7 @@ import 'update/update_installer.dart';
 import 'platform/app_target.dart';
 import 'platform/persistent_storage.dart';
 import 'platform/web_device_name.dart';
+import 'ui/shared/theme/design_fonts.dart';
 
 /// What every start of Taskwise needs before the providers run: the open
 /// database, this device's id and settings, and the platform services.
@@ -56,6 +57,10 @@ final class AppBootstrap {
 
   /// Whether the tasks survive a restart (only the browser may say no).
   final StorageStatus storageStatus;
+
+  /// The designs' fonts; `main` loads the chosen design's before the first
+  /// frame.
+  final fonts = DesignFonts();
 
   static bool get isDesktop => appTarget.isDesktop;
 
@@ -138,6 +143,7 @@ final class AppBootstrap {
     updateConfigProvider.overrideWithValue(update),
     deviceTypeProvider.overrideWithValue(deviceType),
     storageStatusProvider.overrideWithValue(storageStatus),
+    designFontsProvider.overrideWithValue(fonts),
   ];
 }
 

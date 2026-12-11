@@ -9,7 +9,7 @@ import '../../../../state/providers.dart';
 import '../theme/tokens.dart';
 import '../../../shared/tasks/device_targets_editor.dart';
 import '../../../shared/tasks/labels.dart';
-import '../../classic/tasks/reminder_editor.dart';
+import '../../../shared/tasks/reminder_editor.dart';
 import '../../../shared/tasks/repeat_editor.dart';
 import '../../../shared/tasks/subtask_list.dart';
 import '../../../shared/tasks/task_actions.dart';

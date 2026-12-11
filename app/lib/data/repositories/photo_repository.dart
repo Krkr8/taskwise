@@ -45,8 +45,6 @@ class PhotoRepository {
         PhotoCacheCompanion(sealedKey: Value(sealedKey)),
       );
 
-  Future<List<PhotoCacheRow>> allCached() => db.select(db.photoCache).get();
-
   Future<void> forget(String id) =>
       (db.delete(db.photoCache)..where((p) => p.id.equals(id))).go();
 

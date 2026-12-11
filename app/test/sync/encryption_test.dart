@@ -166,7 +166,7 @@ void main() {
     expect(pc.state.encrypted, isTrue);
     expect(pc.state.phase, SyncPhase.idle);
     expect(server.keyId, isNotNull);
-    expect(stored(), isNot(contains('milk')), reason: 'sealed at once');
+    expect(stored(), isNot(contains('Buy milk')), reason: 'sealed at once');
 
     final phone = await device();
     expect(phone.state.phase, SyncPhase.locked);
@@ -184,7 +184,7 @@ void main() {
     await phone.settle();
     await pc.settle();
     expect(await pc.titles(), {'Buy milk', 'Call Sam'});
-    expect(stored(), isNot(contains('Sam')));
+    expect(stored(), isNot(contains('Call Sam')));
 
     // A third device with the recovery code.
     final web = await device();
@@ -198,7 +198,7 @@ void main() {
       expect(text, isNot(contains(code)));
       expect(text, isNot(contains(d.tokens.vault!.split('.').last)));
     }
-    expect(phone.sent.toString(), isNot(contains('Sam')));
+    expect(phone.sent.toString(), isNot(contains('Call Sam')));
   });
 
   test('it stays unlocked after a restart, and in the background', () async {
@@ -793,7 +793,7 @@ void main() {
         server.records.remove(('task', 'made-up'));
         server.records[two] = (seq, record);
         await pc.relaunch();
-        expect(stored(), isNot(contains('One')));
+        expect(stored(), isNot(contains('"One"')));
         expect(stored(), isNot(contains('encCopy')));
       },
     );

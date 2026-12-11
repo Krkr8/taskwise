@@ -32,6 +32,7 @@ The Lists tab is simpler: your anime, series and films are cards you open straig
 - Today's classes moved from the Today strip to Classes this week. The setting is now **New episodes and exams in Today**.
 - **Linux:** with **Start on login**, Taskwise stays in the tray instead of opening its window, as on Windows.
 - **Photos:** the server can keep a poster for each list item (stored in S3 storage such as Cloudflare R2; [docs/photos.md](docs/photos.md)), but this version has no way to add one. A photo that is already there shows and can be removed.
+- **Faster and smaller:** the Lists tab opens about five times faster with hundreds of titles, and typing in its search no longer stutters. The fonts take 2.6 MB instead of 4.4 MB in every download, and the web app downloads only the fonts of the design you use, so its first start on a phone is about 1.5 s quicker (details in [docs/performance.md](docs/performance.md)).
 - **Update the server** if you run your own. It adds a small table by itself.
 - **Update all your devices.** On 1.9.0 and 1.10.0, the new cards show inside lists named Series, Anime and Films.
 

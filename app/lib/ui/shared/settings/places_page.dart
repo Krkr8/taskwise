@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
-import '../../../../state/providers.dart';
-import '../location/location_picker_page.dart';
-import '../../../shared/tasks/labels.dart';
-import '../../../shared/theme/tokens.dart';
+import '../../../state/providers.dart';
+import '../location/location_picker_loader.dart';
+import '../location/location_picker_types.dart';
+import '../tasks/labels.dart';
+import '../theme/tokens.dart';
 
 /// Add, edit and delete saved places (Settings → Saved places).
 class PlacesPage extends ConsumerWidget {
-  const PlacesPage({super.key});
+  const PlacesPage({super.key, this.pickerLook = const LocationPickerLook()});
+
+  /// The design's look for the map picker.
+  final LocationPickerLook pickerLook;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,7 +22,7 @@ class PlacesPage extends ConsumerWidget {
     final places = ref.watch(placesProvider).value ?? const <Place>[];
 
     Future<void> add() async {
-      final picked = await pickPlace(context);
+      final picked = await openPlacePicker(context, look: pickerLook);
       final name = picked?.newPlaceName;
       if (picked == null || name == null) return;
       await repo.createPlace(
@@ -30,7 +34,11 @@ class PlacesPage extends ConsumerWidget {
     }
 
     Future<void> edit(Place place) async {
-      final picked = await pickPlace(context, place: place);
+      final picked = await openPlacePicker(
+        context,
+        place: place,
+        look: pickerLook,
+      );
       if (picked == null) return;
       await repo.updatePlace(
         place.id,

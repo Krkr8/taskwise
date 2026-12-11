@@ -157,7 +157,7 @@ Skip button and skipped look. The mockups each design follows are in `design/m13
 `opensNewTaskDetails` in `ui/shared/tasks/task_actions.dart`, which reads the "Open details of a
 new task" setting.
 
-**How a design finds a file.** A design folder holds only the files that design changed. For any other file it uses Classic's copy, and otherwise the one in `shared/`. For example, Lapis has no reminder editor of its own, so its task details import `designs/classic/tasks/reminder_editor.dart`. Shared files never import from a design folder.
+**How a design finds a file.** A design folder holds only the files that design changed. For any other file it uses Classic's copy, and otherwise the one in `shared/`. For example, Lapis has no task toolbar of its own, so its task list imports `designs/classic/tasks/task_filters.dart`, and every design imports the reminder editor from `shared/tasks/reminder_editor.dart` (Brutal passes its own look for the map picker). Shared files never import from a design folder.
 
 **Themes do most of the work.** Shared screens take their colours, fonts and shapes from the current design's theme, so the sign-in page looks right in every design without four copies.
 
@@ -176,7 +176,7 @@ Keep new screens in `shared/` unless a design really needs its own version, so a
 2. Create `ui/designs/<name>/` with at least `theme/app_theme.dart` (an `AppTheme` with `light()` and `dark()`) and `shell/adaptive_shell.dart` (an `AdaptiveShell`). Copy the Classic files you want to change; everything else falls back to Classic.
 3. Register it in `ui/designs/design.dart`, and give it a name and swatch in `ui/shared/settings/design_picker.dart` (texts `design<Name>` in both ARB files).
 4. Add the design picker row to its settings page.
-5. Add its fonts to `app/pubspec.yaml` (open-licensed, with the licence file in `app/assets/fonts/`).
+5. Add its fonts to `app/assets/fonts/` (open-licensed, with the licence file; cut down with `tool/subset_fonts.sh`) and to `DesignFonts` in `ui/shared/theme/design_fonts.dart`, which loads them when the design shows.
 6. Add `test/widget/designs/<name>_app_test.dart` (copy another design's and pin the design with `appDesignProvider`).
 
 ## Tests

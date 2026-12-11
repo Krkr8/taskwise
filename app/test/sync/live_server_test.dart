@@ -241,7 +241,7 @@ void main() {
     final mirrored = (await phone.lists.getItem(show.id))!;
     expect((mirrored.season, mirrored.episode), (1, 1));
     expect((await phone.lists.watchParts(show.id).first).single.rating, 9);
-    expect((await phone.lists.watchStats().first).episodesThisMonth, 1);
+    expect((await phone.lists.watchLogs().first).single.episodes, 1);
 
     // Deleting the list on the phone removes it on the laptop.
     phone.clock.advance(const Duration(minutes: 1));

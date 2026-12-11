@@ -1635,9 +1635,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locPickerTitle => 'Location reminder';
 
   @override
-  String get locPlacePickerTitle => 'Choose the place';
-
-  @override
   String get locSearchHint => 'Search for an address or place';
 
   @override
@@ -1951,10 +1948,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refresh => 'Refresh';
-
-  @override
-  String get syncBackgroundHint =>
-      'Phones also sync in the background now and then (the phone decides when).';
 
   @override
   String get lapisEmptyTasks => 'Type one in the box above and press Enter.';
@@ -2325,9 +2318,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listsName => 'Name';
 
   @override
-  String get listsType => 'Type';
-
-  @override
   String get listTypeSeries => 'Series';
 
   @override
@@ -2338,9 +2328,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listTypeWatchLater => 'Watch later';
-
-  @override
-  String get listTypeCustom => 'Checklist';
 
   @override
   String listsItemCount(int count) {
@@ -2372,18 +2359,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listsOpen => 'Open';
-
-  @override
-  String get listsStatsEpisodes => 'Episodes this month';
-
-  @override
-  String get listsStatsHours => 'Hours watched';
-
-  @override
-  String get listsStatsRating => 'Average rating';
-
-  @override
-  String get listsStatsNone => '–';
 
   @override
   String get listsDelete => 'Delete list';
@@ -2447,9 +2422,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get listsPlusOne => '+1 episode';
-
-  @override
   String get listsNextSeason => 'Next season';
 
   @override
@@ -2459,12 +2431,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String listsRatingStars(String stars) {
     return '$stars of 5 stars';
   }
-
-  @override
-  String get listsNotRated => 'Not rated';
-
-  @override
-  String get listsClearRating => 'Clear rating';
 
   @override
   String get listsFavourite => 'Favourite';
@@ -2507,21 +2473,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String listsSeasonEpisode(int season, int episode) {
-    return 'Season $season, episode $episode';
-  }
-
-  @override
   String get listsAddSeason => 'Add a season';
 
   @override
   String get listsEpisodeCount => 'Number of episodes';
-
-  @override
-  String get listsRateEpisode => 'Rate an episode';
-
-  @override
-  String get listsEpisodeNumber => 'Episode number';
 
   @override
   String get listsContinuing => 'Continuing series';
@@ -2539,12 +2494,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listsStartWatching => 'Start watching';
 
   @override
-  String get listsStartWatchingWhere => 'Move it to which list?';
-
-  @override
-  String get listsNoWatchLists => 'Make a Series, Anime or Films list first.';
-
-  @override
   String get listsShowTab => 'Show the Lists tab';
 
   @override
@@ -2552,9 +2501,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listsMoreDetails => 'More details';
-
-  @override
-  String get listsDone => 'Done';
 
   @override
   String get listsDecrease => 'Less';
@@ -2720,11 +2666,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lessonsAbsenceOver => 'Over your absence limit';
 
   @override
-  String lessonsLecturesProgress(String percent) {
-    return 'Lectures $percent%';
-  }
-
-  @override
   String lessonsGradeSoFar(String percent) {
     return 'So far $percent%';
   }
@@ -2803,52 +2744,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lessonsRemindDay => '1 day before';
 
   @override
-  String get lessonsLectures => 'Lectures';
-
-  @override
-  String get lessonsAddLecture => 'Add a lecture';
-
-  @override
-  String get lessonsEditLecture => 'Lecture';
-
-  @override
-  String get lessonsLectureTitle => 'Title';
-
-  @override
-  String get lessonsDate => 'Date';
-
-  @override
-  String get lessonsStatusNone => 'Not yet';
-
-  @override
-  String get lessonsStatusAttended => 'Attended';
-
-  @override
-  String get lessonsStatusStudied => 'Studied';
-
-  @override
-  String get lessonsStatusRevised => 'Revised';
-
-  @override
-  String get lessonsNextStatus => 'Move to the next step';
-
-  @override
-  String get lessonsLinks => 'Links';
-
-  @override
-  String get lessonsAddLink => 'Add a link';
-
-  @override
-  String get lessonsRemoveLink => 'Remove this link';
-
-  @override
-  String get lessonsOpenLink => 'Open';
-
-  @override
   String get lessonsNotes => 'Notes';
-
-  @override
-  String get lessonsDeleteLecture => 'Delete lecture';
 
   @override
   String get lessonsGrades => 'Grades';
@@ -2890,9 +2786,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lessonsExamDate => 'Exam date';
-
-  @override
-  String get lessonsExamTime => 'Time';
 
   @override
   String get lessonsAllDay => 'All day';
@@ -2972,21 +2865,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lessonsClearMark => 'Clear this mark';
 
   @override
-  String get lessonsLectureDeleted => 'Lecture deleted';
-
-  @override
   String get lessonsGradeItemDeleted => 'Grade item deleted';
-
-  @override
-  String lessonsLinkCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count links',
-      one: '1 link',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get calendarFilterTooltip => 'Show in the calendar';
@@ -3014,23 +2893,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'New episodes and exams at the top of Today. They never become tasks.';
 
   @override
-  String get photoAdd => 'Add a photo';
-
-  @override
-  String get photoChange => 'Change photo';
-
-  @override
   String get photoRemove => 'Remove photo';
 
   @override
-  String get photoAdding => 'Adding the photo…';
-
-  @override
   String get photoLabel => 'Photo';
-
-  @override
-  String get photoNotPicture =>
-      'That file isn\'t a picture Taskwise can read. Try a JPEG or PNG.';
 
   @override
   String get photoFull =>
@@ -3040,25 +2906,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoTooLarge => 'That photo is too large.';
 
   @override
-  String get photoTooManyPixels =>
-      'That picture is too big to add (more than 50 megapixels). Try a smaller copy of it.';
-
-  @override
   String get photoMissing => 'The photo isn\'t here yet.';
 
   @override
   String get photoLocked =>
       'This photo is locked. Unlock encryption on this device to see it.';
-
-  @override
-  String photoSpace(String used, String quota) {
-    return '$used of $quota used';
-  }
-
-  @override
-  String photoMegabytes(String count) {
-    return '$count MB';
-  }
 
   @override
   String get listsNewAnime => 'New anime';

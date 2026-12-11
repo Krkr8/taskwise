@@ -20,7 +20,8 @@ import '../../../shared/theme/tokens.dart' show centeredPadding;
 import '../theme/tokens.dart';
 import '../../../shared/settings/categories_page.dart';
 import '../../../shared/settings/location_debug_page.dart';
-import 'places_page.dart';
+import '../../../shared/settings/places_page.dart';
+import '../location/brutal_picker_look.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../../../shared/settings/web_notifications_section.dart';
 import '../../../../platform/app_target.dart';
@@ -329,7 +330,8 @@ class SettingsPage extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const PlacesPage(),
+                          builder: (_) =>
+                              const PlacesPage(pickerLook: BrutalPickerLook()),
                         ),
                       ),
                     ),

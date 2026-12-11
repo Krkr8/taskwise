@@ -3,18 +3,10 @@ import 'package:test/test.dart';
 
 final _t = DateTime.utc(2026, 12, 9, 10);
 
-TaskList _list(String id, ListType type) => TaskList(
-  id: id,
-  name: 'L',
-  type: type,
-  colorValue: 0xFF000000,
-  sortOrder: 0,
-  updatedAt: _t,
-);
-
 ListItem _item(
   String id, {
   String listId = 'l1',
+  String? title,
   ContinuingSchedule? schedule,
   int? rating,
   int? lengthMinutes,
@@ -25,7 +17,7 @@ ListItem _item(
 }) => ListItem(
   id: id,
   listId: listId,
-  title: 'Show $id',
+  title: title ?? 'Show $id',
   schedule: schedule,
   rating: rating,
   lengthMinutes: lengthMinutes,
@@ -168,8 +160,22 @@ void main() {
       expect(listTaskId('abc'), 'list:abc');
       expect(isListTaskId('list:abc'), isTrue);
       expect(isListTaskId('abc'), isFalse);
-      expect(listItemIdOf('list:abc'), 'abc');
-      expect(listItemIdOf('abc'), isNull);
+    });
+  });
+
+  group('searchListItems', () {
+    test('finds titles containing the words, ignoring case and spaces', () {
+      final items = [
+        _item('a', title: 'Frieren'),
+        _item('b', title: 'Free Solo'),
+        _item('c', title: 'Dune'),
+      ];
+      expect(searchListItems(items, ' FR ').map((i) => i.id), ['a', 'b']);
+      expect(searchListItems(items, 'dune').map((i) => i.id), ['c']);
+    });
+
+    test('an empty search finds nothing', () {
+      expect(searchListItems([_item('a', title: 'Frieren')], '  '), isEmpty);
     });
   });
 
@@ -300,74 +306,6 @@ void main() {
       final byId = {for (final t in sources.tasks) t.id: t};
       expect(byId['list:d']!.dueDate, today);
       expect(byId['list:m']!.dueDate, LocalDate(2026, 12, 15));
-    });
-  });
-
-  group('statsFor', () {
-    test('episodes this month, hours and average rating', () {
-      final lists = [
-        _list('anime', ListType.anime),
-        _list('films', ListType.films),
-      ];
-      final items = [
-        _item('a', listId: 'anime', rating: 8),
-        _item('b', listId: 'anime', lengthMinutes: 30, rating: 6),
-        _item(
-          'f',
-          listId: 'films',
-          status: ItemStatus.completed,
-          rewatchCount: 1,
-          rating: 10,
-        ),
-        _item('f2', listId: 'films', lengthMinutes: 90),
-        _item('gone', listId: 'anime', rating: 1, deleted: true),
-      ];
-      final logs = [
-        WatchLog(
-          id: 'w1',
-          itemId: 'a',
-          day: LocalDate(2026, 12, 2),
-          episodes: 3,
-          updatedAt: _t,
-        ),
-        WatchLog(
-          id: 'w2',
-          itemId: 'b',
-          day: LocalDate(2026, 11, 30),
-          episodes: 2,
-          updatedAt: _t,
-        ),
-      ];
-      final stats = statsFor(
-        lists: lists,
-        items: items,
-        logs: logs,
-        month: LocalDate(2026, 12, 1),
-      );
-      expect(stats.episodesThisMonth, 3);
-      // a: 3 × 24 (anime default), b: 2 × 30, f: 120 × 2 (watched twice),
-      // f2 isn't watched yet.
-      expect(stats.minutesWatched, 72 + 60 + 240);
-      expect(stats.averageRating, 8);
-      expect(stats.rated, 3);
-    });
-
-    test('nothing rated gives no average', () {
-      final stats = statsFor(
-        lists: const [],
-        items: const [],
-        logs: const [],
-        month: LocalDate(2026, 12, 1),
-      );
-      expect(stats.averageRating, isNull);
-      expect(stats.minutesWatched, 0);
-    });
-
-    test('default lengths per type', () {
-      expect(defaultLengthMinutes(ListType.anime), 24);
-      expect(defaultLengthMinutes(ListType.series), 45);
-      expect(defaultLengthMinutes(ListType.films), 120);
-      expect(defaultLengthMinutes(ListType.custom), 0);
     });
   });
 }

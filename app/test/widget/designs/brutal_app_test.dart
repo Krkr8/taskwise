@@ -26,7 +26,8 @@ import 'package:taskwise/ui/shared/tasks/subtask_tree.dart';
 import 'package:taskwise/ui/designs/design.dart';
 import 'package:taskwise/ui/designs/brutal/calendar/calendar_page.dart';
 import 'package:taskwise/ui/designs/brutal/calendar/calendar_widgets.dart';
-import 'package:taskwise/ui/designs/brutal/location/location_picker_page.dart';
+import 'package:taskwise/ui/shared/location/location_picker_loader.dart';
+import 'package:taskwise/ui/shared/location/location_picker_page.dart';
 import 'package:taskwise/ui/designs/brutal/shell/adaptive_shell.dart';
 import 'package:taskwise/ui/designs/brutal/tasks/task_detail.dart';
 import 'package:taskwise/ui/designs/brutal/tasks/task_tile.dart';
@@ -120,6 +121,8 @@ Future<void> _quickAdd(WidgetTester tester, String title) async {
 }
 
 void main() {
+  // The map picker loads deferred; load it before the fake clocks start.
+  setUpAll(preloadLocationPicker);
   final android = FakeAssistantPlatform(hasInbox: false);
   appTest(
     'Android\'s "New task" shortcut focuses quick add',

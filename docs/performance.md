@@ -51,6 +51,10 @@ frames a second. The Linux engine doesn't report the GPU part separately.
 | tick done | Tap a check box until the task leaves the list. About 250 ms of this is the check's own animation, which waits on purpose. |
 | search | Type "garden" letter by letter, then clear the search. |
 | month view / next month | Switch the calendar to the month, then go to the next month. |
+| lists tab | Open the Lists tab until the first card shows (since 2.0.0: 400 titles as cards). |
+| lists search | Type "show 01" letter by letter on the Lists tab, then clear it. |
+| card scroll / card frames | Frame times while flinging through the cards, as for the task list. |
+| open 300-item list / list scroll | Open a Watch later list of 300 names, then fling through it. |
 
 ## Results
 
@@ -229,3 +233,69 @@ Measured on 2026-11-27 with the release web build (`flutter build web --pwa-stra
 | Switching to the calendar | One slow frame of 367 ms (building the month), then 60 frames a second. |
 
 Scrolling is smooth but not at 60 frames in this software-rendered setup; the native apps' profile numbers above are for a different engine and aren't directly comparable. Nothing here looks like a blocker. Ideas if it ever matters: a smaller first download (the 6.5 MB script is most of it), and checking the list on a real phone.
+
+## Leaner and faster (2.0.0, M22)
+
+On 2026-12-11 the app was trimmed and the slow spots found by the test were fixed, still as 2.0.0. The same test (updated for 2.0.0: 300 series, 50 anime and 50 films as cards, and a Watch later list of 300 names, next to the 2,000 tasks and 16 subjects) was run on the code before and after, in every design, on the same Fedora laptop.
+
+What changed:
+
+- **The Lists tab builds only the cards on screen** (a lazy list of rows), and its search no longer sorts or rebuilds every card for each letter. The 300-item list does the same.
+- **Fonts:** cut down to the characters the app needs (Latin with its accents, Greek, Cyrillic, Arabic, punctuation and symbols) by `tool/subset_fonts.sh`: 4.4 MB down to 2.6 MB. The design tour's 416 screenshots are pixel for pixel the same. On the web, only the chosen design's fonts are downloaded (`DesignFonts`), not all 13 files.
+- **Loaded only when used:** the map picker and the photo shrinking code are separate parts of the web app.
+- **Less code:** the location picker, reminder editor and places page are shared by all designs (they were copies), and so is Lapis's task toolbar; code and texts left over from 1.9.0 and 1.10.0 that no screen used any more are gone. 14 providers of one task, list item or subject now close when nothing shows them.
+
+| What | Before | After |
+|---|---|---|
+| Hand-written app code (`app/lib`, no blank lines) | 46,908 lines | 45,859 lines |
+| of which the four designs' own screens | 21,686 lines | 19,691 lines |
+| Generated code | 27,602 lines | 27,174 lines |
+| Texts in each language | 871 | 828 |
+| Fonts in every download | 4.4 MB | 2.6 MB |
+| Web app's main script | 7.8 MB (1.5 MB compressed) | 7.3 MB (1.4 MB compressed), plus 0.5 MB loaded only for the map or a photo |
+| Lists tab opens | 148–211 ms, slowest frame up to 168 ms | 22–47 ms, slowest frame 18 ms |
+| Lists search (7 letters and clear) | 299–434 ms, slowest frame up to 192 ms | 149–167 ms, slowest frame 11 ms |
+| Open the 300-item list | 54–86 ms | 36–42 ms |
+| Task screens (switch design, scroll, open, tick, search, calendar) | see the tables | the same: differences either way of up to about 20 ms on one step, as between two runs of the same code |
+
+The search times include the test's own pauses between letters (about 130 ms for the task search too); what matters is that no frame is slow any more.
+
+### Web start
+
+`node tool/web_startup.mjs app/build/web --runs 5` serves a release web build with Brotli, like the site, and opens it in headless Chromium as a phone (390×844) on "Fast 4G" (150 ms, 9 Mbit/s) with the CPU four times slower. It needs Playwright with its Chromium (see the top of the script). Median of 5 runs:
+
+| | Before | After |
+|---|---|---|
+| First visit: first picture after | 7.3 s | 5.8 s |
+| Downloaded before it | 5.1 MB | 3.6 MB |
+| Later visit (files in the browser's cache) | 2.3 s | 2.2 s |
+
+What a first visit still downloads before the first picture: the renderer (`canvaskit.wasm`, 1.7 MB), the app's script (1.4 MB) and Brutal's six font files (0.4 MB).
+
+### The full tables
+
+Before:
+
+| design | look | design→list | tab→list | scroll frame p50/p90/max | scroll frames >16ms | open task | tick done | search (6 letters, clear) | month view | next month | lists tab | lists search (7 letters, clear) | card scroll p50/p90/max | card frames >16ms | open 300-item list | list scroll p50/p90/max | list frames >16ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| classic | desktop | 29 (8.7) | 18 (1.0) | 0.2/0.9/2.9 | 0/804 | 40 (5.4) | 310 (24.9) | 132 (9.5) | 68 (45.8) | 63 (41.8) | 182 (128.1) | 367 (137.3) | 0.1/0.2/4.0 | 0/795 | 82 (7.6) | 0.1/0.4/1.7 | 0/800 |
+| classic | phone | 32 (13.2) | 17 (0.8) | 0.1/0.7/2.5 | 0/800 | 36 (4.3) | 306 (16.0) | 167 (12.1) | 49 (17.1) | 34 (15.7) | 181 (130.5) | 333 (125.1) | 0.1/0.2/0.8 | 0/800 | 75 (7.4) | 0.1/0.4/1.5 | 0/805 |
+| lapis | desktop | 38 (17.0) | 18 (0.9) | 0.1/0.8/3.6 | 0/803 | 67 (46.4) | 306 (15.6) | 166 (10.4) | 43 (21.2) | 55 (33.1) | 154 (106.6) | 317 (96.0) | 0.1/0.2/2.7 | 0/800 | 77 (9.2) | 0.1/0.4/2.6 | 0/799 |
+| lapis | phone | 34 (15.0) | 17 (0.8) | 0.1/0.8/3.4 | 0/804 | 36 (4.6) | 326 (34.8) | 149 (15.9) | 37 (14.7) | 32 (14.0) | 148 (97.8) | 299 (96.8) | 0.1/0.2/0.8 | 0/804 | 75 (8.7) | 0.1/0.4/2.4 | 0/804 |
+| slate | desktop | 29 (10.4) | 17 (0.8) | 0.1/0.7/2.3 | 0/799 | 30 (12.6) | 304 (18.9) | 149 (8.9) | 50 (26.9) | 43 (20.7) | 211 (168.0) | 434 (178.6) | 0.1/0.2/2.8 | 0/795 | 84 (12.0) | 0.1/0.4/2.6 | 0/800 |
+| slate | phone | 35 (14.9) | 18 (1.5) | 0.1/0.8/2.7 | 0/803 | 43 (8.9) | 323 (31.9) | 133 (8.9) | 45 (19.3) | 36 (16.3) | 211 (168.1) | 434 (191.8) | 0.1/0.2/2.7 | 0/796 | 86 (13.1) | 0.1/0.4/1.1 | 0/805 |
+| brutal | desktop | 28 (8.7) | 17 (0.9) | 0.1/0.7/2.4 | 0/805 | 28 (11.0) | 342 (46.9) | 149 (14.3) | 49 (17.7) | 43 (21.1) | 194 (151.6) | 400 (174.7) | 0.1/0.2/1.9 | 0/797 | 57 (2.7) | 0.1/0.4/1.2 | 0/801 |
+| brutal | phone | 34 (15.3) | 16 (0.9) | 0.1/0.8/3.6 | 0/799 | 35 (5.3) | 310 (24.9) | 133 (9.3) | 38 (16.0) | 32 (12.9) | 195 (147.2) | 401 (186.3) | 0.1/0.2/0.8 | 0/793 | 54 (4.7) | 0.1/0.4/1.6 | 0/802 |
+
+After:
+
+| design | look | design→list | tab→list | scroll frame p50/p90/max | scroll frames >16ms | open task | tick done | search (6 letters, clear) | month view | next month | lists tab | lists search (7 letters, clear) | card scroll p50/p90/max | card frames >16ms | open 300-item list | list scroll p50/p90/max | list frames >16ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| classic | desktop | 32 (12.8) | 17 (0.9) | 0.1/0.6/2.6 | 0/803 | 46 (11.3) | 315 (25.2) | 135 (10.7) | 58 (35.1) | 41 (19.3) | 47 (12.0) | 150 (4.0) | 0.1/0.6/2.4 | 0/800 | 37 (3.6) | 0.1/0.4/1.7 | 0/802 |
+| classic | phone | 28 (8.2) | 18 (0.8) | 0.1/0.7/1.7 | 0/803 | 39 (4.1) | 316 (26.8) | 133 (8.0) | 49 (26.4) | 34 (15.6) | 25 (7.6) | 149 (2.9) | 0.1/0.4/1.9 | 0/801 | 42 (3.0) | 0.1/0.4/0.9 | 0/801 |
+| lapis | desktop | 35 (14.3) | 17 (0.9) | 0.1/0.8/1.6 | 0/800 | 76 (42.0) | 307 (20.7) | 150 (7.2) | 51 (23.9) | 36 (16.2) | 26 (7.9) | 150 (4.8) | 0.1/0.6/1.3 | 0/799 | 36 (3.1) | 0.2/0.4/1.2 | 0/800 |
+| lapis | phone | 33 (14.4) | 19 (1.4) | 0.1/0.8/1.7 | 0/803 | 38 (4.3) | 323 (37.6) | 150 (13.4) | 34 (14.1) | 32 (13.1) | 22 (4.8) | 150 (4.5) | 0.1/0.4/1.6 | 0/805 | 37 (4.9) | 0.1/0.4/2.3 | 0/800 |
+| slate | desktop | 33 (13.2) | 18 (0.9) | 0.1/0.7/1.5 | 0/800 | 41 (4.5) | 302 (13.5) | 133 (6.5) | 61 (38.9) | 44 (20.7) | 40 (18.3) | 149 (5.2) | 0.1/0.9/2.5 | 0/805 | 37 (3.3) | 0.1/0.4/1.7 | 0/805 |
+| slate | phone | 26 (6.8) | 18 (1.0) | 0.1/0.7/2.1 | 0/799 | 39 (4.3) | 306 (20.2) | 149 (12.1) | 27 (7.1) | 32 (14.3) | 27 (9.0) | 150 (3.3) | 0.1/0.6/1.9 | 0/801 | 39 (5.1) | 0.1/0.4/1.7 | 0/803 |
+| brutal | desktop | 35 (15.8) | 18 (0.8) | 0.1/0.7/1.8 | 0/803 | 47 (14.1) | 307 (15.8) | 133 (6.8) | 41 (18.2) | 37 (16.1) | 33 (15.5) | 167 (11.3) | 0.1/1.1/2.5 | 0/804 | 38 (3.1) | 0.1/0.4/0.9 | 0/802 |
+| brutal | phone | 26 (7.5) | 19 (1.3) | 0.1/0.8/2.9 | 0/801 | 37 (4.2) | 310 (19.5) | 133 (9.1) | 49 (27.5) | 33 (15.4) | 30 (12.8) | 149 (4.3) | 0.1/0.6/1.7 | 0/801 | 37 (3.1) | 0.1/0.4/1.3 | 0/805 |

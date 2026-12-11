@@ -107,6 +107,14 @@ must not use characters these lack (e.g. write "the three dots", not "⋯").
 The browser test checks that a start in English and Arabic, in both designs,
 contacts no other host.
 
+The designs' fonts (`assets/fonts/`) aren't in `pubspec.yaml`'s `fonts:`,
+which the engine downloads in full before the first frame. The app loads
+only the chosen design's (`lib/ui/shared/theme/design_fonts.dart`), before
+its first frame, and another design's when you switch to it. They are cut
+down to Latin, Greek, Cyrillic, Arabic and the symbols the app uses
+(`tool/subset_fonts.sh`), so a character outside those also shows in Roboto,
+or not at all.
+
 ## The icons
 
 From the iOS app icon (1024 px, full bleed on the Brutal paper colour

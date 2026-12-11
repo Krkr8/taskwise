@@ -56,29 +56,26 @@ final listsProvider = StreamProvider<List<TaskList>>(
   (ref) => ref.watch(listRepositoryProvider).watchLists(),
 );
 
-final listItemsProvider = StreamProvider.family<List<ListItem>, String>(
-  (ref, listId) => ref.watch(listRepositoryProvider).watchItems(listId),
-);
+// The providers for one list, item, semester, subject or task close with
+// the last screen that shows it (autoDispose, M22): kept open, a long
+// session would re-run a query for every one it ever opened at each change.
+final listItemsProvider = StreamProvider.autoDispose
+    .family<List<ListItem>, String>(
+      (ref, listId) => ref.watch(listRepositoryProvider).watchItems(listId),
+    );
 
 final allListItemsProvider = StreamProvider<List<ListItem>>(
   (ref) => ref.watch(listRepositoryProvider).watchAllItems(),
 );
 
-final listItemProvider = StreamProvider.family<ListItem?, String>(
+final listItemProvider = StreamProvider.autoDispose.family<ListItem?, String>(
   (ref, id) => ref.watch(listRepositoryProvider).watchItem(id),
 );
 
-final listPartsProvider = StreamProvider.family<List<ListPart>, String>(
-  (ref, itemId) => ref.watch(listRepositoryProvider).watchParts(itemId),
-);
-
-final listStatsProvider = StreamProvider<ListStats>(
-  (ref) => ref.watch(listRepositoryProvider).watchStats(),
-);
-
-final listSearchProvider = StreamProvider.family<List<ListItem>, String>(
-  (ref, query) => ref.watch(listRepositoryProvider).search(query),
-);
+final listPartsProvider = StreamProvider.autoDispose
+    .family<List<ListPart>, String>(
+      (ref, itemId) => ref.watch(listRepositoryProvider).watchParts(itemId),
+    );
 
 // ---------------------------------------------------------------- lessons
 
@@ -94,7 +91,7 @@ final semestersProvider = StreamProvider<List<Semester>>(
   (ref) => ref.watch(lessonRepositoryProvider).watchSemesters(),
 );
 
-final semesterProvider = StreamProvider.family<Semester?, String>(
+final semesterProvider = StreamProvider.autoDispose.family<Semester?, String>(
   (ref, id) => ref.watch(lessonRepositoryProvider).watchSemester(id),
 );
 
@@ -103,12 +100,13 @@ final allSubjectsProvider = StreamProvider<List<Subject>>(
   (ref) => ref.watch(lessonRepositoryProvider).watchSubjects(),
 );
 
-final subjectsProvider = StreamProvider.family<List<Subject>, String>(
-  (ref, semesterId) =>
-      ref.watch(lessonRepositoryProvider).watchSubjects(semesterId),
-);
+final subjectsProvider = StreamProvider.autoDispose
+    .family<List<Subject>, String>(
+      (ref, semesterId) =>
+          ref.watch(lessonRepositoryProvider).watchSubjects(semesterId),
+    );
 
-final subjectProvider = StreamProvider.family<Subject?, String>(
+final subjectProvider = StreamProvider.autoDispose.family<Subject?, String>(
   (ref, id) => ref.watch(lessonRepositoryProvider).watchSubject(id),
 );
 
@@ -117,28 +115,22 @@ final allClassMarksProvider = StreamProvider<List<ClassMark>>(
   (ref) => ref.watch(lessonRepositoryProvider).watchMarks(),
 );
 
-final classMarksProvider = StreamProvider.family<List<ClassMark>, String>(
-  (ref, subjectId) => ref.watch(lessonRepositoryProvider).watchMarks(subjectId),
-);
-
-final lecturesProvider = StreamProvider.family<List<Lecture>, String>(
-  (ref, subjectId) =>
-      ref.watch(lessonRepositoryProvider).watchLectures(subjectId),
-);
-
-final allLecturesProvider = StreamProvider<List<Lecture>>(
-  (ref) => ref.watch(lessonRepositoryProvider).watchAllLectures(),
-);
+final classMarksProvider = StreamProvider.autoDispose
+    .family<List<ClassMark>, String>(
+      (ref, subjectId) =>
+          ref.watch(lessonRepositoryProvider).watchMarks(subjectId),
+    );
 
 /// Every live grade item (of live subjects).
 final allGradeItemsProvider = StreamProvider<List<GradeItem>>(
   (ref) => ref.watch(lessonRepositoryProvider).watchGradeItems(),
 );
 
-final gradeItemsProvider = StreamProvider.family<List<GradeItem>, String>(
-  (ref, subjectId) =>
-      ref.watch(lessonRepositoryProvider).watchGradeItems(subjectId),
-);
+final gradeItemsProvider = StreamProvider.autoDispose
+    .family<List<GradeItem>, String>(
+      (ref, subjectId) =>
+          ref.watch(lessonRepositoryProvider).watchGradeItems(subjectId),
+    );
 
 /// Today's classes: (subject, its semester, the class), by start time.
 final todayClassesProvider =
@@ -271,17 +263,21 @@ final taskEntriesProvider = StreamProvider<List<TaskEntry>>(
   (ref) => ref.watch(taskRepositoryProvider).watchEntries(),
 );
 
-final taskProvider = StreamProvider.family<Task?, String>(
+/// One task (autoDispose: see listItemsProvider).
+final taskProvider = StreamProvider.autoDispose.family<Task?, String>(
   (ref, id) => ref.watch(taskRepositoryProvider).watchTask(id),
 );
 
-final subtasksProvider = StreamProvider.family<List<Subtask>, String>(
-  (ref, taskId) => ref.watch(taskRepositoryProvider).watchSubtasks(taskId),
-);
+final subtasksProvider = StreamProvider.autoDispose
+    .family<List<Subtask>, String>(
+      (ref, taskId) => ref.watch(taskRepositoryProvider).watchSubtasks(taskId),
+    );
 
-final taskTagIdsProvider = StreamProvider.family<Set<String>, String>(
-  (ref, taskId) => ref.watch(taskRepositoryProvider).watchTaskTagIds(taskId),
-);
+final taskTagIdsProvider = StreamProvider.autoDispose
+    .family<Set<String>, String>(
+      (ref, taskId) =>
+          ref.watch(taskRepositoryProvider).watchTaskTagIds(taskId),
+    );
 
 final categoriesProvider = StreamProvider<List<Category>>(
   (ref) => ref.watch(categoryRepositoryProvider).watchCategories(),
@@ -469,8 +465,8 @@ final calendarFilterProvider = Provider<CalendarFilter>((ref) {
 
 /// Calendar items for a date range: real tasks plus projected repeats, and
 /// classes and exams, as [calendarFilterProvider] allows.
-final calendarItemsProvider =
-    Provider.family<AsyncValue<Map<LocalDate, List<CalendarItem>>>, DateRange>((
+final calendarItemsProvider = Provider.autoDispose
+    .family<AsyncValue<Map<LocalDate, List<CalendarItem>>>, DateRange>((
       ref,
       range,
     ) {
@@ -597,9 +593,11 @@ final timeRemindersProvider = StreamProvider<List<Reminder>>(
 );
 
 /// A task's time reminders, in display order.
-final taskRemindersProvider = StreamProvider.family<List<Reminder>, String>(
-  (ref, taskId) => ref.watch(reminderRepositoryProvider).watchForTask(taskId),
-);
+final taskRemindersProvider = StreamProvider.autoDispose
+    .family<List<Reminder>, String>(
+      (ref, taskId) =>
+          ref.watch(reminderRepositoryProvider).watchForTask(taskId),
+    );
 
 /// Ids of tasks that have at least one time reminder (for the 🔔 marker).
 final taskIdsWithRemindersProvider = Provider<Set<String>>(
@@ -616,8 +614,8 @@ final locationRemindersProvider = StreamProvider<List<Reminder>>(
 );
 
 /// A task's location reminders.
-final taskLocationRemindersProvider =
-    StreamProvider.family<List<Reminder>, String>(
+final taskLocationRemindersProvider = StreamProvider.autoDispose
+    .family<List<Reminder>, String>(
       (ref, taskId) =>
           ref.watch(reminderRepositoryProvider).watchLocationForTask(taskId),
     );

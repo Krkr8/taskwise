@@ -1668,9 +1668,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get locPickerTitle => 'تذكير بالمكان';
 
   @override
-  String get locPlacePickerTitle => 'اختر المكان';
-
-  @override
   String get locSearchHint => 'ابحث عن عنوان أو مكان';
 
   @override
@@ -1984,10 +1981,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get refresh => 'تحديث';
-
-  @override
-  String get syncBackgroundHint =>
-      'تزامن الهواتف أيضًا في الخلفية من حين لآخر (يقرر الهاتف متى).';
 
   @override
   String get lapisEmptyTasks => 'اكتب مهمة في الحقل أعلاه ثم اضغط Enter';
@@ -2362,9 +2355,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get listsName => 'الاسم';
 
   @override
-  String get listsType => 'النوع';
-
-  @override
   String get listTypeSeries => 'مسلسلات';
 
   @override
@@ -2375,9 +2365,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listTypeWatchLater => 'للمشاهدة لاحقًا';
-
-  @override
-  String get listTypeCustom => 'قائمة تحقق';
 
   @override
   String listsItemCount(int count) {
@@ -2411,18 +2398,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listsOpen => 'افتح';
-
-  @override
-  String get listsStatsEpisodes => 'حلقات هذا الشهر';
-
-  @override
-  String get listsStatsHours => 'ساعات المشاهدة';
-
-  @override
-  String get listsStatsRating => 'متوسط التقييم';
-
-  @override
-  String get listsStatsNone => '–';
 
   @override
   String get listsDelete => 'حذف القائمة';
@@ -2486,9 +2461,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get listsPlusOne => '+1 حلقة';
-
-  @override
   String get listsNextSeason => 'الموسم التالي';
 
   @override
@@ -2498,12 +2470,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String listsRatingStars(String stars) {
     return '$stars من 5 نجوم';
   }
-
-  @override
-  String get listsNotRated => 'بلا تقييم';
-
-  @override
-  String get listsClearRating => 'امسح التقييم';
 
   @override
   String get listsFavourite => 'مفضّل';
@@ -2546,21 +2512,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String listsSeasonEpisode(int season, int episode) {
-    return 'الموسم $season، الحلقة $episode';
-  }
-
-  @override
   String get listsAddSeason => 'أضف موسمًا';
 
   @override
   String get listsEpisodeCount => 'عدد الحلقات';
-
-  @override
-  String get listsRateEpisode => 'قيّم حلقة';
-
-  @override
-  String get listsEpisodeNumber => 'رقم الحلقة';
 
   @override
   String get listsContinuing => 'مسلسل مستمر';
@@ -2578,12 +2533,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get listsStartWatching => 'ابدأ المشاهدة';
 
   @override
-  String get listsStartWatchingWhere => 'إلى أي قائمة تنقله؟';
-
-  @override
-  String get listsNoWatchLists => 'أنشئ أولًا قائمة مسلسلات أو أنمي أو أفلام.';
-
-  @override
   String get listsShowTab => 'إظهار تبويب القوائم';
 
   @override
@@ -2591,9 +2540,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listsMoreDetails => 'تفاصيل أخرى';
-
-  @override
-  String get listsDone => 'تم';
 
   @override
   String get listsDecrease => 'أقل';
@@ -2762,11 +2708,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lessonsAbsenceOver => 'تجاوزت حد الغياب';
 
   @override
-  String lessonsLecturesProgress(String percent) {
-    return 'المحاضرات $percent%';
-  }
-
-  @override
   String lessonsGradeSoFar(String percent) {
     return 'حتى الآن $percent%';
   }
@@ -2847,52 +2788,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lessonsRemindDay => 'قبل يوم';
 
   @override
-  String get lessonsLectures => 'المحاضرات';
-
-  @override
-  String get lessonsAddLecture => 'إضافة محاضرة';
-
-  @override
-  String get lessonsEditLecture => 'المحاضرة';
-
-  @override
-  String get lessonsLectureTitle => 'العنوان';
-
-  @override
-  String get lessonsDate => 'التاريخ';
-
-  @override
-  String get lessonsStatusNone => 'لم تبدأ';
-
-  @override
-  String get lessonsStatusAttended => 'حضرتها';
-
-  @override
-  String get lessonsStatusStudied => 'درستها';
-
-  @override
-  String get lessonsStatusRevised => 'راجعتها';
-
-  @override
-  String get lessonsNextStatus => 'انتقل إلى الخطوة التالية';
-
-  @override
-  String get lessonsLinks => 'الروابط';
-
-  @override
-  String get lessonsAddLink => 'إضافة رابط';
-
-  @override
-  String get lessonsRemoveLink => 'إزالة الرابط';
-
-  @override
-  String get lessonsOpenLink => 'فتح';
-
-  @override
   String get lessonsNotes => 'ملاحظات';
-
-  @override
-  String get lessonsDeleteLecture => 'حذف المحاضرة';
 
   @override
   String get lessonsGrades => 'الدرجات';
@@ -2934,9 +2830,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get lessonsExamDate => 'موعد الامتحان';
-
-  @override
-  String get lessonsExamTime => 'الوقت';
 
   @override
   String get lessonsAllDay => 'طوال اليوم';
@@ -3016,24 +2909,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lessonsClearMark => 'مسح هذه العلامة';
 
   @override
-  String get lessonsLectureDeleted => 'حُذفت المحاضرة';
-
-  @override
   String get lessonsGradeItemDeleted => 'حُذف بند الدرجة';
-
-  @override
-  String lessonsLinkCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count رابط',
-      many: '$count رابطًا',
-      few: '$count روابط',
-      two: 'رابطان',
-      one: 'رابط واحد',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get calendarFilterTooltip => 'ما يظهر في التقويم';
@@ -3062,23 +2938,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'الحلقات الجديدة والامتحانات في أعلى «اليوم». لا تصبح مهامًا أبدًا.';
 
   @override
-  String get photoAdd => 'أضف صورة';
-
-  @override
-  String get photoChange => 'غيّر الصورة';
-
-  @override
   String get photoRemove => 'احذف الصورة';
 
   @override
-  String get photoAdding => 'جارٍ إضافة الصورة…';
-
-  @override
   String get photoLabel => 'الصورة';
-
-  @override
-  String get photoNotPicture =>
-      'هذا الملف ليس صورة يستطيع Taskwise قراءتها. جرّب صورة JPEG أو PNG.';
 
   @override
   String get photoFull => 'مساحة صورك ممتلئة. احذف بعض الصور لتضيف غيرها.';
@@ -3087,25 +2950,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get photoTooLarge => 'هذه الصورة كبيرة جدًا.';
 
   @override
-  String get photoTooManyPixels =>
-      'هذه الصورة أكبر من أن تُضاف (أكثر من 50 ميغابكسل). جرّب نسخة أصغر منها.';
-
-  @override
   String get photoMissing => 'الصورة لم تصل بعد.';
 
   @override
   String get photoLocked =>
       'هذه الصورة مقفلة. افتح التشفير على هذا الجهاز لتراها.';
-
-  @override
-  String photoSpace(String used, String quota) {
-    return '$used من $quota مستخدمة';
-  }
-
-  @override
-  String photoMegabytes(String count) {
-    return '$count ميغابايت';
-  }
 
   @override
   String get listsNewAnime => 'أنمي جديد';

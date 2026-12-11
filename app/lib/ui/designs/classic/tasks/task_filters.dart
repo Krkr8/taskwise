@@ -6,9 +6,20 @@ import '../../../../state/providers.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/tasks/labels.dart';
 
-/// Search box, filter button and sort menu shown above the task list.
+/// Search box, filter button and sort menu shown above the task list
+/// (Classic's, also Lapis').
 class TaskToolbar extends ConsumerStatefulWidget {
-  const TaskToolbar({super.key});
+  const TaskToolbar({super.key, this.searchFocus, this.searchLook});
+
+  /// The search box's focus (Lapis: its keyboard shortcut focuses it).
+  final FocusNode? searchFocus;
+
+  /// A design's own search box: the plain [decoration] with its changes.
+  final InputDecoration Function(
+    BuildContext context,
+    InputDecoration decoration,
+  )?
+  searchLook;
 
   @override
   ConsumerState<TaskToolbar> createState() => _TaskToolbarState();
@@ -31,31 +42,35 @@ class _TaskToolbarState extends ConsumerState<TaskToolbar> {
     final filter = ref.watch(taskFilterProvider);
     final sort = ref.watch(taskSortProvider);
     final active = filter.activeFacetCount;
+    final decoration = InputDecoration(
+      hintText: l10n.searchHint,
+      prefixIcon: const Icon(Icons.search),
+      suffixIcon: ListenableBuilder(
+        listenable: _search,
+        builder: (context, _) => _search.text.isEmpty
+            ? const SizedBox.shrink()
+            : IconButton(
+                tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _search.clear();
+                  ref.read(taskFilterProvider.notifier).setText('');
+                },
+              ),
+      ),
+    );
     return Row(
       children: [
         Expanded(
           child: TextField(
             controller: _search,
+            focusNode: widget.searchFocus,
             onChanged: ref.read(taskFilterProvider.notifier).setText,
             textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: l10n.searchHint,
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: ListenableBuilder(
-                listenable: _search,
-                builder: (context, _) => _search.text.isEmpty
-                    ? const SizedBox.shrink()
-                    : IconButton(
-                        tooltip: MaterialLocalizations.of(context)
-                            .deleteButtonTooltip,
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _search.clear();
-                          ref.read(taskFilterProvider.notifier).setText('');
-                        },
-                      ),
-              ),
-            ),
+            decoration: switch (widget.searchLook) {
+              final look? => look(context, decoration),
+              null => decoration,
+            },
           ),
         ),
         const SizedBox(width: Spacing.sm),

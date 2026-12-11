@@ -23,6 +23,7 @@ import 'ui/shared/web/add_to_home_screen_page.dart';
 import 'ui/shared/web/browser_safe_area.dart';
 import 'ui/shared/web/new_version_bar.dart';
 import 'ui/shared/web/open_task_listener.dart';
+import 'ui/shared/theme/design_fonts.dart';
 import 'update/update_controller.dart';
 import 'notifications/push_plan_uploader.dart';
 import 'notifications/web_push_renewer.dart';
@@ -35,7 +36,7 @@ class TaskwiseApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
-    final design = ref.watch(appDesignProvider);
+    final design = ref.watch(shownDesignProvider);
     final spec = designSpec(design);
     // Starts the reminder scheduler, missed repeats, location reminders,
     // Siri's inbox, the update checks, sync, photos and the web push renewal (kept

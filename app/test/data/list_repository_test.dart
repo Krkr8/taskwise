@@ -68,15 +68,6 @@ void main() {
     expect(await lists.watchLogs().first, hasLength(2));
   });
 
-  test('the next season starts at episode 0', () async {
-    final list = await lists.createList('Series', ListType.series, 1);
-    final item = await lists.addItem(list.id, 'Dark');
-    await lists.addEpisode(item.id);
-    await lists.nextSeason(item.id);
-    final after = await lists.getItem(item.id);
-    expect((after!.season, after.episode), (2, 0));
-  });
-
   test(
     'rating an episode twice keeps one record; two devices agree on it',
     () async {
@@ -364,16 +355,15 @@ void main() {
     expect(parts, isEmpty);
   });
 
-  test('search finds items in every list, ignoring case', () async {
+  test('the search covers every list, without deleted items', () async {
     final a = await lists.createList('Anime', ListType.anime, 1);
     final f = await lists.createList('Films', ListType.films, 1);
     await lists.addItem(a.id, 'Frieren');
     await lists.addItem(f.id, 'Free Solo');
     final gone = await lists.addItem(f.id, 'Frozen');
     await lists.deleteItem(gone.id);
-    final found = await lists.search('FR').first;
+    final found = searchListItems(await lists.watchAllItems().first, 'FR');
     expect(found.map((i) => i.title).toSet(), {'Frieren', 'Free Solo'});
-    expect(await lists.search('').first, isEmpty);
   });
 
   test('fields from a newer app survive an edit here', () async {
@@ -389,31 +379,6 @@ void main() {
     final stored = await codec.read('listItem', item.id);
     expect(stored!['coverTint'], 'p1');
     expect(stored['notes'], 'Edited');
-  });
-
-  test('stats over the lists', () async {
-    final anime = await lists.createList('Anime', ListType.anime, 1);
-    final item = await lists.addItem(anime.id, 'Frieren');
-    await lists.addEpisode(item.id);
-    await lists.saveItem(
-      (await lists.getItem(item.id))!.copyWith(rating: () => 8),
-    );
-    final stats = await lists.watchStats().first;
-    expect(stats.episodesThisMonth, 1);
-    expect(stats.minutesWatched, 24);
-    expect(stats.averageRating, 8);
-  });
-
-  test('stats update when an episode is added later', () async {
-    final anime = await lists.createList('Anime', ListType.anime, 1);
-    final item = await lists.addItem(anime.id, 'Frieren');
-    final seen = <int>[];
-    final sub = lists.watchStats().listen((s) => seen.add(s.episodesThisMonth));
-    await pumpEventQueue();
-    await lists.addEpisode(item.id);
-    await pumpEventQueue(times: 50);
-    await sub.cancel();
-    expect(seen.last, 1);
   });
 
   test(
@@ -478,11 +443,10 @@ void main() {
       await pumpEventQueue(times: 50);
       await sub.cancel();
 
-      expect(seen.last, isEmpty, reason: 'no reminder, no stats, no search');
+      expect(seen.last, isEmpty, reason: 'no reminder, no search');
       expect(await lists.getItem(early.id), isNull);
       expect(await lists.getItem('late'), isNull);
       expect(await lists.watchItems(list.id).first, isEmpty);
-      expect((await lists.watchStats().first).rated, 0);
     },
   );
 

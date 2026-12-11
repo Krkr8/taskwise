@@ -128,15 +128,6 @@ AbsenceSummary absences(
   );
 }
 
-/// How far the lectures got: the mean of attended (1), studied (2) and
-/// revised (3) out of 3. 0 without lectures.
-double lectureProgress(Iterable<Lecture> lectures) {
-  final live = lectures.where((l) => !l.deleted).toList();
-  if (live.isEmpty) return 0;
-  final stages = live.fold<int>(0, (sum, l) => sum + l.status.index);
-  return stages / (3 * live.length);
-}
-
 final class SubjectGrade {
   const SubjectGrade({
     required this.percent,

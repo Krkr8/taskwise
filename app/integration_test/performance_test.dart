@@ -28,7 +28,10 @@
 //   (includes the check's own short animation before the row moves);
 // - search: typing "garden" one letter per frame, then clearing it;
 // - month view: switching the calendar to the month view; next month:
-//   going to the next month.
+//   going to the next month;
+// - lists tab: from the Calendar to the Lists tab's cards (400 titles);
+//   lists search: typing "show 01" there, then clearing it; card scroll:
+//   flinging the cards; open 300-item list: a Watch later list of 300.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show FrameTiming;
@@ -84,6 +87,8 @@ class Result {
   late Timed month;
   late Timed nextMonth;
   late Timed listsTab;
+  late Timed listsSearch;
+  late FrameStats cardScroll;
   late Timed openList;
   late FrameStats listScroll;
 }
@@ -336,13 +341,75 @@ Future<void> measure(
   await tester.tap(_labelled(l10n.calendarWeek));
   await settle(tester);
 
-  // 10. The Lists tab, 11. opening the 300-item list, 12. scrolling it.
-  bool listsShown() => find.text(l10n.listsPick).evaluate().isNotEmpty;
+  // 8. The Lists tab (300 series, 50 anime, 50 films as cards), 9. a
+  // search there, 10. scrolling the cards, 11. opening the 300-item Watch
+  // later list, 12. scrolling it.
+  bool cardsShown() => find.text(_firstCard).evaluate().isNotEmpty;
   r.listsTab = await time(
     () async =>
         container.read(shellTabProvider.notifier).select(ShellTab.lists),
-    listsShown,
+    cardsShown,
   );
+  await settle(tester);
+  final listsSearch = find.byWidgetPredicate(
+    (w) => w is TextField && w.decoration?.labelText == l10n.listsSearchHint,
+  );
+  await tester.tap(listsSearch.first);
+  await settle(tester);
+  void typeIn(Finder field, String text) => tester
+      .state<EditableTextState>(
+        find.descendant(of: field.first, matching: find.byType(EditableText)),
+      )
+      .userUpdateTextEditingValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        ),
+        SelectionChangedCause.keyboard,
+      );
+  const query = 'show 01';
+  r.listsSearch = await time(() async {
+    for (var i = 1; i <= query.length; i++) {
+      typeIn(listsSearch, query.substring(0, i));
+      await tester.pump();
+    }
+    // Until the results show (without the settle of waitUntil, which
+    // would add a second to the time).
+    final watch = Stopwatch()..start();
+    while (find.text('Show 010').evaluate().isEmpty || cardsShown()) {
+      if (watch.elapsed > const Duration(seconds: 30)) fail('No results');
+      await tester.pump();
+    }
+    typeIn(listsSearch, '');
+    await tester.pump();
+  }, cardsShown);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await settle(tester);
+  final cardsFrom = tester
+      .getRect(
+        find
+            .ancestor(
+              of: find.text(_firstCard),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      )
+      .center;
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  r.cardScroll = await frameStats(() async {
+    for (final dy in const <double>[-1500, -1500, -1500, 1500, 1500, 1500]) {
+      await tester.flingFrom(cardsFrom, Offset(0, dy), 2500);
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+    }
+  });
+  binding.framePolicy = policy;
+  await settle(tester);
+  final cards = tester.state<ScrollableState>(
+    find
+        .ancestor(of: find.text(_firstCard), matching: find.byType(Scrollable))
+        .first,
+  );
+  cards.position.jumpTo(0);
   await settle(tester);
   bool itemsShown() => find.text(_bigListFirst).evaluate().isNotEmpty;
   r.openList = await time(
@@ -433,10 +500,13 @@ String table(List<Result> results) {
       '| design | look | design→list | tab→list | scroll frame p50/p90/max '
       '| scroll frames >16ms | open task '
       '| tick done | search (6 letters, clear) | month view | next month '
-      '| lists tab | open 300-item list | list scroll p50/p90/max '
-      '| list frames >16ms |',
+      '| lists tab | lists search (7 letters, clear) '
+      '| card scroll p50/p90/max | card frames >16ms '
+      '| open 300-item list | list scroll p50/p90/max | list frames >16ms |',
     )
-    ..writeln('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+    ..writeln(
+      '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    );
   for (final r in results) {
     final s = r.scroll;
     b.writeln(
@@ -444,7 +514,9 @@ String table(List<Result> results) {
       '| ${s.buildText} | ${s.slow}/${s.frames} '
       '| ${t(r.open)} | ${t(r.tick)} | ${t(r.search)} '
       '| ${t(r.month)} | ${t(r.nextMonth)} '
-      '| ${t(r.listsTab)} | ${t(r.openList)} '
+      '| ${t(r.listsTab)} | ${t(r.listsSearch)} '
+      '| ${r.cardScroll.buildText} | ${r.cardScroll.slow}/${r.cardScroll.frames} '
+      '| ${t(r.openList)} '
       '| ${r.listScroll.buildText} | ${r.listScroll.slow}/${r.listScroll.frames} |',
     );
   }
@@ -604,42 +676,54 @@ const _words = [
   'tax forms',
 ];
 
-const _bigList = 'Perf series';
-const _bigListFirst = 'Show 000';
+const _bigList = 'Perf later';
+const _bigListFirst = 'Later 000';
+const _firstCard = 'Show 000';
 
-/// 500 list items: a 300-item series list (some rated, some watched) and
-/// four smaller lists.
+/// 700 titles and list items: 300 series (a third being watched, rated,
+/// with progress), 50 anime and 50 films as cards on the Lists tab, and a
+/// 300-item Watch later list.
 Future<void> seedLists(ProviderContainer container) async {
   final lists = container.read(listRepositoryProvider);
   final random = math.Random(7);
-  final big = await lists.createList(_bigList, ListType.series, 0xFF3949AB);
   for (var i = 0; i < 300; i++) {
-    final item = await lists.addItem(
-      big.id,
+    final item = await lists.addTitle(
+      ListType.series,
       'Show ${i.toString().padLeft(3, '0')}',
+      seasons: 1 + i % 3,
+      episodes: 12,
     );
     if (i % 3 == 0) {
       await lists.saveItem(
         item.copyWith(
           rating: () => 1 + random.nextInt(10),
-          season: () => 1 + random.nextInt(4),
+          season: () => 1,
           episode: () => random.nextInt(12),
           status: ItemStatus.watching,
         ),
       );
     }
-    if (i % 10 == 0) await lists.addEpisode(item.id);
   }
-  for (final (name, type) in [
-    ('Perf anime', ListType.anime),
-    ('Perf films', ListType.films),
-    ('Perf later', ListType.watchLater),
-    ('Perf books', ListType.custom),
-  ]) {
-    final list = await lists.createList(name, type, 0xFFD81B60);
-    for (var i = 0; i < 50; i++) {
-      await lists.addItem(list.id, '$name $i');
-    }
+  for (var i = 0; i < 50; i++) {
+    await lists.addTitle(ListType.anime, 'Anime $i', seasons: 1, episodes: 24);
+    await lists.addTitle(ListType.films, 'Film $i', seasons: 1, episodes: 1);
+  }
+  final later = await lists.createList(
+    _bigList,
+    ListType.watchLater,
+    0xFFD81B60,
+  );
+  for (var i = 0; i < 300; i++) {
+    final item = await lists.addItem(
+      later.id,
+      'Later ${i.toString().padLeft(3, '0')}',
+    );
+    await lists.saveItem(
+      item.copyWith(
+        kind: () =>
+            const [ListType.series, ListType.anime, ListType.films][i % 3],
+      ),
+    );
   }
 }
 

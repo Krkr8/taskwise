@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
@@ -110,20 +112,21 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
     }
 
     final searching = _query.trim().isNotEmpty;
-    final results = searching
-        ? ref.watch(listSearchProvider(_query)).value ?? const <ListItem>[]
-        : const <ListItem>[];
+    final results = searchListItems(items, _query);
 
     final watchLater = [
       for (final list in lists)
         if (list.type.isWatchLater && _shows(list.type)) list,
     ];
-    final titles = [
-      for (final item in items)
-        if (listById[item.listId] case final list?
-            when list.type.isTitle && _shows(list.type))
-          (item: item, list: list),
-    ]..sort(_byStatusThenTitle);
+    // The cards, sorted; not needed while search results show.
+    final titles = searching
+        ? const <({ListItem item, TaskList list})>[]
+        : ([
+            for (final item in items)
+              if (listById[item.listId] case final list?
+                  when list.type.isTitle && _shows(list.type))
+                (item: item, list: list),
+          ]..sort(_byStatusThenTitle));
 
     final filterLabels = {
       ListsFilter.all: l10n.listsFilterAll,
@@ -153,9 +156,9 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
               width: cardWidth,
               child: skin.listCard(context, data),
             );
-            final cards = [
+            final cards = <Widget Function()>[
               if (_filter == ListsFilter.all)
-                card(const ValueKey('lessons-card'), (
+                () => card(const ValueKey('lessons-card'), (
                   name: l10n.lessonsTitle,
                   colorValue: lessonsCardColor,
                   typeLabel: l10n.lessonsCardType,
@@ -165,7 +168,7 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                       pushListsPage<void>(context, const LessonsPage()),
                 )),
               for (final list in watchLater)
-                card(ValueKey('list-${list.id}'), (
+                () => card(ValueKey('list-${list.id}'), (
                   name: list.name,
                   colorValue: list.colorValue,
                   typeLabel: l10n.listTypeWatchLater,
@@ -175,7 +178,7 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                       pushListsPage<void>(context, ListPage(listId: list.id)),
                 )),
               for (final (:item, :list) in titles)
-                card(ValueKey('title-${item.id}'), (
+                () => card(ValueKey('title-${item.id}'), (
                   name: item.title,
                   colorValue: list.colorValue,
                   typeLabel: l10n.listTypeName(list.type),
@@ -189,108 +192,138 @@ class _ListsHomePageState extends ConsumerState<ListsHomePage> {
                       pushListsPage<void>(context, ItemPage(itemId: item.id)),
                 )),
             ];
-            return ListView(
-              padding: centeredPadding(
-                width,
-                const EdgeInsets.fromLTRB(
-                  Spacing.lg,
-                  Spacing.lg,
-                  Spacing.lg,
-                  96,
-                ),
-              ),
-              children: [
-                skin.pageTitle(context, l10n.navLists),
-                const SizedBox(height: Spacing.md),
-                TextField(
-                  controller: _search,
-                  decoration: InputDecoration(
-                    labelText: l10n.listsSearchHint,
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: searching
-                        ? IconButton(
-                            tooltip: l10n.close,
-                            icon: const Icon(Icons.close),
-                            onPressed: () => setState(() {
-                              _search.clear();
-                              _query = '';
-                            }),
-                          )
-                        : null,
-                  ),
-                  onChanged: (text) => setState(() => _query = text),
-                ),
-                const SizedBox(height: Spacing.md),
-                if (searching) ...[
-                  if (results.isEmpty)
-                    skin.emptyState(
-                      context,
-                      icon: Icons.search_off,
-                      text: l10n.listsNoResults,
-                    ),
-                  for (final item in results)
-                    skin.itemRow(context, (
-                      title: item.title,
-                      done: item.done,
-                      favourite: item.favourite,
-                      subtitle: switch (listById[item.listId]) {
-                        final list? when list.type.isTitle => l10n.listTypeName(
-                          list.type,
-                        ),
-                        final list? => list.name,
-                        null => '',
-                      },
-                      leading: switch (item.photoId) {
-                        final String photo => ItemPhotoThumb(photoId: photo),
-                        null => Icon(
-                          listTypeIcon(
-                            listById[item.listId]?.type ?? ListType.watchLater,
-                          ),
-                        ),
-                      },
-                      trailing: null,
-                      rating: null,
-                      onTap: () => pushListsPage<void>(
-                        context,
-                        ItemPage(itemId: item.id),
+            final padding = centeredPadding(
+              width,
+              const EdgeInsets.fromLTRB(Spacing.lg, Spacing.lg, Spacing.lg, 96),
+            );
+            // Cards side by side, as many as fit; built only when they
+            // scroll into view (hundreds of titles).
+            final room = width - padding.horizontal;
+            final perRow = cardWidth.isInfinite
+                ? 1
+                : math.max(
+                    1,
+                    ((room + Spacing.md) / (cardWidth + Spacing.md)).floor(),
+                  );
+            Widget cardRow(int row) {
+              final first = row * perRow;
+              final last = math.min(first + perRow, cards.length);
+              final Widget content = perRow == 1
+                  ? Align(
+                      alignment: AlignmentDirectional.topStart,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: room),
+                        child: cards[first](),
                       ),
-                    )),
-                ] else ...[
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final f in ListsFilter.values)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(
-                              end: Spacing.sm,
-                            ),
-                            child: ChoiceChip(
-                              key: ValueKey('lists-filter-${f.name}'),
-                              label: Text(filterLabels[f]!),
-                              selected: _filter == f,
-                              onSelected: (_) => setState(() => _filter = f),
-                            ),
-                          ),
+                        for (var i = first; i < last; i++) ...[
+                          if (i > first) const SizedBox(width: Spacing.md),
+                          cards[i](),
+                        ],
                       ],
-                    ),
+                    );
+              return row == 0
+                  ? content
+                  : Padding(
+                      padding: const EdgeInsets.only(top: Spacing.md),
+                      child: content,
+                    );
+            }
+
+            final rows = <Widget Function()>[
+              () => skin.pageTitle(context, l10n.navLists),
+              () => const SizedBox(height: Spacing.md),
+              () => TextField(
+                controller: _search,
+                decoration: InputDecoration(
+                  labelText: l10n.listsSearchHint,
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: searching
+                      ? IconButton(
+                          tooltip: l10n.close,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(() {
+                            _search.clear();
+                            _query = '';
+                          }),
+                        )
+                      : null,
+                ),
+                onChanged: (text) => setState(() => _query = text),
+              ),
+              () => const SizedBox(height: Spacing.md),
+              if (searching) ...[
+                if (results.isEmpty)
+                  () => skin.emptyState(
+                    context,
+                    icon: Icons.search_off,
+                    text: l10n.listsNoResults,
                   ),
-                  const SizedBox(height: Spacing.md),
-                  Wrap(
-                    spacing: Spacing.md,
-                    runSpacing: Spacing.md,
-                    children: cards,
+                for (final item in results)
+                  () => skin.itemRow(context, (
+                    title: item.title,
+                    done: item.done,
+                    favourite: item.favourite,
+                    subtitle: switch (listById[item.listId]) {
+                      final list? when list.type.isTitle => l10n.listTypeName(
+                        list.type,
+                      ),
+                      final list? => list.name,
+                      null => '',
+                    },
+                    leading: switch (item.photoId) {
+                      final String photo => ItemPhotoThumb(photoId: photo),
+                      null => Icon(
+                        listTypeIcon(
+                          listById[item.listId]?.type ?? ListType.watchLater,
+                        ),
+                      ),
+                    },
+                    trailing: null,
+                    rating: null,
+                    onTap: () =>
+                        pushListsPage<void>(context, ItemPage(itemId: item.id)),
+                  )),
+              ] else ...[
+                () => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final f in ListsFilter.values)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            end: Spacing.sm,
+                          ),
+                          child: ChoiceChip(
+                            key: ValueKey('lists-filter-${f.name}'),
+                            label: Text(filterLabels[f]!),
+                            selected: _filter == f,
+                            onSelected: (_) => setState(() => _filter = f),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (titles.isEmpty && watchLater.isEmpty) ...[
-                    const SizedBox(height: Spacing.md),
-                    skin.emptyState(
-                      context,
-                      icon: Icons.playlist_add_rounded,
-                      text: l10n.listsEmpty,
-                    ),
-                  ],
+                ),
+                () => const SizedBox(height: Spacing.md),
+                for (var row = 0; row * perRow < cards.length; row++)
+                  () => cardRow(row),
+                if (titles.isEmpty && watchLater.isEmpty) ...[
+                  () => const SizedBox(height: Spacing.md),
+                  () => skin.emptyState(
+                    context,
+                    icon: Icons.playlist_add_rounded,
+                    text: l10n.listsEmpty,
+                  ),
                 ],
               ],
+            ];
+            return ListView.builder(
+              padding: padding,
+              itemCount: rows.length,
+              itemBuilder: (context, index) => rows[index](),
             );
           },
         ),

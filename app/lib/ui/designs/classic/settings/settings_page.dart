@@ -15,7 +15,7 @@ import '../../../shared/tasks/labels.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/settings/categories_page.dart';
 import '../../../shared/settings/location_debug_page.dart';
-import 'places_page.dart';
+import '../../../shared/settings/places_page.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../../../../platform/app_target.dart';
 

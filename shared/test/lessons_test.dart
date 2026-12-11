@@ -176,29 +176,6 @@ void main() {
     });
   });
 
-  group('lectures', () {
-    Lecture lecture(LectureStatus status, {bool deleted = false}) => Lecture(
-      id: '${status.name}$deleted',
-      subjectId: 'math',
-      title: 'L',
-      status: status,
-      updatedAt: _stamp,
-      deleted: deleted,
-    );
-
-    test('progress is the mean stage out of three', () {
-      expect(lectureProgress(const []), 0);
-      expect(
-        lectureProgress([
-          lecture(LectureStatus.revised),
-          lecture(LectureStatus.none),
-          lecture(LectureStatus.attended, deleted: true),
-        ]),
-        0.5,
-      );
-    });
-  });
-
   group('grades', () {
     final bologna = GradingScale.preset(GradingSystem.bologna);
     final semester = GradingScale.preset(GradingSystem.semester);
@@ -382,8 +359,6 @@ void main() {
       );
       expect(parseListTarget(examTaskId('g1')), const ExamTarget('g1'));
       expect(parseListTarget('0199a3c0-task'), isNull);
-      expect(listItemIdOf(classTaskId('s1', 'slot1')), isNull);
-      expect(listItemIdOf('list:abc'), 'abc');
       expect(isListTaskId(examTaskId('g1')), isTrue);
     });
   });

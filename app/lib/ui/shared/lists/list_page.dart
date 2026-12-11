@@ -244,12 +244,12 @@ class _ListPageState extends ConsumerState<ListPage> {
         ),
       );
     } else {
-      body = ListView(
+      body = ListView.builder(
         padding: const EdgeInsets.only(bottom: Spacing.xl),
-        children: [
-          header,
-          for (final item in shown) Padding(padding: padding, child: row(item)),
-        ],
+        itemCount: shown.length + 1,
+        itemBuilder: (context, index) => index == 0
+            ? header
+            : Padding(padding: padding, child: row(shown[index - 1])),
       );
     }
 

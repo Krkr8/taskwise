@@ -18,6 +18,7 @@ import 'package:taskwise/main.dart' show configureIntl;
 import 'package:taskwise/notifications/notifier.dart';
 import 'package:taskwise/notifications/reminder_scheduler.dart';
 import 'package:taskwise/state/providers.dart';
+import 'package:taskwise/ui/shared/theme/design_fonts.dart';
 
 /// Folder for screenshots, from `--dart-define=SHOTS=<dir>` (empty: none).
 const shotsDir = String.fromEnvironment('SHOTS');
@@ -40,6 +41,9 @@ Future<AppDatabase> startApp(
   final settings = SettingsRepository(db, deviceId: deviceId);
   await settings.setLanguage(AppLanguage.en);
   await settings.setOpenNewTaskDetails(openNewTaskDetails);
+  // Every design's fonts up front, so no screen is drawn without them.
+  final fonts = DesignFonts();
+  await Future.wait([for (final d in AppDesign.values) fonts.load(d)]);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -53,6 +57,8 @@ Future<AppDatabase> startApp(
         ),
         // No desktop pop-ups from the test, unless it asks for them.
         reminderNotifierProvider.overrideWithValue(notifier ?? NoopNotifier()),
+        // The designs' real fonts, as in the app.
+        designFontsProvider.overrideWithValue(fonts),
         ...overrides,
       ],
       child: const TaskwiseApp(),

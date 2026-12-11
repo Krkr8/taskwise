@@ -162,8 +162,8 @@ final class ListItem implements SyncRecord {
   final int? season;
   final int? episode;
 
-  /// An episode's length (series, anime) or the film's; null = the list
-  /// type's default (`defaultLengthMinutes`).
+  /// An episode's length (series, anime) or the film's; null when not
+  /// given.
   final int? lengthMinutes;
   final String whereToWatch;
   final String recommendedBy;

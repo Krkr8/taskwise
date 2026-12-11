@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
@@ -11,29 +9,6 @@ import '../../../photos/photo_service.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'lists_skin.dart';
-
-const _pictures = XTypeGroup(
-  label: 'Pictures',
-  extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'],
-  mimeTypes: [
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/gif',
-    'image/bmp',
-  ],
-  uniformTypeIdentifiers: ['public.image'],
-  // The iPhone turns its own photos into JPEGs for "image/*".
-  webWildCards: ['image/*'],
-);
-
-/// Asks the person for a picture file; null when they cancel.
-final photoPickerProvider = Provider<Future<Uint8List?> Function()>(
-  (ref) => () async {
-    final file = await openFile(acceptedTypeGroups: const [_pictures]);
-    return file?.readAsBytes();
-  },
-);
 
 /// The photo of an item, at the top of its page: add, change or remove it.
 class ItemPhotoPanel extends ConsumerStatefulWidget {

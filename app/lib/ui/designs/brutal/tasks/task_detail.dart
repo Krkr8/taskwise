@@ -11,7 +11,8 @@ import '../theme/brutal.dart';
 import '../theme/tokens.dart';
 import '../../../shared/tasks/device_targets_editor.dart';
 import '../../../shared/tasks/labels.dart';
-import 'reminder_editor.dart';
+import '../../../shared/tasks/reminder_editor.dart';
+import '../location/brutal_picker_look.dart';
 import '../../../shared/tasks/repeat_editor.dart';
 import '../../../shared/tasks/subtask_list.dart';
 import '../../../shared/tasks/task_actions.dart';
@@ -393,7 +394,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               ),
               const SizedBox(height: Spacing.xl),
               _Label(l10n.reminders),
-              ReminderEditor(task: task),
+              ReminderEditor(task: task, pickerLook: const BrutalPickerLook()),
               const SizedBox(height: Spacing.sm),
               DeviceTargetsEditor(task: task),
               const SizedBox(height: Spacing.xl),

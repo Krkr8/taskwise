@@ -98,22 +98,10 @@ class LessonRepository extends RepositoryBase with JsonRecords {
     subjectId: subjectId,
   ).watch().map((rows) => rows.map(toLecture).toList()..sort(_lectureOrder));
 
-  Stream<List<Lecture>> watchAllLectures() =>
-      _liveChildren(db.lectures)
-          .watch()
-          .map((rows) => rows.map(toLecture).toList()..sort(_lectureOrder));
-
   Stream<List<GradeItem>> watchGradeItems([String? subjectId]) => _liveChildren(
     db.gradeItems,
     subjectId: subjectId,
   ).watch().map((rows) => rows.map(toGradeItem).toList()..sort(_gradeOrder));
-
-  Future<GradeItem?> getGradeItem(String id) async {
-    final row = await (db.select(
-      db.gradeItems,
-    )..where((g) => g.id.equals(id) & g.deleted.not())).getSingleOrNull();
-    return row == null ? null : toGradeItem(row);
-  }
 
   // ----------------------------------------------------------- semesters
 
@@ -318,9 +306,6 @@ class LessonRepository extends RepositoryBase with JsonRecords {
   );
 
   Future<DateTime> deleteLecture(String id) => _deleteChild(db.lectures, id);
-
-  Future<void> restoreLecture(String id, DateTime deletedAt) =>
-      reviveWhere(db.lectures, 'id = ?', [Variable.withString(id)], deletedAt);
 
   // ----------------------------------------------------------- grades
 

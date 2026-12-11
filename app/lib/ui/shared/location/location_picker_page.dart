@@ -6,42 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
-import '../../../../l10n/app_localizations.dart';
-import '../../../../location/geocoder.dart';
-import '../../../../location/location_reminder_sync.dart';
-import '../../../../state/providers.dart';
-import '../../../shared/location/map_providers.dart';
-import '../../../shared/tasks/labels.dart';
-import '../common/brutal_widgets.dart';
-import '../theme/brutal.dart';
+import '../../../location/geocoder.dart';
+import '../../../location/location_reminder_sync.dart';
+import '../../../state/providers.dart';
+import 'location_picker_types.dart';
+import 'map_providers.dart';
+
+export 'location_picker_types.dart';
+import '../tasks/labels.dart';
 import '../theme/tokens.dart';
-
-/// What the picker returns.
-final class PickedLocation {
-  const PickedLocation({
-    required this.latitude,
-    required this.longitude,
-    required this.radiusMeters,
-    this.placeId,
-    this.label,
-    this.trigger = LocationTrigger.arrive,
-    this.newPlaceName,
-  });
-
-  /// A saved place, when one was picked as it is.
-  final String? placeId;
-  final double latitude;
-  final double longitude;
-
-  /// The search result's name for a spot (not a saved place).
-  final String? label;
-  final int radiusMeters;
-  final LocationTrigger trigger;
-
-  /// The place's name: in place mode, or when "Save as a place" was on (the
-  /// caller then saves the place first).
-  final String? newPlaceName;
-}
 
 /// Picks a place on an OpenStreetMap map: search an address, tap to drop a
 /// pin, or pick a saved place; with a radius circle preview.
@@ -50,13 +23,22 @@ final class PickedLocation {
 /// "Save as a place". [LocationPickerPage.place] edits a saved place (name,
 /// position, default radius).
 class LocationPickerPage extends ConsumerStatefulWidget {
-  const LocationPickerPage.reminder({super.key, this.initial})
-    : forPlace = false,
-      place = null;
+  const LocationPickerPage.reminder({
+    super.key,
+    this.initial,
+    this.look = const LocationPickerLook(),
+  }) : forPlace = false,
+       place = null;
 
-  const LocationPickerPage.place({super.key, this.place})
-    : forPlace = true,
-      initial = null;
+  const LocationPickerPage.place({
+    super.key,
+    this.place,
+    this.look = const LocationPickerLook(),
+  }) : forPlace = true,
+       initial = null;
+
+  /// The design's touches.
+  final LocationPickerLook look;
 
   /// The reminder being edited (reminder mode).
   final Reminder? initial;
@@ -436,12 +418,9 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           else
-            BrutalIconButton(
-              size: 46,
-              color: BrutalTheme.of(context).yellow,
-              iconColor: BrutalTheme.of(context).onAccent,
+            widget.look.searchButton(
+              context,
               tooltip: l10n.locSearch,
-              icon: const Icon(Icons.arrow_forward),
               onPressed: () => unawaited(_runSearch()),
             ),
           if (phone)
@@ -491,26 +470,13 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
               child: Stack(
                 children: [
                   Positioned.fill(child: map),
-                  // Ink rules above and below the map.
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.symmetric(
-                            horizontal: BorderSide(
-                              color: BrutalTheme.of(context).ink,
-                              width: BrutalTheme.line,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  if (widget.look.mapFrame(context) case final frame?)
+                    Positioned.fill(child: IgnorePointer(child: frame)),
                   if (pin == null)
                     PositionedDirectional(
                       top: Spacing.sm,
                       start: Spacing.sm,
-                      end: Spacing.sm + BrutalTheme.depth,
+                      end: Spacing.sm + widget.look.cardEndInset,
                       child: Card(
                         child: Padding(
                           padding: const EdgeInsets.all(Spacing.sm),
@@ -522,8 +488,9 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                     PositionedDirectional(
                       top: 0,
                       start: Spacing.lg,
-                      end: Spacing.lg + BrutalTheme.depth,
+                      end: Spacing.lg + widget.look.cardEndInset,
                       child: Card(
+                        elevation: widget.look.resultsElevation,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxHeight: 280),
                           child: ListView(
@@ -576,46 +543,22 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
 Future<PickedLocation?> pickReminderLocation(
   BuildContext context, {
   Reminder? initial,
+  LocationPickerLook look = const LocationPickerLook(),
 }) => Navigator.of(context).push<PickedLocation>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => LocationPickerPage.reminder(initial: initial),
+    builder: (_) => LocationPickerPage.reminder(initial: initial, look: look),
   ),
 );
 
 /// Opens the picker to add or edit a saved place.
-Future<PickedLocation?> pickPlace(BuildContext context, {Place? place}) =>
-    Navigator.of(context).push<PickedLocation>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => LocationPickerPage.place(place: place),
-      ),
-    );
-
-/// Name of the place a location reminder points to: the saved place's
-/// name, the reminder's label, or "dropped pin".
-String locationName(
-  AppLocalizations l10n,
-  Reminder reminder,
-  List<Place> places,
-) {
-  if (reminder.placeId case final id?) {
-    for (final p in places) {
-      if (p.id == id) return p.name;
-    }
-  }
-  return reminder.label ?? l10n.locDroppedPin;
-}
-
-/// "Arrive at Home · 30 m".
-String locationReminderLabel(
-  AppLocalizations l10n,
-  Reminder reminder,
-  List<Place> places,
-) {
-  final name = locationName(l10n, reminder, places);
-  final what = reminder.trigger == LocationTrigger.leave
-      ? l10n.locChipLeave(name)
-      : l10n.locChipArrive(name);
-  return '$what · ${l10n.meters(reminder.radiusMeters ?? Place.defaultRadiusMeters)}';
-}
+Future<PickedLocation?> pickPlace(
+  BuildContext context, {
+  Place? place,
+  LocationPickerLook look = const LocationPickerLook(),
+}) => Navigator.of(context).push<PickedLocation>(
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => LocationPickerPage.place(place: place, look: look),
+  ),
+);

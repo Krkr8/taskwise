@@ -1,7 +1,5 @@
 import '../models/enums.dart';
-import '../models/list.dart';
 import '../models/list_item.dart';
-import '../models/list_part.dart';
 import '../models/local_date.dart';
 import '../models/reminder.dart';
 import '../models/task.dart';
@@ -14,13 +12,6 @@ String listTaskId(String itemId) => '$_listTaskPrefix$itemId';
 
 /// Whether [taskId] stands for a list item (see [listReminderSources]).
 bool isListTaskId(String taskId) => taskId.startsWith(_listTaskPrefix);
-
-/// The list item behind [taskId], or null for a real task (or a class or
-/// an exam).
-String? listItemIdOf(String taskId) => switch (parseListTarget(taskId)) {
-  ItemTarget(:final itemId) => itemId,
-  _ => null,
-};
 
 /// The id a class time's reminders and calendar entries use.
 String classTaskId(String subjectId, String slotId) =>
@@ -136,77 +127,14 @@ ListTarget? parseListTarget(String taskId) {
   return (tasks: tasks, reminders: reminders);
 }
 
-/// An episode's (or a film's) length when the item doesn't say.
-int defaultLengthMinutes(ListType type) => switch (type) {
-  ListType.anime => 24,
-  ListType.series => 45,
-  ListType.films => 120,
-  ListType.watchLater || ListType.custom => 0,
-};
-
-final class ListStats {
-  const ListStats({
-    required this.episodesThisMonth,
-    required this.minutesWatched,
-    required this.averageRating,
-    required this.rated,
-  });
-
-  final int episodesThisMonth;
-
-  /// Episodes logged times their length, plus watched films (each rewatch
-  /// counts again).
-  final int minutesWatched;
-
-  /// On the 1 to 10 scale; null when nothing is rated.
-  final double? averageRating;
-
-  /// How many items have a rating.
-  final int rated;
-}
-
-/// Stats over [items] (deleted ones are skipped) for the month of [month].
-ListStats statsFor({
-  required Iterable<TaskList> lists,
-  required Iterable<ListItem> items,
-  required Iterable<WatchLog> logs,
-  required LocalDate month,
-}) {
-  final typeOf = {for (final l in lists) l.id: l.type};
-  final live = {
-    for (final i in items)
-      if (!i.deleted) i.id: i,
-  };
-  int lengthOf(ListItem item) =>
-      item.lengthMinutes ??
-      defaultLengthMinutes(typeOf[item.listId] ?? ListType.custom);
-
-  var episodes = 0;
-  var minutes = 0;
-  for (final log in logs) {
-    final item = live[log.itemId];
-    if (log.deleted || item == null) continue;
-    minutes += log.episodes * lengthOf(item);
-    if (log.day.year == month.year && log.day.month == month.month) {
-      episodes += log.episodes;
-    }
-  }
-  var ratingSum = 0;
-  var rated = 0;
-  for (final item in live.values) {
-    if (typeOf[item.listId] == ListType.films &&
-        (item.status == ItemStatus.completed || item.watchedOn != null)) {
-      minutes += lengthOf(item) * (1 + item.rewatchCount);
-    }
-    if (item.rating case final r?) {
-      ratingSum += r;
-      rated++;
-    }
-  }
-  return ListStats(
-    episodesThisMonth: episodes,
-    minutesWatched: minutes,
-    averageRating: rated == 0 ? null : ratingSum / rated,
-    rated: rated,
-  );
+/// The [items] whose title contains [query], ignoring case and the spaces
+/// around it; none for an empty query. The Lists tab's search, over the
+/// items it already has.
+List<ListItem> searchListItems(Iterable<ListItem> items, String query) {
+  final needle = query.trim().toLowerCase();
+  if (needle.isEmpty) return const [];
+  return [
+    for (final item in items)
+      if (item.title.toLowerCase().contains(needle)) item,
+  ];
 }

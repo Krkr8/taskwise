@@ -37,8 +37,6 @@ extension ListLabels on AppLocalizations {
     }
     return statusName(item.status);
   }
-
-  String ratingLabel(String stars) => listsRatingStars(stars);
 }
 
 IconData listTypeIcon(ListType type) => switch (type) {
