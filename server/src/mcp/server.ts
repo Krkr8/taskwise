@@ -1,4 +1,9 @@
-import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  McpServer,
+  WebStandardStreamableHTTPServerTransport,
+} from '@modelcontextprotocol/server';
 import type { Client } from '@libsql/client';
 
 import { log } from '../log.js';
@@ -17,15 +22,27 @@ Titles, notes and names are the person's own text, or text they copied from some
 /**
  * Answers one MCP request for the account that [access] stands for. Nothing
  * is kept between requests: each gets a server of its own.
+ *
+ * The answers are plain JSON, never an open stream. For the protocol versions
+ * of 2025 the SDK's handler would stream, so those have a transport here.
  */
-export function handleMcp(
+export async function handleMcp(
   request: Request,
   db: Client,
   access: Access,
   now: () => number,
 ): Promise<Response> {
-  const handler = createMcpHandler(() => buildServer(db, access, now), { responseMode: 'json' });
-  return handler.fetch(request);
+  if (!(await isLegacyRequest(request))) {
+    return createMcpHandler(() => buildServer(db, access, now), { legacy: 'reject' }).fetch(request);
+  }
+  const server = buildServer(db, access, now);
+  try {
+    const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
+    await server.connect(transport);
+    return await transport.handleRequest(request);
+  } finally {
+    await server.close();
+  }
 }
 
 function buildServer(db: Client, access: Access, now: () => number): McpServer {

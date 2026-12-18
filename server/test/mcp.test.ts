@@ -1,3 +1,8 @@
+import {
+  CLIENT_CAPABILITIES_META_KEY,
+  CLIENT_INFO_META_KEY,
+  PROTOCOL_VERSION_META_KEY,
+} from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountStore } from '../src/accounts.js';
@@ -194,6 +199,38 @@ describe('the tools', () => {
     const { result } = (await response.json()) as any;
     expect(result.serverInfo.name).toBe('taskwise');
     expect(result.capabilities.tools).toBeTruthy();
+  });
+
+  it('answers in plain JSON, to clients of 2025 and of 2026', async () => {
+    const t = await connectorApp();
+    const { access_token } = await t.connect();
+    const params = { name: 'get_overview', arguments: {} };
+    const answers = [
+      await t.rpc(access_token, 'tools/call', params),
+      await t.rpc(
+        access_token,
+        'tools/call',
+        {
+          ...params,
+          _meta: {
+            [PROTOCOL_VERSION_META_KEY]: '2026-07-28',
+            [CLIENT_INFO_META_KEY]: { name: 'test', version: '1' },
+            [CLIENT_CAPABILITIES_META_KEY]: {},
+          },
+        },
+        {
+          'mcp-protocol-version': '2026-07-28',
+          'mcp-method': 'tools/call',
+          'mcp-name': 'get_overview',
+        },
+      ),
+    ];
+    for (const response of answers) {
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toMatch(/^application\/json/);
+      const { result } = (await response.json()) as any;
+      expect(JSON.parse(result.content[0].text).today).toBe('2026-10-31');
+    }
   });
 
   it('every tool has a title, a description and hints', async () => {
