@@ -141,6 +141,26 @@ describe('repeat in the tools', () => {
     expect((await t.stored('task', id)).dueDate).toBe('2026-11-05');
   });
 
+  it('says when the due date is not one of the repeat\'s days', async () => {
+    const t = await claudeAndPhone();
+    const repeat = { frequency: 'weekly', weekdays: ['monday', 'thursday'] };
+    const made = await t.claude('create_task', { title: 'x', due_date: '2026-11-07', repeat });
+    expect(made.note).toContain('2026-11-09');
+    const fits = await t.claude('create_task', { title: 'y', due_date: '2026-11-09', repeat });
+    expect(fits.note).toBeUndefined();
+
+    const update = (args: object) => t.claude('update_task', { task_id: fits.id, ...args });
+    expect((await update({ due_date: '2026-11-10' })).note).toContain('2026-11-12');
+    // Nothing about it when the change is another one.
+    expect((await update({ title: 'z' })).note).toBeUndefined();
+    expect((await update({ due_date: '2026-11-12' })).note).toBeUndefined();
+
+    await update({ repeat: { ...repeat, until: '2026-11-13' } });
+    const ended = await update({ due_date: '2026-11-14', reminders_minutes_before: [5] });
+    expect(ended.note).toContain('no next copy');
+    expect(ended.note).toContain('has synced'); // both notes
+  });
+
   it('leaves a rule it can\'t read as it is', async () => {
     const t = await claudeAndPhone();
     const at = new Date(t.clock.now).toISOString();
@@ -230,6 +250,43 @@ describe('completing a repeating task', () => {
     expect(reminders.find((r) => r.kind === 'location')).toMatchObject({ placeId: 'p1', trigger: 'arrive', radiusMeters: 150 });
   });
 
+  it('says that the repeat went on to the next copy', async () => {
+    const t = await weekly();
+    const answer = await t.claude('complete_task', { task_id: t.taskId });
+    expect(answer.next_copy).toEqual({
+      id: t.nextId,
+      due_date: '2026-11-09',
+      repeat: { frequency: 'weekly', weekdays: ['monday'] },
+    });
+    expect(answer.note).toContain('next_copy');
+  });
+
+  it('shows the next copy as it is when another device changed it', async () => {
+    const t = await weekly();
+    const at = new Date(t.clock.now - 500).toISOString();
+    await t.push([{ type: 'task', record: record(t.nextId, at, { title: 'moved', dueDate: '2026-11-11', createdAt: at }) }]);
+    const answer = await t.claude('complete_task', { task_id: t.taskId });
+    expect(answer.next_copy).toEqual({ id: t.nextId, due_date: '2026-11-11', repeat: null });
+  });
+
+  it('reopening says that the next copy is still there', async () => {
+    const t = await weekly();
+    await t.claude('complete_task', { task_id: t.taskId });
+    const reopened = await t.claude('reopen_task', { task_id: t.taskId });
+    expect(reopened).toMatchObject({
+      status: 'open',
+      repeat: null,
+      next_copy: { id: t.nextId, due_date: '2026-11-09' },
+    });
+    expect(reopened.note).toContain('next_copy');
+
+    await t.claude('complete_task', { task_id: t.taskId });
+    await t.claude('delete_task', { task_id: t.nextId });
+    const alone = await t.claude('reopen_task', { task_id: t.taskId });
+    expect(alone.next_copy).toBeUndefined();
+    expect(alone.note).toBeUndefined();
+  });
+
   it('skipping does the same', async () => {
     const t = await weekly();
     const answer = await t.claude('complete_task', { task_id: t.taskId, skipped: true });
@@ -269,6 +326,7 @@ describe('completing a repeating task', () => {
     const t = await weekly({ recurrenceRule: 'DTSTART=20261102;FREQ=WEEKLY;COUNT=1' });
     const answer = await t.claude('complete_task', { task_id: t.taskId });
     expect(answer).toMatchObject({ status: 'done', next_copy: null });
+    expect(answer.note).toContain('last one');
     expect(await t.pull('task')).toHaveLength(1);
   });
 });

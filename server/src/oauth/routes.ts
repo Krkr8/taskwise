@@ -74,7 +74,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
   const showSignIn = (
     c: Context<AppEnv>,
     request: Authorization,
-    options: { username?: string; message?: PageMessage } = {},
+    options: { username?: string; access?: 'read' | 'write'; message?: PageMessage } = {},
     status: 200 | 400 | 403 | 429 = 200,
     headers: Record<string, string> = {},
   ) =>
@@ -132,12 +132,12 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
 
       const signedIn = await signIn(c, deps, username, form.get('password') ?? '');
       if ('retryAfter' in signedIn) {
-        return showSignIn(c, request, { username, message: 'rate_limited' }, 429, {
+        return showSignIn(c, request, { username, access, message: 'rate_limited' }, 429, {
           'Retry-After': signedIn.retryAfter,
         });
       }
       const { account } = signedIn;
-      if (!account) return showSignIn(c, request, { username, message: 'wrong_password' }, 403);
+      if (!account) return showSignIn(c, request, { username, access, message: 'wrong_password' }, 403);
       const store = storeOf(c);
       const refused = account.removedAt !== null
         ? 'removed'

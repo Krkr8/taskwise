@@ -169,10 +169,13 @@ export function signInPage(
     hidden: Readonly<Record<string, string>>;
     canWrite: boolean;
     username?: string;
+    /** What was chosen before, when the page is shown again. */
+    access?: 'read' | 'write';
     message?: PageMessage;
   },
 ): Markup {
-  const { client, redirectHost, hidden, canWrite, username = '', message } = options;
+  const { client, redirectHost, hidden, canWrite, username = '', access, message } = options;
+  const checked = (value: string) => (access === value ? raw(' checked') : '');
   return page(
     t,
     t.connect,
@@ -182,8 +185,8 @@ ${alert(t, message)}
 <form method="post" action="/oauth/authorize">
 ${Object.entries(hidden).map(([name, value]) => html`<input type="hidden" name="${name}" value="${value}">`)}
 <fieldset><legend>${t.access}</legend>
-${canWrite ? html`<label><input type="radio" name="access" value="write" required> ${t.write}<br><span class="soft">${t.writeMore}</span></label>` : ''}
-<label><input type="radio" name="access" value="read" required> ${t.read}<br><span class="soft">${t.readMore}</span></label>
+${canWrite ? html`<label><input type="radio" name="access" value="write" required${checked('write')}> ${t.write}<br><span class="soft">${t.writeMore}</span></label>` : ''}
+<label><input type="radio" name="access" value="read" required${checked('read')}> ${t.read}<br><span class="soft">${t.readMore}</span></label>
 </fieldset>
 ${credentials(t, username)}
 <div class="row"><button class="main" type="submit">${t.allow}</button>

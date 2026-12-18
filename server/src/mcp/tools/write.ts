@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
 import { ToolError, type AccountRecords, type RecordChange } from '../account_records.js';
-import { minutesOf, weekdayNames } from '../dates.js';
+import { minutesOf, weekdayNames, weekdayOf } from '../dates.js';
 import {
   cleanName,
+  copyMadeFrom,
   defaultReminders,
   findOrCreateTags,
   newSubtasks,
@@ -13,8 +14,23 @@ import {
   tombstone,
 } from '../edits.js';
 import { newId } from '../ids.js';
-import { formatRule, frequencies, parseRule, withStart, type Repeat } from '../recurrence.js';
-import { namesOf, priorities, taskDetails, taskRecord, toTask } from '../tasks.js';
+import {
+  firstDate,
+  formatRule,
+  frequencies,
+  parseRule,
+  withStart,
+  type Repeat,
+} from '../recurrence.js';
+import {
+  namesOf,
+  priorities,
+  repeatOf,
+  taskDetails,
+  taskRecord,
+  toTask,
+  type Task,
+} from '../tasks.js';
 import { checkDate, idField } from './read.js';
 import { tool } from './tool.js';
 
@@ -119,18 +135,41 @@ async function checkCategory(records: AccountRecords, id: string): Promise<strin
 
 const needsDate = (what: string) => new ToolError(`${what} needs a due_date.`);
 
-/** The task after a change; says so when reminders depend on the next sync. */
-async function changed(records: AccountRecords, id: string, written: readonly RecordChange[] = []) {
+/** The task after a change, with what is worth knowing about it. */
+async function changed(
+  records: AccountRecords,
+  id: string,
+  { written = [], more = {}, notes = [] }: {
+    written?: readonly RecordChange[];
+    more?: object;
+    notes?: readonly (string | undefined)[];
+  } = {},
+) {
   const reminded = written.some(({ type, record }) => type === 'reminder' && !record.deleted);
-  return {
-    ...(await taskDetails(records, id)),
-    ...(reminded
-      ? {
-          note: 'A device rings for this once Taskwise on it has synced. A reminder that is due very soon can be late or missed, above all on an iPhone.',
-        }
-      : {}),
-  };
+  const note = [
+    ...notes,
+    reminded
+      ? 'A device rings for this once Taskwise on it has synced. A reminder that is due very soon can be late or missed, above all on an iPhone.'
+      : undefined,
+  ]
+    .filter((text) => text !== undefined)
+    .join(' ');
+  return { ...(await taskDetails(records, id)), ...more, ...(note ? { note } : {}) };
 }
+
+/** Something to say about a rule that was just set on a task due on its start. */
+function repeatNote(text: string | null): string | undefined {
+  const rule = parseRule(text);
+  if (!rule) return undefined;
+  const first = firstDate(rule);
+  if (first === rule.start) return undefined;
+  const due = `The due date (${weekdayNames[weekdayOf(rule.start) - 1]}, ${rule.start})`;
+  return first === null
+    ? `${due} is after the end of the repeat, so there will be no next copy.`
+    : `${due} is not one of the repeat's own days; the first of those is ${first}. Tell the person, in case that is not what they meant.`;
+}
+
+const copyLine = (copy: Task) => ({ id: copy.id, due_date: copy.dueDate, repeat: repeatOf(copy) });
 
 async function subtaskRecord(records: AccountRecords, id: string) {
   const subtask = await records.get('subtask', id);
@@ -218,7 +257,7 @@ export const writeTools = [
         ...reminderChanges(records, id, [], before),
       ];
       await records.write(written);
-      return changed(records, id, written);
+      return changed(records, id, { written, notes: [repeatNote(rule)] });
     },
   }),
 
@@ -305,7 +344,8 @@ export const writeTools = [
         written.push(...reminderChanges(records, id, [], await defaultReminders(records)));
       }
       await records.write(written);
-      return changed(records, id, written);
+      const notes = newRule === task.recurrenceRule ? [] : [repeatNote(newRule)];
+      return changed(records, id, { written, notes });
     },
   }),
 
@@ -339,10 +379,15 @@ export const writeTools = [
         },
         ...(next?.changes ?? []),
       ]);
-      return {
-        ...(await changed(records, id)),
-        ...(rule ? { next_copy: next ? { id: next.id, due_date: next.dueDate } : null } : {}),
-      };
+      if (!rule) return changed(records, id);
+      return changed(records, id, {
+        more: { next_copy: next ? copyLine(next.copy) : null },
+        notes: [
+          next
+            ? 'The repeat went on to next_copy, so this finished one shows none.'
+            : 'This was the last one of the repeat, so there is no next copy.',
+        ],
+      });
     },
   }),
 
@@ -351,16 +396,22 @@ export const writeTools = [
     name: 'reopen_task',
     title: 'Reopen a task',
     description:
-      'Makes a done or skipped task open again. If completing it made a next copy, that stays, and the reopened task no longer repeats: offer to delete the copy or to set `repeat` again.',
+      'Makes a done or skipped task open again. If completing it made a next copy, that stays (see `next_copy`), and the reopened task no longer repeats.',
     input: z.strictObject({ task_id: taskId }),
     run: async (records, { task_id: id }) => {
       const record = await taskRecord(records, id);
-      if (toTask(record).done) {
-        await records.write([
-          { type: 'task', record: { ...record, done: false, skipped: false, completedAt: null } },
-        ]);
-      }
-      return changed(records, id);
+      if (!toTask(record).done) return changed(records, id);
+      await records.write([
+        { type: 'task', record: { ...record, done: false, skipped: false, completedAt: null } },
+      ]);
+      const copy = await copyMadeFrom(records, id);
+      if (!copy) return changed(records, id);
+      return changed(records, id, {
+        more: { next_copy: copyLine(copy) },
+        notes: [
+          'The copy made when this was completed is still there (next_copy), and the repeat is on that one. Offer the person to delete the one they do not need.',
+        ],
+      });
     },
   }),
 

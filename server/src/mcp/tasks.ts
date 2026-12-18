@@ -150,6 +150,13 @@ export async function taskLines(records: AccountRecords, tasks: readonly Task[])
   });
 }
 
+/** A repeat rule for an answer; null if the task doesn't repeat. */
+export function repeatOf(task: Task) {
+  if (task.recurrenceRule === null) return null;
+  const rule = parseRule(task.recurrenceRule);
+  return rule ? describeRule(rule) : 'in a way only a newer Taskwise knows';
+}
+
 const noSuchTask = () => new ToolError('No such task.');
 
 /** A task's record; a deleted one only with [deleted]. */
@@ -182,7 +189,6 @@ export async function taskDetails(records: AccountRecords, id: string) {
     records.list('place'),
   ]);
   const linked = new Set(links.map((l) => l['tagId']));
-  const rule = parseRule(task.recurrenceRule);
   const wallClock = (iso: string) => {
     const { date, minutes } = localTime(Date.parse(iso), zone.name);
     return `${date} ${timeText(minutes)}`;
@@ -196,11 +202,7 @@ export async function taskDetails(records: AccountRecords, id: string) {
     ...(task.notes.length > longestNotes ? { notes_cut_short: true } : {}),
     due_date: task.dueDate,
     due_time: task.dueTimeMinutes === null ? null : timeText(task.dueTimeMinutes),
-    repeat: rule
-      ? describeRule(rule)
-      : task.recurrenceRule === null
-        ? null
-        : 'in a way only a newer Taskwise knows',
+    repeat: repeatOf(task),
     priority: task.priority,
     category: categories.find((c) => c.id === task.categoryId) ?? null,
     tags: tags.filter((tag) => linked.has(tag.id)),

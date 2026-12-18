@@ -224,6 +224,19 @@ describe('the sign-in page', () => {
     }
   });
 
+  it('keeps the chosen access after a wrong password, and chooses nothing by itself', async () => {
+    const t = await connectorApp();
+    const chosen = async (access: string) => {
+      const page = await (await t.approve(t.params(verifier), { secret: 'wrong', access })).text();
+      return [...page.matchAll(/name="access" value="(\w+)"( required)?( checked)?/g)]
+        .filter((m) => m[3])
+        .map((m) => m[1]);
+    };
+    expect(await chosen('read')).toEqual(['read']);
+    expect(await chosen('write')).toEqual(['write']);
+    expect(await chosen('everything')).toEqual([]);
+  });
+
   it('shares the limit of five wrong passwords with the app', async () => {
     const t = await connectorApp();
     const appLogin = () =>

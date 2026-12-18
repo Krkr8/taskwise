@@ -3,7 +3,7 @@ import { ToolError, type AccountRecords, type RecordChange } from './account_rec
 import { daysBetween, shiftDays } from './dates.js';
 import { derivedId, newId } from './ids.js';
 import { nextCopyDate, type Rule } from './recurrence.js';
-import { toTask, todayOf } from './tasks.js';
+import { toTask, todayOf, type Task } from './tasks.js';
 
 /**
  * The records to write for a change, as the app's repositories would write
@@ -153,13 +153,13 @@ export function tagLinkChanges(
  * The ids come from the task and the date, so a device that makes the same
  * copy before it syncs makes the same records. One that is there already is
  * left as it is (it may have been changed since), and one that was removed,
- * by Undo, comes back.
+ * by Undo, comes back. [copy] is the task as it will be.
  */
 export async function nextCopy(
   records: AccountRecords,
   record: SyncRecord,
   rule: Rule,
-): Promise<{ id: string; dueDate: string; changes: RecordChange[] } | undefined> {
+): Promise<{ copy: Task; changes: RecordChange[] } | undefined> {
   const { dueDate: due } = toTask(record);
   const { today, zone } = await todayOf(records);
   const dueDate = nextCopyDate(rule, due, today);
@@ -202,15 +202,28 @@ export async function nextCopy(
   ];
 
   const changes: RecordChange[] = [];
+  let copy = toTask({ ...copies[0]!.record, updatedAt: '' });
   for (const type of new Set(copies.map((copy) => copy.type))) {
     // By id: a tag that is linked twice is copied once.
     const wanted = new Map(copies.filter((c) => c.type === type).map((c) => [c.record.id, c.record]));
     const existing = new Map((await records.getAll(type, [...wanted.keys()])).map((r) => [r.id, r]));
-    for (const [key, copy] of wanted) {
+    for (const [key, made] of wanted) {
       const old = existing.get(key);
-      if (old && !old.deleted) continue;
-      changes.push({ type, record: { ...copy, updatedAt: old?.updatedAt } });
+      if (old && !old.deleted) {
+        if (type === 'task') copy = toTask(old);
+        continue;
+      }
+      changes.push({ type, record: { ...made, updatedAt: old?.updatedAt } });
     }
   }
-  return { id, dueDate, changes };
+  return { copy, changes };
 }
+
+/**
+ * The copy that completing [task] made, if it is still there. The copy's id
+ * tells, as long as its date is the one it was made for.
+ */
+export const copyMadeFrom = async (records: AccountRecords, id: string): Promise<Task | undefined> =>
+  (await records.list('task'))
+    .map(toTask)
+    .find((task) => task.dueDate !== null && derivedId(`${id}/${task.dueDate}`) === task.id);

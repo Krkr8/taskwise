@@ -143,6 +143,9 @@ export function nextAfter(rule: Rule, date: string): string | null {
   }
 }
 
+/** The first date of the series, or null if it ends before it has one. */
+export const firstDate = (rule: Rule): string | null => nextAfter(rule, '');
+
 /**
  * The date of the copy that follows a completed task (`_spawnNext` in the
  * app): the first one after the due date that isn't in the past, so a daily

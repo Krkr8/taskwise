@@ -67,6 +67,7 @@ export const readTools = [
         weekday: weekdayNames[weekdayOf(today) - 1],
         time_zone: zone,
         time_zone_from: zoneFrom,
+        week_ends: weekEnd,
         open_tasks: {
           total: open.length,
           overdue: count((due) => due < today),
@@ -155,6 +156,7 @@ export const readTools = [
       return {
         today,
         time_zone: zone,
+        ...(due === 'this_week' ? { week_ends: weekEnd } : {}),
         total: found.length,
         tasks: await taskLines(records, page),
         ...(next < found.length && page.length

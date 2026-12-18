@@ -337,6 +337,7 @@ describe('reading', () => {
       weekday: 'sunday',
       time_zone: 'Asia/Baghdad',
       time_zone_from: 'the device used last',
+      week_ends: '2026-11-07',
       open_tasks: { total: 6, overdue: 3, today: 1, this_week: 1, no_date: 1 },
       categories: [{ id: 'home', name: 'Home' }],
       tags: [
@@ -406,6 +407,11 @@ describe('reading', () => {
       body: { changes: [{ type: 'setting', record: record('week_start', at, { value: 'monday' }) }] },
     });
     expect(await ids(t, { due: 'this_week' })).toEqual(['today-all-day', 'today-timed', 'tomorrow']);
+    // The answer says which day that is, only where the week was asked for.
+    const { access_token } = await t.connect();
+    const weekEnds = async (due: string) => (await t.call(access_token, 'list_tasks', { due })).week_ends;
+    expect(await weekEnds('this_week')).toBe('2026-11-01');
+    expect(await weekEnds('today')).toBeUndefined();
   });
 
   it('list_tasks: a short line per task', async () => {
