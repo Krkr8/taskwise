@@ -39,6 +39,8 @@ A password link from the person who runs the server lets you sign in again, but 
 | How many photos you have, and their sizes (photo and thumbnail) | Yes |
 | When your browser should remind you, and which place a location reminder on an iPhone belongs to (not its name) | Yes |
 
+It also keeps Claude out: the [Claude connector](claude-connector.md) can't be connected to an encrypted account. If Claude is connected already, it can't read or change anything from the moment encryption is turned on, until it is turned off again.
+
 And what it can't do:
 
 - **In a browser you trust the website.** Whoever runs the website could change it so that it steals keys. If you don't trust them that far, use the Windows, Linux or Android app.

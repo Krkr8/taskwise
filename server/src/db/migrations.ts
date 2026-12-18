@@ -270,6 +270,47 @@ export const migrations: readonly (readonly string[])[] = [
   // forgotten after a day; [size] then holds the stored size of the photo
   // and its thumbnail.
   ['ALTER TABLE photos ADD COLUMN uploaded INTEGER NOT NULL DEFAULT 1'],
+  // 12: the Claude connector (docs/claude-connector.md), in tables of its own.
+  // A grant is one connection; `password_mark` changes with the password.
+  [
+    `CREATE TABLE oauth_grants (
+       id TEXT PRIMARY KEY,
+       account_id INTEGER NOT NULL,
+       client_id TEXT NOT NULL,
+       scope TEXT NOT NULL,
+       resource TEXT NOT NULL,
+       password_mark TEXT NOT NULL,
+       created_at INTEGER NOT NULL,
+       last_used_at INTEGER,
+       revoked_at INTEGER
+     )`,
+    'CREATE INDEX oauth_grants_account ON oauth_grants (account_id)',
+    `CREATE TABLE oauth_codes (
+       code_hash TEXT PRIMARY KEY,
+       account_id INTEGER NOT NULL,
+       grant_id TEXT NOT NULL,
+       client_id TEXT NOT NULL,
+       redirect_uri TEXT NOT NULL,
+       code_challenge TEXT NOT NULL,
+       scope TEXT NOT NULL,
+       resource TEXT NOT NULL,
+       expires_at INTEGER NOT NULL,
+       used_at INTEGER
+     )`,
+    'CREATE INDEX oauth_codes_account ON oauth_codes (account_id)',
+    'CREATE INDEX oauth_codes_grant ON oauth_codes (grant_id)',
+    `CREATE TABLE oauth_tokens (
+       token_hash TEXT PRIMARY KEY,
+       account_id INTEGER NOT NULL,
+       grant_id TEXT NOT NULL,
+       kind TEXT NOT NULL,
+       created_at INTEGER NOT NULL,
+       expires_at INTEGER NOT NULL,
+       used_at INTEGER
+     )`,
+    'CREATE INDEX oauth_tokens_account ON oauth_tokens (account_id)',
+    'CREATE INDEX oauth_tokens_grant ON oauth_tokens (grant_id)',
+  ],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */

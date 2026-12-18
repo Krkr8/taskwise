@@ -24,6 +24,16 @@ export interface PhotoDeps {
   linkLimit?: number;
 }
 
+/** The Claude connector (docs/claude-connector.md); set when MCP_PUBLIC_URL is. */
+export interface McpDeps {
+  /** The server's own address (an origin); the `Host` header is never trusted. */
+  publicUrl: string;
+  /** The accounts that may connect; unset: every account. */
+  accounts?: readonly number[];
+  /** Calls an account may make in 10 minutes (default 300). */
+  callLimit?: number;
+}
+
 /** Everything [createApp] needs; tests pass their own. */
 export interface AppDeps {
   /** Returns the migrated database client. */
@@ -38,6 +48,8 @@ export interface AppDeps {
   readonly push?: PushDeps;
   /** Without it, /photos* answers 404 `photos_not_configured`. */
   readonly photos?: PhotoDeps;
+  /** Without it, /mcp and /oauth/* don't exist (404). */
+  readonly mcp?: McpDeps;
 }
 
 export interface AppEnv {

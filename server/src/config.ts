@@ -15,6 +15,15 @@ export interface Config {
   readonly vapid: VapidConfig | undefined;
   /** Photo storage (S3, e.g. Cloudflare R2); set only when the endpoint, bucket and keys are. */
   readonly photos: PhotoConfig | undefined;
+  /** The Claude connector; set only when MCP_PUBLIC_URL is a usable address. */
+  readonly mcp: McpConfig | undefined;
+}
+
+export interface McpConfig {
+  /** The server's address as an origin, such as `https://tasks.example.com`. */
+  readonly publicUrl: string;
+  /** MCP_ACCOUNTS: the account ids that may connect; unset: every account. */
+  readonly accounts?: readonly number[];
 }
 
 export interface PhotoConfig extends S3Settings {
@@ -46,7 +55,24 @@ export function configFromEnv(
   const accessKeyId = value('PHOTOS_S3_ACCESS_KEY_ID');
   const secretAccessKey = value('PHOTOS_S3_SECRET_ACCESS_KEY');
   const quotaMb = value('PHOTO_QUOTA_MB');
+  const mcpUrl = mcpOrigin(value('MCP_PUBLIC_URL'));
+  const mcpAccounts = value('MCP_ACCOUNTS');
   return {
+    mcp: mcpUrl
+      ? {
+          publicUrl: mcpUrl,
+          // Anything that isn't an id lets nobody in, rather than everybody.
+          ...(mcpAccounts
+            ? {
+                accounts: mcpAccounts
+                  .split(',')
+                  .map((id) => id.trim())
+                  .filter((id) => /^[1-9]\d{0,8}$/.test(id))
+                  .map(Number),
+              }
+            : {}),
+        }
+      : undefined,
     photos:
       endpoint && bucket && accessKeyId && secretAccessKey
         ? {
@@ -70,4 +96,15 @@ export function configFromEnv(
     maxAccounts:
       maxAccounts && /^[1-9]\d{0,5}$/.test(maxAccounts) ? Number(maxAccounts) : undefined,
   };
+}
+
+/**
+ * The origin in [url]; undefined (the connector stays off) unless it is just
+ * an origin, with https, or http on this computer.
+ */
+function mcpOrigin(url: string | undefined): string | undefined {
+  if (url === undefined || !URL.canParse(url)) return undefined;
+  const { protocol, hostname, origin, href } = new URL(url);
+  const local = protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname);
+  return href === `${origin}/` && (protocol === 'https:' || local) ? origin : undefined;
 }

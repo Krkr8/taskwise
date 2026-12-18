@@ -42,6 +42,7 @@ export function appFromConfig(
           },
         }
       : {}),
+    ...(config.mcp ? { mcp: config.mcp } : {}),
   };
 }
 
