@@ -1,0 +1,78 @@
+/**
+ * Calendar dates as `YYYY-MM-DD` text, like `LocalDate` in shared: no time
+ * and no zone, so adding days is exact and comparing the text compares the
+ * dates. Plus the few places where a time zone matters.
+ */
+
+const dayMs = 24 * 60 * 60 * 1000;
+
+const utc = (date: string) => Date.parse(`${date}T00:00:00.000Z`);
+
+export const isoDate = (year: number, month: number, day: number): string =>
+  `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+/** Whether [text] is a date that exists (2026-02-30 doesn't). */
+export function isDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const ms = utc(text);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(text);
+}
+
+export const addDays = (date: string, days: number): string =>
+  new Date(utc(date) + days * dayMs).toISOString().slice(0, 10);
+
+/** Whole days from [from] to [to]. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((utc(to) - utc(from)) / dayMs);
+
+/** ISO weekday: 1 (Monday) to 7 (Sunday). */
+export const weekdayOf = (date: string): number => new Date(utc(date)).getUTCDay() || 7;
+
+export const weekdayNames = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+] as const;
+
+export const timeText = (minutes: number): string =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+/** Minutes after midnight in `HH:MM`. */
+export const minutesOf = (time: string): number =>
+  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+export function isZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The date and the minutes after midnight that clocks in [zone] show at [ms]. */
+export function localTime(ms: number, zone: string): { date: string; minutes: number } {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      calendar: 'gregory',
+      numberingSystem: 'latn',
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+    })
+      .formatToParts(ms)
+      .map(({ type, value }) => [type, Number(value)]),
+  );
+  return {
+    date: isoDate(parts['year']!, parts['month']!, parts['day']!),
+    minutes: parts['hour']! * 60 + parts['minute']!,
+  };
+}
