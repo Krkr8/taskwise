@@ -52,6 +52,9 @@ const accountTables = [
   'place_links',
   'place_items',
   'photos',
+  'oauth_grants',
+  'oauth_codes',
+  'oauth_tokens',
 ] as const;
 
 function fromRow(row: Row): AccountRow {
@@ -184,6 +187,12 @@ export class AccountStore {
         {
           sql: "DELETE FROM account_links WHERE kind = 'reset' AND account_id = ?",
           args: [id],
+        },
+        {
+          // So that bringing the account back doesn't bring Claude back too.
+          sql: `UPDATE oauth_grants SET revoked_at = COALESCE(revoked_at, ?)
+                WHERE account_id = ?`,
+          args: [now, id],
         },
       ],
       'write',

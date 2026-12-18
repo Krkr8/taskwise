@@ -1,0 +1,64 @@
+/**
+ * The programs that may ask for access (docs/claude-connector.md). They are
+ * listed here instead of registering themselves: the server then has no
+ * public address that writes to the database, and never fetches a URL a
+ * stranger gave it.
+ */
+
+/** Claude on the web, the desktop and the phone: the address of its public description. */
+export const claudeClientId = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
+export const claudeCallback = 'https://claude.ai/api/mcp/auth_callback';
+
+/** Claude Code in a terminal, which listens on this computer for the answer. */
+export const claudeCodeClientId = 'https://claude.ai/oauth/claude-code-client-metadata';
+
+/** To type into Claude by hand ("Your own OAuth client"), should the address above ever change. */
+export const fallbackClientId = 'taskwise-claude';
+
+export interface OAuthClient {
+  /** The name on the sign-in page. */
+  readonly name: string;
+  readonly redirectUri: string;
+  /** Where the answer goes, for the sign-in page and its form-action. */
+  readonly redirectOrigin: string;
+}
+
+const inspectorCallbacks = [
+  'http://localhost:6274/oauth/callback',
+  'http://localhost:6274/oauth/callback/debug',
+];
+
+/** Plain http on this computer, any port (RFC 8252), and nothing but /callback. */
+const loopbackCallback = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/callback$/;
+
+/**
+ * The client with this id, if [redirectUri] is one of its own. [local]: the
+ * server itself runs on this computer, so MCP Inspector may connect too.
+ */
+export function findClient(
+  clientId: string,
+  redirectUri: string,
+  local: boolean,
+): OAuthClient | undefined {
+  const name = clientName(clientId, redirectUri, local);
+  if (name === undefined || !URL.canParse(redirectUri)) return undefined;
+  return { name, redirectUri, redirectOrigin: new URL(redirectUri).origin };
+}
+
+function clientName(clientId: string, uri: string, local: boolean): string | undefined {
+  switch (clientId) {
+    case claudeClientId:
+      return uri === claudeCallback ? 'Claude' : undefined;
+    case fallbackClientId:
+      if (uri === claudeCallback) return 'Claude';
+      return local && inspectorCallbacks.includes(uri) ? 'MCP Inspector' : undefined;
+    case claudeCodeClientId:
+      return loopbackCallback.test(uri) ? 'Claude Code' : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** Whether a client with this id exists at all (the token endpoint asks before anything else). */
+export const isKnownClient = (clientId: string): boolean =>
+  [claudeClientId, claudeCodeClientId, fallbackClientId].includes(clientId);
