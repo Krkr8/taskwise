@@ -43,7 +43,7 @@ async function twoPeople() {
               done: false,
               skipped: false,
               completedAt: null,
-              recurrenceRule: 'DTSTART=20261031;FREQ=DAILY',
+              recurrenceRule: null,
               notifyAllDevices: true,
               createdAt: at,
             }),
@@ -89,6 +89,47 @@ const attempts: Record<string, { args: object; refused: boolean }[]> = {
     { args: { category_id: 'owner-category' }, refused: false },
   ],
   get_task: [{ args: { task_id: 'owner-task' }, refused: true }],
+  create_task: [
+    { args: { title: 'mine', category_id: 'owner-category' }, refused: true },
+    { args: { title: 'mine', category_id: 'c1', tags: ['owner tag', 'friend tag'] }, refused: false },
+  ],
+  update_task: [
+    { args: { task_id: 'owner-task', title: 'taken' }, refused: true },
+    { args: { task_id: 't1', category_id: 'owner-category' }, refused: true },
+    {
+      args: { task_id: 't1', title: 'mine', due_date: '2026-11-05', tags: [], reminders_minutes_before: [1] },
+      refused: false,
+    },
+  ],
+  add_subtasks: [
+    { args: { task_id: 'owner-task', titles: ['x'] }, refused: true },
+    { args: { task_id: 't1', titles: ['x'] }, refused: false },
+  ],
+  update_subtask: [
+    { args: { subtask_id: 'owner-task-s', done: true }, refused: true },
+    { args: { subtask_id: 't1-s', done: true }, refused: false },
+  ],
+  delete_subtask: [
+    { args: { subtask_id: 'owner-task-s' }, refused: true },
+    { args: { subtask_id: 't1-s' }, refused: false },
+  ],
+  complete_task: [
+    { args: { task_id: 'owner-task' }, refused: true },
+    { args: { task_id: 't1' }, refused: false },
+  ],
+  reopen_task: [
+    { args: { task_id: 'owner-task' }, refused: true },
+    { args: { task_id: 't1' }, refused: false },
+  ],
+  delete_task: [
+    { args: { task_id: 'owner-task' }, refused: true },
+    { args: { task_id: 't1' }, refused: false },
+  ],
+  restore_task: [
+    { args: { task_id: 'owner-task' }, refused: true },
+    { args: { task_id: 't1' }, refused: false },
+  ],
+  create_category: [{ args: { name: 'owner secret category' }, refused: false }],
 };
 
 describe('a connector only ever touches the account that signed in', () => {
@@ -103,7 +144,11 @@ describe('a connector only ever touches the account that signed in', () => {
         const answer = await t.call(t.friend, tool, args);
         const label = `${tool} ${JSON.stringify(args)}`;
         expect(answer.error !== undefined, `${label}: ${answer.error}`).toBe(refused);
-        expect(JSON.stringify(answer), label).not.toMatch(/owner (task|notes|step|tag|category|secret)/);
+        // What the call itself says may come back; nothing else of the owner's.
+        const shown = JSON.stringify(answer).replaceAll(/"name":"owner (tag|secret category)"/g, (name) =>
+          JSON.stringify(args).includes(name.slice(8)) ? '' : name,
+        );
+        expect(shown, label).not.toMatch(/owner (task|notes|step|tag|category|secret)/);
         expect(await t.everything(1), label).toEqual(before);
       }
     }
@@ -128,7 +173,11 @@ describe('a connector only ever touches the account that signed in', () => {
 
   it('someone else\'s id and an id that doesn\'t exist get the same answer', async () => {
     const t = await twoPeople();
-    const answer = (task_id: string) => t.call(t.friend, 'get_task', { task_id });
-    expect(await answer('owner-task')).toEqual(await answer('no-such-id'));
+    for (const [tool, calls] of Object.entries(attempts)) {
+      for (const { args } of calls.filter((call) => call.refused)) {
+        const unknown = JSON.parse(JSON.stringify(args).replaceAll(/owner-[a-z-]+/g, 'no-such-id'));
+        expect(await t.call(t.friend, tool, args), tool).toEqual(await t.call(t.friend, tool, unknown));
+      }
+    }
   });
 });

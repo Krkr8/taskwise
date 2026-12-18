@@ -223,6 +223,32 @@ describe('the tools', () => {
     expect(tools.every((tool) => tool.annotations.readOnlyHint)).toBe(true);
   });
 
+  it('says which tools can change or remove something', async () => {
+    const t = await connectorApp();
+    const tools = await list(t, (await t.connect()).access_token);
+    const named = (hint: string, value: boolean) =>
+      tools.filter((tool) => tool.annotations[hint] === value).map((tool) => tool.name).sort();
+    expect(named('readOnlyHint', false)).toEqual([
+      'add_subtasks',
+      'complete_task',
+      'create_category',
+      'create_task',
+      'delete_subtask',
+      'delete_task',
+      'reopen_task',
+      'restore_task',
+      'update_subtask',
+      'update_task',
+    ]);
+    expect(named('destructiveHint', true)).toEqual([
+      'complete_task',
+      'delete_subtask',
+      'delete_task',
+      'update_subtask',
+      'update_task',
+    ]);
+  });
+
   it('an encrypted account is told so by every tool, without asking for the key', async () => {
     const t = await connectorApp();
     const { access_token } = await t.connect();
@@ -251,6 +277,16 @@ describe('the tools', () => {
 /** Valid input for the tools that need any. */
 const sampleArguments: Record<string, object> = {
   get_task: { task_id: 't1' },
+  create_task: { title: 'x' },
+  update_task: { task_id: 't1', title: 'x' },
+  complete_task: { task_id: 't1' },
+  reopen_task: { task_id: 't1' },
+  delete_task: { task_id: 't1' },
+  restore_task: { task_id: 't1' },
+  add_subtasks: { task_id: 't1', titles: ['x'] },
+  update_subtask: { subtask_id: 's1', done: true },
+  delete_subtask: { subtask_id: 's1' },
+  create_category: { name: 'x' },
 };
 
 describe('reading', () => {
