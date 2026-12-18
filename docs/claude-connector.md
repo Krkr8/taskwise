@@ -28,7 +28,7 @@ To change that choice later, disconnect and connect again.
 
 | | |
 |---|---|
-| See | Open, done and skipped tasks with their notes, dates, repeats, subtasks, categories, tags and reminders |
+| See | Open, done and skipped tasks with their notes, dates, repeats, subtasks, categories, tags and reminders (for a reminder at a place: that there is one, not where) |
 | Change | Add and edit tasks, subtasks, tags, time reminders and repeats; complete, skip and reopen; delete and restore; add categories |
 | Not reach | Lists, Semesters, photos, places, your devices, your settings and other people's accounts |
 
@@ -99,7 +99,7 @@ The server upgrades its tables on the first request, and **a preview deployment 
 
 - **Claude can't connect:** `curl -i -X POST https://tasks.example.com/mcp` must answer `401` with a `WWW-Authenticate` header. A `404` means the connector is off (check `MCP_PUBLIC_URL`). A redirect means the address isn't public.
 - **"Claude is not open to this account yet":** the account isn't in `MCP_ACCOUNTS`.
-- **Claude asks to sign in again:** the password changed, the account was paused, the connection was ended on the disconnect page, or it wasn't used for 90 days.
+- **Claude asks to sign in again:** the password changed, the account was removed, the connection was ended on the disconnect page, or it wasn't used for 90 days. A paused account's connection works again once the account does.
 
 ### Try it on your own computer
 
