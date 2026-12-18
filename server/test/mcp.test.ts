@@ -233,6 +233,26 @@ describe('the tools', () => {
     }
   });
 
+  it('opens no stream: one could stay open after Claude is disconnected', async () => {
+    const t = await connectorApp();
+    const { access_token } = await t.connect();
+    const response = await t.rpc(
+      access_token,
+      'subscriptions/listen',
+      {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          [PROTOCOL_VERSION_META_KEY]: '2026-07-28',
+          [CLIENT_INFO_META_KEY]: { name: 'test', version: '1' },
+          [CLIENT_CAPABILITIES_META_KEY]: {},
+        },
+      },
+      { 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'subscriptions/listen' },
+    );
+    expect(response.headers.get('content-type')).toMatch(/^application\/json/);
+    expect(((await response.json()) as any).error.message).toBe('Subscription limit reached');
+  });
+
   it('every tool has a title, a description and hints', async () => {
     const t = await connectorApp();
     const tools = await list(t, (await t.connect()).access_token);
@@ -456,6 +476,59 @@ describe('reading', () => {
     expect((await page('rubbish')).error).toContain('cursor');
   });
 
+  it.each(['due', 'priority', 'title', 'created'])('list_tasks by %s: changing the tasks of a page skips none of the rest', async (sort) => {
+    const t = await connectorApp();
+    const phone = await t.login();
+    const changes = Array.from({ length: 9 }, (_, i) => {
+      const at = new Date(t.clock.now - i * 1000).toISOString();
+      return {
+        type: 'task',
+        record: record(`t${i}`, at, { title: `Task ${i % 4}`, dueDate: `2026-10-0${1 + (i % 3)}`, priority: i % 2 ? 'high' : 'none', createdAt: at }),
+      };
+    });
+    await t.request('POST', '/sync', { token: phone, body: { changes } });
+    const { access_token } = await t.connect();
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await t.call(access_token, 'list_tasks', { due: 'overdue', sort, limit: 2, ...(cursor ? { cursor } : {}) });
+      for (const { id } of page.tasks) {
+        seen.push(id);
+        await t.call(access_token, 'update_task', { task_id: id, due_date: '2026-11-01' });
+      }
+      cursor = page.next_cursor;
+    } while (cursor);
+    expect(seen.sort()).toEqual(changes.map((c) => c.record.id));
+  });
+
+  it('list_tasks: a cursor only works with the sorting it came from', async () => {
+    const t = await connectorApp();
+    await withTasks(t);
+    const { access_token } = await t.connect();
+    const { next_cursor: cursor } = await t.call(access_token, 'list_tasks', { limit: 2 });
+    expect((await t.call(access_token, 'list_tasks', { limit: 2, sort: 'title', cursor })).error).toContain('cursor');
+  });
+
+  it('takes one message per request, so that each call is counted', async () => {
+    const t = await connectorApp();
+    const { access_token } = await t.connect();
+    const one = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_overview', arguments: {} } };
+    for (const version of ['2025-03-26', '2025-11-25', '2026-07-28']) {
+      const response = await t.on.request('/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          authorization: `Bearer ${access_token}`,
+          'mcp-protocol-version': version,
+        },
+        body: JSON.stringify([one, { ...one, id: 2 }]),
+      });
+      expect(response.status, version).toBe(400);
+      expect(await response.text(), version).not.toContain('open_tasks');
+    }
+  });
+
   it('list_tasks: long notes are cut short', async () => {
     const t = await connectorApp();
     const phone = await t.login();
@@ -489,9 +562,11 @@ describe('reading', () => {
       reminders: [
         { type: 'time', minutes_before: 15 },
         { type: 'time', at: '2026-10-31 08:30' },
-        { type: 'location', when: 'arrive', place: 'Office' },
+        { type: 'location', when: 'arrive' },
       ],
     });
+    // Which place isn't said: the page where Claude is allowed in doesn't name places.
+    expect(JSON.stringify(await t.call(access_token, 'get_task', { task_id: 'today-timed' }))).not.toContain('Office');
     expect((await t.call(access_token, 'get_task', { task_id: 'finished' })).status).toBe('done');
     expect((await t.call(access_token, 'get_task', { task_id: 'passed-over' })).status).toBe('skipped');
     expect((await t.call(access_token, 'get_task', { task_id: 'gone' })).deleted).toBe(true);

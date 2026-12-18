@@ -13,6 +13,8 @@ import {
   taskLines,
   todayOf,
   toTask,
+  type Position,
+  type Sort,
   type Task,
 } from '../tasks.js';
 import { tool } from './tool.js';
@@ -27,19 +29,45 @@ export function checkDate(date: string): string {
 
 const look = { readOnly: true, destructive: false } as const;
 
-/** Where the next page starts: after the task with this id, or at this place if it is gone. */
-const toCursor = (next: number, lastId: string) =>
-  Buffer.from(JSON.stringify([next, lastId])).toString('base64url');
+/**
+ * The place of a page's last task in the list. Not a number or the task
+ * itself: Claude may well change the tasks of one page before it asks for the
+ * next, and then the rest must still follow.
+ */
+const toCursor = (sort: Sort, last: Task) =>
+  Buffer.from(
+    JSON.stringify([
+      sort,
+      last.dueDate,
+      last.dueTimeMinutes,
+      last.priority,
+      sort === 'title' ? last.title : '',
+      last.createdAt,
+      last.id,
+    ]),
+  ).toString('base64url');
 
-function fromCursor(cursor: string, tasks: readonly Task[]): number {
+const cursorParts = z.tuple([
+  z.enum(sorts),
+  z.string().nullable(),
+  z.number().nullable(),
+  z.enum(priorities),
+  z.string(),
+  z.string(),
+  z.string(),
+]);
+
+function fromCursor(cursor: string, sort: Sort): Position {
   try {
-    const [next, lastId] = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as [number, string];
-    if (!Number.isSafeInteger(next) || next < 1) throw new Error();
-    const index = tasks.findIndex((task) => task.id === lastId);
-    // Gone: what came after it has moved up by one.
-    return index < 0 ? next - 1 : index + 1;
+    const [from, dueDate, dueTimeMinutes, priority, title, createdAt, id] = cursorParts.parse(
+      JSON.parse(Buffer.from(cursor, 'base64url').toString()),
+    );
+    if (from !== sort) throw new Error();
+    return { dueDate, dueTimeMinutes, priority, title, createdAt, id };
   } catch {
-    throw new ToolError('This cursor is not valid. Start again without a cursor.');
+    throw new ToolError(
+      'This cursor is not valid for this list. Use it with the same filters and sort, or start again without one.',
+    );
   }
 }
 
@@ -102,7 +130,7 @@ export const readTools = [
       text: z.string().max(200).optional().describe('Words to find in the title or notes'),
       sort: z.enum(sorts).optional().describe('Default: due. created is newest first'),
       limit: z.number().int().min(1).max(200).optional().describe('Default: 50'),
-      cursor: z.string().max(500).optional(),
+      cursor: z.string().max(50_000).optional(),
     }),
     run: async (records, input) => {
       const { status = 'open', due, sort = 'due', limit = 50 } = input;
@@ -150,7 +178,8 @@ export const readTools = [
               task.notes.toLowerCase().includes(text)),
         )
         .sort((a, b) => compareTasks(a, b, sort));
-      const start = input.cursor === undefined ? 0 : fromCursor(input.cursor, found);
+      const after = input.cursor === undefined ? undefined : fromCursor(input.cursor, sort);
+      const start = after ? found.filter((task) => compareTasks(task, after, sort) <= 0).length : 0;
       const page = found.slice(start, start + limit);
       const next = start + page.length;
       return {
@@ -160,7 +189,7 @@ export const readTools = [
         total: found.length,
         tasks: await taskLines(records, page),
         ...(next < found.length && page.length
-          ? { next_cursor: toCursor(next, page.at(-1)!.id) }
+          ? { next_cursor: toCursor(sort, page.at(-1)!) }
           : {}),
       };
     },

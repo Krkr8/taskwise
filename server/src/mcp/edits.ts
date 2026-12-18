@@ -220,10 +220,22 @@ export async function nextCopy(
 }
 
 /**
- * The copy that completing [task] made, if it is still there. The copy's id
- * tells, as long as its date is the one it was made for.
+ * The copy that completing a task made, or if that one is done too, the copy
+ * it made in turn, and so on: the one that repeats now, if any does. A copy's
+ * id tells where it comes from, as long as its date is the one it was made for.
  */
-export const copyMadeFrom = async (records: AccountRecords, id: string): Promise<Task | undefined> =>
-  (await records.list('task'))
-    .map(toTask)
-    .find((task) => task.dueDate !== null && derivedId(`${id}/${task.dueDate}`) === task.id);
+export async function latestCopy(records: AccountRecords, id: string): Promise<Task | undefined> {
+  const tasks = (await records.list('task')).map(toTask);
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const dates = new Set(tasks.flatMap((task) => task.dueDate ?? []));
+  const copyOf = (from: string) => {
+    for (const date of dates) {
+      const copy = byId.get(derivedId(`${from}/${date}`));
+      if (copy?.dueDate === date) return copy;
+    }
+    return undefined;
+  };
+  let copy = copyOf(id);
+  for (let next = copy; next?.done; copy = next ?? copy) next = copyOf(next.id);
+  return copy;
+}

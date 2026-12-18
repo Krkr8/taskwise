@@ -76,8 +76,14 @@ export async function endOfWeek(records: AccountRecords, date: string): Promise<
 export const sorts = ['due', 'priority', 'title', 'created'] as const;
 export type Sort = (typeof sorts)[number];
 
+/** What the order of a list goes by. */
+export type Position = Pick<
+  Task,
+  'dueDate' | 'dueTimeMinutes' | 'priority' | 'title' | 'createdAt' | 'id'
+>;
+
 /** Like `compareEntries` in shared/lib/src/logic/task_query.dart. */
-export function compareTasks(a: Task, b: Task, sort: Sort): number {
+export function compareTasks(a: Position, b: Position, sort: Sort): number {
   const compare = <T extends string | number>(x: T, y: T) => (x < y ? -1 : x > y ? 1 : 0);
   const byPriority = () => priorities.indexOf(b.priority) - priorities.indexOf(a.priority);
   const byDue = (): number => {
@@ -179,14 +185,13 @@ const longestNotes = 100_000;
 /** Everything about one task. */
 export async function taskDetails(records: AccountRecords, id: string) {
   const task = toTask(await taskRecord(records, id, { deleted: true }));
-  const [zone, categories, tags, links, subtasks, reminders, places] = await Promise.all([
+  const [zone, categories, tags, links, subtasks, reminders] = await Promise.all([
     records.timeZone(),
     namesOf(records, 'category'),
     namesOf(records, 'tag'),
     records.ofTasks('taskTag', [id]),
     records.ofTasks('subtask', [id]),
     records.ofTasks('reminder', [id]),
-    records.list('place'),
   ]);
   const linked = new Set(links.map((l) => l['tagId']));
   const wallClock = (iso: string) => {
@@ -213,12 +218,8 @@ export async function taskDetails(records: AccountRecords, id: string) {
       .sort((a, b) => (a.id < b.id ? -1 : 1))
       .map((r) =>
         r['kind'] === 'location'
-          ? {
-              type: 'location',
-              when: r['trigger'] ?? null,
-              place:
-                places.find((p) => p.id === r['placeId'])?.['name'] ?? r['label'] ?? 'a spot on the map',
-            }
+          ? // Not which place: the sign-in page doesn't say that places are sent.
+            { type: 'location', when: r['trigger'] ?? null }
           : typeof r['absoluteAt'] === 'string'
             ? { type: 'time', at: wallClock(r['absoluteAt']) }
             : { type: 'time', minutes_before: r['minutesBeforeDue'] ?? 0 },

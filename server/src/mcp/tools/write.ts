@@ -4,9 +4,9 @@ import { ToolError, type AccountRecords, type RecordChange } from '../account_re
 import { minutesOf, weekdayNames, weekdayOf } from '../dates.js';
 import {
   cleanName,
-  copyMadeFrom,
   defaultReminders,
   findOrCreateTags,
+  latestCopy,
   newSubtasks,
   nextCopy,
   reminderChanges,
@@ -286,6 +286,9 @@ export const writeTools = [
         throw new ToolError('Nothing to change: give at least one field besides task_id.');
       }
       const task = toTask(record);
+      if (input.repeat && task.done) {
+        throw new ToolError('This task is finished, so it cannot repeat. Use reopen_task first.');
+      }
       const date =
         input.due_date === undefined || input.due_date === null
           ? input.due_date
@@ -404,12 +407,18 @@ export const writeTools = [
       await records.write([
         { type: 'task', record: { ...record, done: false, skipped: false, completedAt: null } },
       ]);
-      const copy = await copyMadeFrom(records, id);
+      const copy = await latestCopy(records, id);
       if (!copy) return changed(records, id);
+      if (copy.done) {
+        return changed(records, id, {
+          notes: ['This task repeated once, but its last copy is finished, so nothing repeats any more.'],
+        });
+      }
+      const repeats = copy.recurrenceRule !== null ? ', and the repeat is on that one' : '';
       return changed(records, id, {
         more: { next_copy: copyLine(copy) },
         notes: [
-          'The copy made when this was completed is still there (next_copy), and the repeat is on that one. Offer the person to delete the one they do not need.',
+          `The copy made when this was completed is still there (next_copy)${repeats}. Offer the person to delete the one they do not need.`,
         ],
       });
     },

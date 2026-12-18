@@ -63,6 +63,8 @@ describe('repeat rules give what the app gives', () => {
   });
 });
 
+const t0 = Date.parse('2026-10-31T11:00:00.000Z');
+
 /** One person with a phone in Baghdad (15:00 on Saturday 2026-10-31) and Claude. */
 async function claudeAndPhone() {
   const t = await connectorApp();
@@ -285,6 +287,35 @@ describe('completing a repeating task', () => {
     const alone = await t.claude('reopen_task', { task_id: t.taskId });
     expect(alone.next_copy).toBeUndefined();
     expect(alone.note).toBeUndefined();
+  });
+
+  it('reopening points to the copy that repeats now, or says that none does', async () => {
+    const t = await weekly();
+    const b = (await t.claude('complete_task', { task_id: t.taskId })).next_copy;
+    const c = (await t.claude('complete_task', { task_id: b.id })).next_copy;
+    const reopened = await t.claude('reopen_task', { task_id: t.taskId });
+    expect(reopened.next_copy).toEqual(c);
+    expect(reopened.note).toContain('the repeat is on that one');
+
+    await t.claude('complete_task', { task_id: t.taskId });
+    await t.claude('update_task', { task_id: c.id, repeat: null });
+    const still = await t.claude('reopen_task', { task_id: t.taskId });
+    expect(still.next_copy).toMatchObject({ id: c.id, repeat: null });
+    expect(still.note).not.toContain('the repeat is on');
+
+    await t.claude('complete_task', { task_id: t.taskId });
+    await t.claude('complete_task', { task_id: c.id });
+    const over = await t.claude('reopen_task', { task_id: t.taskId });
+    expect(over.next_copy).toBeUndefined();
+    expect(over.note).toContain('nothing repeats');
+  });
+
+  it('a finished task can\'t be made to repeat', async () => {
+    const t = await weekly({ recurrenceRule: null, done: true, completedAt: new Date(t0).toISOString() });
+    const refused = await t.claude('update_task', { task_id: t.taskId, repeat: { frequency: 'daily' } });
+    expect(refused.error).toContain('reopen_task');
+    expect((await t.stored('task', t.taskId)).recurrenceRule).toBeNull();
+    expect((await t.claude('update_task', { task_id: t.taskId, repeat: null, title: 'y' })).title).toBe('y');
   });
 
   it('skipping does the same', async () => {

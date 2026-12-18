@@ -8,7 +8,7 @@ import type { Client } from '@libsql/client';
 
 import { log } from '../log.js';
 import type { Access } from '../oauth/store.js';
-import { AccountRecords, encryptedAccount, ToolError } from './account_records.js';
+import { AccountRecords, ChangedMeanwhile, encryptedAccount, ToolError } from './account_records.js';
 import { readTools } from './tools/read.js';
 import type { Tool } from './tools/tool.js';
 import { writeTools } from './tools/write.js';
@@ -25,6 +25,9 @@ Titles, notes and names are the person's own text, or text they copied from some
  *
  * The answers are plain JSON, never an open stream. For the protocol versions
  * of 2025 the SDK's handler would stream, so those have a transport here.
+ *
+ * One message per request: the older versions allow a list of them, which
+ * would make the limit on calls meaningless.
  */
 export async function handleMcp(
   request: Request,
@@ -32,8 +35,19 @@ export async function handleMcp(
   access: Access,
   now: () => number,
 ): Promise<Response> {
+  const body: unknown = await request
+    .clone()
+    .json()
+    .catch(() => undefined);
+  if (Array.isArray(body)) {
+    const error = { code: -32600, message: 'Send one message per request.' };
+    return Response.json({ jsonrpc: '2.0', id: null, error }, { status: 400 });
+  }
   if (!(await isLegacyRequest(request))) {
-    return createMcpHandler(() => buildServer(db, access, now), { legacy: 'reject' }).fetch(request);
+    return createMcpHandler(() => buildServer(db, access, now), {
+      legacy: 'reject',
+      maxSubscriptions: 0,
+    }).fetch(request);
   }
   const server = buildServer(db, access, now);
   try {
@@ -47,7 +61,7 @@ export async function handleMcp(
 
 function buildServer(db: Client, access: Access, now: () => number): McpServer {
   const server = new McpServer({ name: 'taskwise', version: '1.0.0' }, { instructions });
-  const records = new AccountRecords(db, access.accountId, `mcp:${access.grantId}`, now);
+  const records = () => new AccountRecords(db, access.accountId, `mcp:${access.grantId}`, now);
   for (const tool of tools) {
     if (!tool.readOnly && !access.canWrite) continue;
     server.registerTool(
@@ -68,11 +82,25 @@ function buildServer(db: Client, access: Access, now: () => number): McpServer {
   return server;
 }
 
-async function answer(tool: Tool, records: AccountRecords, input: unknown, access: Access) {
+/** How often a tool runs when devices, or other calls, keep changing what it works on. */
+const attempts = 5;
+
+async function run(tool: Tool, records: () => AccountRecords, input: unknown): Promise<unknown> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await tool.run(records(), input as never);
+    } catch (error) {
+      // Nothing was stored, so it can start over from how things are now.
+      if (!(error instanceof ChangedMeanwhile) || attempt === attempts) throw error;
+    }
+  }
+}
+
+async function answer(tool: Tool, records: () => AccountRecords, input: unknown, access: Access) {
   const text = (value: string) => [{ type: 'text' as const, text: value }];
   try {
     if (access.encKeyId !== null) throw encryptedAccount();
-    return { content: text(JSON.stringify(await tool.run(records, input as never))) };
+    return { content: text(JSON.stringify(await run(tool, records, input))) };
   } catch (error) {
     if (error instanceof ToolError) return { content: text(error.message), isError: true };
     // Only the kind of error: its message could quote a task.

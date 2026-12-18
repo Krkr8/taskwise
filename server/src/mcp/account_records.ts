@@ -1,4 +1,4 @@
-import type { Client } from '@libsql/client';
+import type { Client, InValue, ResultSet } from '@libsql/client';
 
 import { DeviceStore } from '../devices.js';
 import { ApiError } from '../errors.js';
@@ -12,6 +12,13 @@ import { isZone } from './dates.js';
 
 /** Something the person (or Claude) should be told; its text is the tool's answer. */
 export class ToolError extends Error {}
+
+/** Something changed between reading and writing; nothing was stored, and the tool can run again. */
+export class ChangedMeanwhile extends ToolError {
+  constructor() {
+    super('This is being changed by a device at the same moment. Read it again, then retry.');
+  }
+}
 
 export const encryptedAccount = (): ToolError =>
   new ToolError(
@@ -29,8 +36,16 @@ export interface RecordChange {
  * The records of one account, and the only way the tools reach the database.
  * All of the connector's SQL on `records` is here, and every statement names
  * the account.
+ *
+ * One object is for one run of one tool: it remembers what the tool has read,
+ * and [write] only writes if that is still how things are.
  */
 export class AccountRecords {
+  /** The sequence number each record had when it was read first, by type and id; 0: it wasn't there. */
+  private readonly read = new Map<string, number>();
+  /** The highest sequence number in a list of all records of a type. */
+  private readonly listed = new Map<RecordType, number>();
+
   constructor(
     private readonly db: Client,
     private readonly accountId: number,
@@ -42,31 +57,34 @@ export class AccountRecords {
   /** One record, deleted ones too. */
   async get(type: RecordType, id: string): Promise<SyncRecord | undefined> {
     const result = await this.db.execute({
-      sql: 'SELECT data FROM records WHERE account_id = ? AND type = ? AND id = ?',
+      sql: 'SELECT seq, data FROM records WHERE account_id = ? AND type = ? AND id = ?',
       args: [this.accountId, type, id],
     });
-    const row = result.rows[0];
-    return row ? parse(row['data']) : undefined;
+    return this.parsed(type, result)[0];
   }
 
   /** The records with these ids, deleted ones too. */
   async getAll(type: RecordType, ids: readonly string[]): Promise<SyncRecord[]> {
     if (ids.length === 0) return [];
     const result = await this.db.execute({
-      sql: `SELECT data FROM records WHERE account_id = ? AND type = ?
+      sql: `SELECT seq, data FROM records WHERE account_id = ? AND type = ?
               AND id IN (${ids.map(() => '?').join(', ')})`,
       args: [this.accountId, type, ...ids],
     });
-    return result.rows.map((row) => parse(row['data']));
+    return this.parsed(type, result);
   }
 
   /** All records of a type that aren't deleted. */
   async list(type: RecordType): Promise<SyncRecord[]> {
     const result = await this.db.execute({
-      sql: 'SELECT data FROM records WHERE account_id = ? AND type = ? AND deleted = 0',
+      sql: 'SELECT seq, data FROM records WHERE account_id = ? AND type = ? AND deleted = 0',
       args: [this.accountId, type],
     });
-    return result.rows.map((row) => parse(row['data']));
+    if (!this.listed.has(type)) {
+      const seqs = result.rows.map((row) => Number(row['seq']));
+      this.listed.set(type, seqs.reduce((a, b) => Math.max(a, b), 0));
+    }
+    return this.parsed(type, result);
   }
 
   /** The records of a type that belong to one of these tasks; with [deleted], those too. */
@@ -77,12 +95,21 @@ export class AccountRecords {
   ): Promise<SyncRecord[]> {
     if (taskIds.length === 0) return [];
     const result = await this.db.execute({
-      sql: `SELECT data FROM records WHERE account_id = ? AND type = ?
+      sql: `SELECT seq, data FROM records WHERE account_id = ? AND type = ?
               ${deleted ? '' : 'AND deleted = 0'}
               AND json_extract(data, '$.taskId') IN (${taskIds.map(() => '?').join(', ')})`,
       args: [this.accountId, type, ...taskIds],
     });
-    return result.rows.map((row) => parse(row['data']));
+    return this.parsed(type, result);
+  }
+
+  private parsed(type: RecordType, result: ResultSet): SyncRecord[] {
+    return result.rows.map((row) => {
+      const record = JSON.parse(String(row['data'])) as SyncRecord;
+      const key = keyOf(type, record.id);
+      if (!this.read.has(key)) this.read.set(key, Number(row['seq']));
+      return record;
+    });
   }
 
   /** A synced setting's value, if it was ever set. */
@@ -105,6 +132,10 @@ export class AccountRecords {
    * Stores changes the way a device's push does, all or nothing, so the
    * devices pull them like any other change. Each is stamped later than what
    * it replaces: a device whose clock runs ahead can't make it lose.
+   *
+   * Throws [ChangedMeanwhile], and stores nothing, if one of these records
+   * isn't as the tool read it, or if a tag or category is to be made and there
+   * are new ones since the tool looked (they could have the same name).
    */
   async write(changes: readonly RecordChange[]): Promise<void> {
     if (changes.length === 0) return;
@@ -119,11 +150,17 @@ export class AccountRecords {
         },
       };
     });
+    const guard = this.guard(changes);
+    // Runs in the transaction `push` writes in, before its statements.
+    const guarded = {
+      batch: async (statements, mode) =>
+        (await this.db.batch([guard, ...statements], mode)).slice(1),
+    } as Pick<Client, 'batch'> as Client;
     let result;
     try {
       // No key: if the account has just been encrypted, `push` stores nothing.
       result = await push(
-        this.db,
+        guarded,
         this.accountId,
         this.writerId,
         null,
@@ -131,14 +168,41 @@ export class AccountRecords {
       );
     } catch (error) {
       if (error instanceof ApiError && error.code === 'encryption_key') throw encryptedAccount();
-      throw error;
+      // The guard's own failure, and nothing else: after a lost connection the
+      // changes may be stored, and trying again would make things twice.
+      throw String(error).includes('malformed JSON') ? new ChangedMeanwhile() : error;
     }
-    if (result.results.some((r) => r.status === 'stale')) {
-      throw new ToolError(
-        'A device changed this at the same moment, so not everything was saved. Read it again, then retry what is missing.',
-      );
-    }
+    // Can't happen: each change is newer than what it replaces, which is what was read.
+    if (result.results.some((r) => r.status === 'stale')) throw new Error('stale');
+  }
+
+  /**
+   * A statement that fails ("malformed JSON"), and its transaction with it, if
+   * something that [changes] rest on is no longer as it was read.
+   */
+  private guard(changes: readonly RecordChange[]): { sql: string; args: InValue[] } {
+    const expected = changes.map(({ type, record }) => [
+      type,
+      record.id,
+      this.read.get(keyOf(type, record.id)) ?? 0,
+    ]);
+    const named = (['tag', 'category'] as const)
+      .filter((type) => expected.some(([t, , seq]) => t === type && seq === 0))
+      .map((type) => [type, this.listed.get(type) ?? 0]);
+    return {
+      sql: `SELECT json(CASE WHEN EXISTS (
+                SELECT 1 FROM json_each(?) AS e LEFT JOIN records AS r
+                  ON r.account_id = ? AND r.type = json_extract(e.value, '$[0]')
+                     AND r.id = json_extract(e.value, '$[1]')
+                WHERE COALESCE(r.seq, 0) <> json_extract(e.value, '$[2]')
+              ) OR EXISTS (
+                SELECT 1 FROM json_each(?) AS n JOIN records AS r
+                  ON r.account_id = ? AND r.type = json_extract(n.value, '$[0]')
+                     AND r.deleted = 0 AND r.seq > json_extract(n.value, '$[1]')
+              ) THEN 'changed' ELSE 'true' END)`,
+      args: [JSON.stringify(expected), this.accountId, JSON.stringify(named), this.accountId],
+    };
   }
 }
 
-const parse = (data: unknown) => JSON.parse(String(data)) as SyncRecord;
+const keyOf = (type: RecordType, id: string) => `${type}/${id}`;

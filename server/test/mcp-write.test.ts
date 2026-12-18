@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { record } from './helpers.js';
 import { connectorApp } from './mcp-helpers.js';
@@ -367,20 +367,73 @@ describe('writing and everything around it', () => {
     expect(await t.rows('records', 1)).toEqual([]);
   });
 
-  it('a device changing the task at the same moment: says so instead of overwriting', async () => {
-    const t = await claudeAndPhone();
-    await t.pushTask('t1');
+  /** Something a device does between a tool's reading and its writing, [times] times. */
+  const meanwhile = (t: Awaited<ReturnType<typeof claudeAndPhone>>, times: number, act: (n: number) => Promise<unknown>) => {
     const batch = t.db.batch.bind(t.db);
-    let raced = false;
+    let n = 0;
+    let acting = false;
     (t.db as any).batch = async (...args: Parameters<typeof batch>) => {
-      if (!raced) {
-        raced = true;
-        await t.pushTask('t1', { title: 'from the phone' }, t.at(t.clock.now + 10_000));
+      if (!acting && n < times) {
+        acting = true;
+        await act(++n);
+        acting = false;
       }
       return batch(...args);
     };
+  };
+
+  it.each([-10_000, 0, 10_000])('a device changing the task at the same moment (its clock %i ms off): both changes stay', async (off) => {
+    const t = await claudeAndPhone();
+    await t.pushTask('t1', {}, t.at(t.clock.now - 20_000));
+    meanwhile(t, 1, () => t.pushTask('t1', { notes: 'from the phone' }, t.at(t.clock.now + off)));
+    expect((await t.claude('update_task', { task_id: 't1', title: 'from Claude' })).title).toBe('from Claude');
+    expect(await t.stored('task', 't1')).toMatchObject({ title: 'from Claude', notes: 'from the phone' });
+  });
+
+  it('a task that changes again and again: says so instead of overwriting', async () => {
+    const t = await claudeAndPhone();
+    await t.pushTask('t1');
+    meanwhile(t, 100, (n) => t.pushTask('t1', { notes: `${n}` }, t.at(t.clock.now + n)));
     expect((await t.claude('update_task', { task_id: 't1', title: 'from Claude' })).error).toContain('Read it again');
-    expect((await t.stored('task', 't1')).title).toBe('from the phone');
+    expect((await t.stored('task', 't1')).title).not.toBe('from Claude');
+  });
+
+  it('a connection lost after saving: not taken for a change by a device, so nothing is made twice', async () => {
+    const t = await claudeAndPhone();
+    const batch = t.db.batch.bind(t.db);
+    const lost = vi.spyOn(t.db, 'batch').mockImplementation(async (...args) => {
+      await batch(...args);
+      throw new Error('connection lost');
+    });
+    expect((await t.claude('create_task', { title: 'Once' })).error).toContain('Something went wrong');
+    lost.mockRestore();
+    expect(await t.pull('task')).toHaveLength(1);
+  });
+
+  it('calls at the same time don\'t undo each other', async () => {
+    const t = await claudeAndPhone();
+    await t.pushTask('t1', { dueDate: '2026-11-02', recurrenceRule: 'DTSTART=20261102;FREQ=DAILY' });
+    const answers = await Promise.all([
+      t.claude('update_task', { task_id: 't1', title: 'B' }),
+      t.claude('complete_task', { task_id: 't1' }),
+      t.claude('update_task', { task_id: 't1', priority: 'high' }),
+    ]);
+    expect(answers.map((a) => a.error)).toEqual([undefined, undefined, undefined]);
+    expect(await t.stored('task', 't1')).toMatchObject({ title: 'B', priority: 'high', done: true, recurrenceRule: null });
+  });
+
+  it('a new tag or category asked for by several calls at once is made once', async () => {
+    const t = await claudeAndPhone();
+    const made = await Promise.all(
+      ['a', 'b', 'c', 'd', 'e'].map((title) => t.claude('create_task', { title, tags: ['Shopping'] })),
+    );
+    expect(made.map((task) => task.error)).toEqual(Array(5).fill(undefined));
+    expect(await t.pull('tag')).toHaveLength(1);
+    expect(new Set(made.map((task) => task.tags[0].id)).size).toBe(1);
+
+    const categories = await Promise.all([1, 2].map(() => t.claude('create_category', { name: 'Uni' })));
+    expect(categories.filter((c) => c.error)).toHaveLength(1);
+    expect(await t.pull('category')).toHaveLength(1);
   });
 
   it('a device pulls only what Claude changed since', async () => {
