@@ -63,7 +63,7 @@ Made for the maintainer, and since M16 for the people they invite: one server, a
   - Public **HTTPS** on the free `*.vercel.app` address (custom domain optional). No VPN app needed on any device.
   - Scheduled jobs (tombstone purge, daily backup export) run as a **Vercel Cron** job, because serverless functions have no background process.
   - Hono is portable: the same code must also run as a plain Node server with a Dockerfile, for future open-source self-hosters.
-  - The server does not reuse the Dart `shared` package. It only stores and serves records; recurrence and reminder logic stay in the app. To keep the Dart app and the TypeScript server in agreement, the sync API is defined once in `docs/sync-api.md`, with JSON fixture files in `shared/test/fixtures/` that both the Dart and the TypeScript tests load.
+  - The server does not reuse the Dart `shared` package. It only stores and serves records; recurrence and reminder logic stay in the app. (One exception since M24: the Claude connector has its own copy of the repeat rules, tested against the same fixture as the Dart ones.) To keep the Dart app and the TypeScript server in agreement, the sync API is defined once in `docs/sync-api.md`, with JSON fixture files in `shared/test/fixtures/` that both the Dart and the TypeScript tests load.
   - At the start of M5, verify the current free limits of Vercel Hobby (function invocations, cron frequency) and the chosen database.
 - **CI/CD:** GitHub Actions: tests (Dart and TypeScript), Linux build, Windows build, unsigned iOS .ipa. Artifacts attached to GitHub Releases. Vercel deploys the server.
   - Note: macOS runners consume more minutes on private repos; public repos are free. Check current GitHub pricing and tell the maintainer.
@@ -251,6 +251,15 @@ Two types, a task can mix both:
 
 - **Since 2.0.0** there is no way to add a photo (the maintainer felt it didn't suit the app); photos already there show and can be removed, and everything behind them stays.
 
+### 3.17 Claude connector (M24)
+- Guide for people and for the rollout: `docs/claude-connector.md`. How it's built: `docs/architecture.md`. A remote MCP server at `<server>/mcp` inside the sync server, so that Claude can read and, if allowed, change the signed-in person's tasks. No app release is needed.
+- Maintainer's choices (2026-12-18): only the owner's account at first (`MCP_ACCOUNTS=1`); Claude may delete tasks, as a soft delete with restore; a web page for disconnecting is enough (no button in the app yet); tasks, subtasks, time reminders, repeats, categories and tags, no Lists or Semesters in the first version.
+- **Off by default:** without `MCP_PUBLIC_URL` the new addresses don't exist. Friends on the same server notice nothing either way.
+- **Sign-in:** OAuth 2.1 with PKCE on the server's own page (English and Arabic), with the Taskwise username and password and the choice Read only or Read and change. Only Claude and Claude Code are known as clients. Tokens are stored as hashes; a password change, pausing, removing and the disconnect page end access at once.
+- **Encrypted accounts are refused**, because the server can't read them.
+- 14 tools: 4 read (`get_overview`, `list_tasks`, `get_task`, `list_categories_and_tags`) and 10 that change. Completing a repeating task makes the same next copy, with the same ids, as the apps.
+- Packages: `@modelcontextprotocol/server` 2.4.0 (2.5 and 2.6 were under two weeks old) and `zod` 4.6.7.
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -407,6 +416,10 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - Asked for on 2026-12-09 with M19: a photo of your own for a list item, stored on Cloudflare R2. Details in 3.16.
 - **Done when:** tests pass (shared, server, app in every design, the live test with a photo), a photo added on one device shows on another (Linux, Android, the web app), sealed when encryption is on, the design tour shows photos in every design, and 1.11.0 is built as a draft release. Production photos need the maintainer's R2 keys.
 - **2.0.0 rework (2026-12-10):** asked for after the maintainer used the web app on their phone: title cards and an episode list instead of nested lists, Watch later with kinds, Semesters with a Classes this week section in Tasks, no lectures, no stats, no checklist type, no adding photos; plus Linux starting hidden, subtasks-only on phones and the web app's Back. Plan: `docs/superpowers/plans/2026-12-10-2-0-0-rework.md`.
+
+### M24 — Claude connector
+- Asked for on 2026-12-18: claude.ai should read and manage the signed-in person's tasks through a custom connector, without changing anything for the friends on the same server. Details in 3.17.
+- **Done when:** the existing server tests pass unedited with the connector off and on, the isolation tests run every tool, both sides pass the repeat fixtures, Claude Code and claude.ai have used every tool, the live database is migrated with its rows intact, and the maintainer's own Claude is connected.
 
 ---
 

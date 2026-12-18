@@ -57,6 +57,17 @@ Off unless a person turns it on for their account. What it does and how: `docs/e
 - **Readable records (1.8.1).** Once a device has seen its account fully sealed (`SettingsRepository.getEncryptionSealed`, set in `SyncController._sealRest`), `SyncEngine.trustReadable` is false and readable records are refused unless they carry their sealed copy (`Vault.sealedCopyField`). Anything that builds a `SyncEngine` (the controller, `background/background_sync.dart`) must set it.
 - **Starting over** adds one to `accounts.enc_resets` (migration 9). `SyncController._checkResets` compares it with `getEncryptionResets` after each sync and uploads everything when it went up.
 
+## Claude connector (M24)
+
+A remote MCP server inside the sync server, for Claude. For people and for the rollout: `docs/claude-connector.md`. Everything hangs on `MCP_PUBLIC_URL` (`config.ts`): without it `api.ts` doesn't register the routes, and their addresses give the usual 404. The app knows nothing about it; to the app, Claude's changes are like another device's.
+
+- **Signing in:** `server/src/oauth/` is a small OAuth 2.1 server with PKCE. `clients.ts` lists the only clients there are (claude.ai, Claude Code, and the fallback id `taskwise-claude`) with their return addresses; nothing is registered and no address is ever fetched. `pages.ts` has the pages (English and Arabic), `store.ts` the grants, codes and tokens (migration 12; only SHA-256 hashes). Access tokens last 1 hour; refresh tokens 90 days, replaced on every use. Using a code or an old refresh token a second time ends the grant, and so does a password change. Wrong passwords count together with the app's.
+- **Requests:** `server/src/mcp/routes.ts` (token, origin, 300 calls per 10 minutes counted in `login_attempts`) and `server.ts` (the MCP SDK, loaded on the first call; a new server object per request, plain JSON, no sessions).
+- **Isolation:** the account comes only from the token. The tools never get the database, only `AccountRecords` (`account_records.ts`), which holds all of the connector's SQL on `records`. **A new tool** goes into `mcp/tools/` and needs a case in `server/test/mcp-isolation.test.ts`, which fails without one. No tool may take an account, user or device.
+- **Writing** goes through the same `parsePush` and `push` as a device's sync. The stored record is read first and spread into the new one, so fields this server doesn't know survive. `updatedByDevice` is `mcp:<grant id>`, which isn't a device.
+- **Rules that exist twice:** `mcp/recurrence.ts` and `nextCopy` in `mcp/edits.ts` repeat `shared/lib/src/logic/recurrence.dart` and `TaskRepository._spawnNext`. The ids of a next copy must be the same everywhere, or people get a task twice. Both sides are tested against `shared/test/fixtures/recurrence.json`: **change them together**.
+- **Logs** name tools, account ids and kinds of errors, never what a task says.
+
 ## Lists (1.9.0)
 
 The Lists tab: series, anime, films, watch later and checklists. Design: `docs/superpowers/specs/2026-12-09-lists-design.md`.
