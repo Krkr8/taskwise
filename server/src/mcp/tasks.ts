@@ -1,6 +1,7 @@
 import type { SyncRecord } from '../sync/records.js';
 import { ToolError, type AccountRecords } from './account_records.js';
 import { addDays, localTime, timeText, weekdayOf } from './dates.js';
+import { describeRule, parseRule } from './recurrence.js';
 
 /**
  * Tasks as the connector sees them. The app's rules live in Dart (`shared/`
@@ -181,6 +182,7 @@ export async function taskDetails(records: AccountRecords, id: string) {
     records.list('place'),
   ]);
   const linked = new Set(links.map((l) => l['tagId']));
+  const rule = parseRule(task.recurrenceRule);
   const wallClock = (iso: string) => {
     const { date, minutes } = localTime(Date.parse(iso), zone.name);
     return `${date} ${timeText(minutes)}`;
@@ -194,6 +196,11 @@ export async function taskDetails(records: AccountRecords, id: string) {
     ...(task.notes.length > longestNotes ? { notes_cut_short: true } : {}),
     due_date: task.dueDate,
     due_time: task.dueTimeMinutes === null ? null : timeText(task.dueTimeMinutes),
+    repeat: rule
+      ? describeRule(rule)
+      : task.recurrenceRule === null
+        ? null
+        : 'in a way only a newer Taskwise knows',
     priority: task.priority,
     category: categories.find((c) => c.id === task.categoryId) ?? null,
     tags: tags.filter((tag) => linked.has(tag.id)),

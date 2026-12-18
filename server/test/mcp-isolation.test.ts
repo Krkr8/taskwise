@@ -43,7 +43,7 @@ async function twoPeople() {
               done: false,
               skipped: false,
               completedAt: null,
-              recurrenceRule: null,
+              recurrenceRule: 'DTSTART=20261031;FREQ=DAILY',
               notifyAllDevices: true,
               createdAt: at,
             }),
@@ -97,7 +97,7 @@ const attempts: Record<string, { args: object; refused: boolean }[]> = {
     { args: { task_id: 'owner-task', title: 'taken' }, refused: true },
     { args: { task_id: 't1', category_id: 'owner-category' }, refused: true },
     {
-      args: { task_id: 't1', title: 'mine', due_date: '2026-11-05', tags: [], reminders_minutes_before: [1] },
+      args: { task_id: 't1', title: 'mine', repeat: { frequency: 'weekly' }, due_date: '2026-11-05', tags: [], reminders_minutes_before: [1] },
       refused: false,
     },
   ],

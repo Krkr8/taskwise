@@ -1,17 +1,19 @@
 import { z } from 'zod';
 
 import { ToolError, type AccountRecords, type RecordChange } from '../account_records.js';
-import { minutesOf } from '../dates.js';
+import { minutesOf, weekdayNames } from '../dates.js';
 import {
   cleanName,
   defaultReminders,
   findOrCreateTags,
   newSubtasks,
+  nextCopy,
   reminderChanges,
   tagLinkChanges,
   tombstone,
 } from '../edits.js';
 import { newId } from '../ids.js';
+import { formatRule, frequencies, parseRule, withStart, type Repeat } from '../recurrence.js';
 import { namesOf, priorities, taskDetails, taskRecord, toTask } from '../tasks.js';
 import { checkDate, idField } from './read.js';
 import { tool } from './tool.js';
@@ -31,6 +33,73 @@ const reminders = z
   .array(z.number().int().min(0).max(525_600))
   .max(10)
   .describe('Minutes before the due time (0: at that time). Needs a due date');
+const weekday = z.enum(weekdayNames);
+const repeat = z
+  .strictObject({
+    frequency: z.enum(frequencies),
+    interval: z.number().int().min(1).max(999).optional().describe('2 with weekly: every two weeks'),
+    weekdays: z
+      .array(weekday)
+      .min(1)
+      .max(7)
+      .optional()
+      .describe('Only with weekly. Default: the weekday of the due date'),
+    month_day: z
+      .number()
+      .int()
+      .min(1)
+      .max(31)
+      .optional()
+      .describe('Only with monthly; 31 is the last day of shorter months. Default: the day of the due date'),
+    nth_weekday: z
+      .strictObject({ n: z.number().int().min(-1).max(4), weekday })
+      .optional()
+      .describe('Only with monthly, instead of month_day: n is 1 to 4, or -1 for the last one of the month'),
+    until: z.string().max(10).optional().describe('Last possible date, YYYY-MM-DD'),
+    count: z
+      .number()
+      .int()
+      .min(1)
+      .max(9999)
+      .optional()
+      .describe('How many times in all, from the due date on; instead of until'),
+  })
+  .describe('Needs a due date, the first time. Completing the task makes the next one');
+
+/** The text a task keeps for a repeat rule that starts on its due date. */
+function checkRepeat(given: Repeat, start: string): string {
+  const { frequency, nth_weekday: nth } = given;
+  if (given.weekdays && frequency !== 'weekly') {
+    throw new ToolError('repeat.weekdays only goes with weekly.');
+  }
+  if ((given.month_day !== undefined || nth) && frequency !== 'monthly') {
+    throw new ToolError('repeat.month_day and repeat.nth_weekday only go with monthly.');
+  }
+  if (given.month_day !== undefined && nth) {
+    throw new ToolError('Use repeat.month_day or repeat.nth_weekday, not both.');
+  }
+  if (nth?.n === 0) {
+    throw new ToolError('repeat.nth_weekday.n must be 1 to 4, or -1 for the last one.');
+  }
+  if (given.until !== undefined && given.count !== undefined) {
+    throw new ToolError('Use repeat.until or repeat.count, not both.');
+  }
+  const until = given.until === undefined ? null : checkDate(given.until);
+  if (until !== null && until < start) {
+    throw new ToolError(`repeat.until (${until}) is before the due date (${start}).`);
+  }
+  const number = (name: (typeof weekdayNames)[number]) => weekdayNames.indexOf(name) + 1;
+  return formatRule({
+    frequency,
+    start,
+    interval: given.interval ?? 1,
+    weekdays: [...new Set(given.weekdays?.map(number))].sort(),
+    monthDay: given.month_day ?? null,
+    nthWeekday: nth ? { n: nth.n, weekday: number(nth.weekday) } : null,
+    until,
+    count: given.count ?? null,
+  });
+}
 
 /** Minutes after midnight of a time given by Claude. */
 function checkTime(time: string): number {
@@ -99,6 +168,7 @@ export const writeTools = [
       notes: notes.optional(),
       due_date: dueDate.optional(),
       due_time: dueTime.optional(),
+      repeat: repeat.optional(),
       priority: priority.optional(),
       category_id: categoryId.optional(),
       tags: tagNames.optional(),
@@ -113,6 +183,8 @@ export const writeTools = [
       if (date === null && input.reminders_minutes_before?.length) {
         throw needsDate('reminders_minutes_before');
       }
+      if (date === null && input.repeat) throw needsDate('repeat');
+      const rule = date !== null && input.repeat ? checkRepeat(input.repeat, date) : null;
       const name = cleanName(input.title);
       const category =
         input.category_id === undefined ? null : await checkCategory(records, input.category_id);
@@ -134,7 +206,7 @@ export const writeTools = [
             done: false,
             skipped: false,
             completedAt: null,
-            recurrenceRule: null,
+            recurrenceRule: rule,
             notifyAllDevices: true,
             createdAt: new Date(records.now()).toISOString(),
             deleted: false,
@@ -163,6 +235,7 @@ export const writeTools = [
       notes: notes.nullable().optional(),
       due_date: dueDate.nullable().optional(),
       due_time: dueTime.nullable().optional(),
+      repeat: repeat.nullable().optional(),
       priority: priority.optional(),
       category_id: categoryId.nullable().optional(),
       tags: tagNames.nullable().optional(),
@@ -187,6 +260,17 @@ export const writeTools = [
       if (newDate === null && input.reminders_minutes_before?.length) {
         throw needsDate('reminders_minutes_before');
       }
+      if (newDate === null && input.repeat) throw needsDate('repeat');
+      const oldRule = parseRule(task.recurrenceRule);
+      const newRule =
+        newDate === null || input.repeat === null
+          ? null
+          : input.repeat
+            ? checkRepeat(input.repeat, newDate)
+            : // Moved: the series goes on from the new date, as in the app.
+              oldRule && newDate !== task.dueDate
+              ? formatRule(withStart(oldRule, newDate))
+              : task.recurrenceRule;
       const newTime = newDate === null ? null : time === undefined ? task.dueTimeMinutes : time;
 
       const fields: Record<string, unknown> = {
@@ -201,7 +285,7 @@ export const writeTools = [
             }),
         ...(date === undefined ? {} : { dueDate: newDate }),
         ...(date === undefined && time === undefined ? {} : { dueTimeMinutes: newTime }),
-        ...(newDate === null && task.recurrenceRule !== null ? { recurrenceRule: null } : {}),
+        ...(newRule === task.recurrenceRule ? {} : { recurrenceRule: newRule }),
       };
 
       const written: RecordChange[] = [];
@@ -229,7 +313,8 @@ export const writeTools = [
     ...changes,
     name: 'complete_task',
     title: 'Complete a task',
-    description: 'Marks a task done, or with `skipped` finished without being done.',
+    description:
+      'Marks a task done, or with `skipped` finished without being done. A repeating task stays as a done one, and its next copy is made: see `next_copy` (null: that was the last one).',
     input: z.strictObject({
       task_id: taskId,
       skipped: z.boolean().optional().describe('Finished, but not done'),
@@ -238,6 +323,9 @@ export const writeTools = [
       const record = await taskRecord(records, id);
       const task = toTask(record);
       if (task.done && task.skipped === skipped) return changed(records, id);
+      // A rule that can't be read stays, without a next copy, as in the app.
+      const rule = parseRule(task.recurrenceRule);
+      const next = rule && (await nextCopy(records, record, rule));
       await records.write([
         {
           type: 'task',
@@ -246,10 +334,15 @@ export const writeTools = [
             done: true,
             skipped,
             completedAt: new Date(records.now()).toISOString(),
+            ...(rule ? { recurrenceRule: null } : {}),
           },
         },
+        ...(next?.changes ?? []),
       ]);
-      return changed(records, id);
+      return {
+        ...(await changed(records, id)),
+        ...(rule ? { next_copy: next ? { id: next.id, due_date: next.dueDate } : null } : {}),
+      };
     },
   }),
 
@@ -257,7 +350,8 @@ export const writeTools = [
     ...adds,
     name: 'reopen_task',
     title: 'Reopen a task',
-    description: 'Makes a done or skipped task open again.',
+    description:
+      'Makes a done or skipped task open again. If completing it made a next copy, that stays, and the reopened task no longer repeats: offer to delete the copy or to set `repeat` again.',
     input: z.strictObject({ task_id: taskId }),
     run: async (records, { task_id: id }) => {
       const record = await taskRecord(records, id);

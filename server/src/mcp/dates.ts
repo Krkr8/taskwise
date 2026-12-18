@@ -76,3 +76,21 @@ export function localTime(ms: number, zone: string): { date: string; minutes: nu
     minutes: parts['hour']! * 60 + parts['minute']!,
   };
 }
+
+/**
+ * [days] later at the same time on the clocks in [zone], to the minute, like
+ * `_shiftDays` in the app. Around a clock change it counts with the offset
+ * from before it, so a time that is skipped moves on by an hour and of one
+ * that comes twice it is the first.
+ */
+export function shiftDays(ms: number, days: number, zone: string): number {
+  const onClock = (at: number) => {
+    const { date, minutes } = localTime(at, zone);
+    return utc(date) + minutes * 60_000;
+  };
+  const wanted = onClock(ms) + days * dayMs;
+  const atOffsetOf = (at: number) => wanted - (onClock(at) - Math.floor(at / 60_000) * 60_000);
+  const before = atOffsetOf(wanted - dayMs);
+  const after = atOffsetOf(wanted + dayMs);
+  return onClock(before) !== wanted && onClock(after) === wanted ? after : before;
+}

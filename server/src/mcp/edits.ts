@@ -1,6 +1,9 @@
 import type { SyncRecord } from '../sync/records.js';
 import { ToolError, type AccountRecords, type RecordChange } from './account_records.js';
-import { newId } from './ids.js';
+import { daysBetween, shiftDays } from './dates.js';
+import { derivedId, newId } from './ids.js';
+import { nextCopyDate, type Rule } from './recurrence.js';
+import { toTask, todayOf } from './tasks.js';
 
 /**
  * The records to write for a change, as the app's repositories would write
@@ -141,4 +144,73 @@ export function tagLinkChanges(
     });
   }
   return changes;
+}
+
+/**
+ * The next copy of a repeating task that is being completed, or undefined if
+ * the series has ended: what `TaskRepository._spawnNext` in the app makes.
+ *
+ * The ids come from the task and the date, so a device that makes the same
+ * copy before it syncs makes the same records. One that is there already is
+ * left as it is (it may have been changed since), and one that was removed,
+ * by Undo, comes back.
+ */
+export async function nextCopy(
+  records: AccountRecords,
+  record: SyncRecord,
+  rule: Rule,
+): Promise<{ id: string; dueDate: string; changes: RecordChange[] } | undefined> {
+  const { dueDate: due } = toTask(record);
+  const { today, zone } = await todayOf(records);
+  const dueDate = nextCopyDate(rule, due, today);
+  if (dueDate === null) return undefined;
+  const id = derivedId(`${record.id}/${dueDate}`);
+  const shift = due === null ? 0 : daysBetween(due, dueDate);
+
+  const childrenOf = async (
+    type: 'subtask' | 'taskTag' | 'taskTargetDevice' | 'reminder',
+    copyId: (child: SyncRecord) => string,
+    fields: (child: SyncRecord) => object = () => ({}),
+  ): Promise<RecordChange[]> =>
+    (await records.ofTasks(type, [record.id])).map((child) => ({
+      type,
+      record: { ...child, ...fields(child), id: derivedId(`${id}/${copyId(child)}`), taskId: id },
+    }));
+
+  const copies: RecordChange[] = [
+    {
+      type: 'task',
+      record: {
+        ...record,
+        id,
+        dueDate,
+        done: false,
+        skipped: false,
+        completedAt: null,
+        createdAt: new Date(records.now()).toISOString(),
+        deleted: false,
+      },
+    },
+    ...(await childrenOf('subtask', (s) => `s/${s.id}`, () => ({ done: false }))),
+    ...(await childrenOf('taskTag', (link) => `t/${link['tagId']}`)),
+    ...(await childrenOf('taskTargetDevice', (target) => `d/${target['deviceId']}`)),
+    ...(await childrenOf('reminder', (r) => `r/${r.id}`, ({ absoluteAt: at }) =>
+      typeof at === 'string'
+        ? { absoluteAt: new Date(shiftDays(Date.parse(at), shift, zone)).toISOString() }
+        : {},
+    )),
+  ];
+
+  const changes: RecordChange[] = [];
+  for (const type of new Set(copies.map((copy) => copy.type))) {
+    // By id: a tag that is linked twice is copied once.
+    const wanted = new Map(copies.filter((c) => c.type === type).map((c) => [c.record.id, c.record]));
+    const existing = new Map((await records.getAll(type, [...wanted.keys()])).map((r) => [r.id, r]));
+    for (const [key, copy] of wanted) {
+      const old = existing.get(key);
+      if (old && !old.deleted) continue;
+      changes.push({ type, record: { ...copy, updatedAt: old?.updatedAt } });
+    }
+  }
+  return { id, dueDate, changes };
 }
