@@ -2,6 +2,8 @@
 
 With the connector, Claude can look at your Taskwise tasks and, if you allow it, change them: "what's due this week?", "add the dentist on Tuesday at 3 with a reminder an hour before", "move everything overdue to tomorrow". It's part of the sync server, and it's off until the person who runs the server [turns it on](#turn-it-on-for-the-person-who-runs-the-server).
 
+Besides Claude, one other assistant can connect: [Jarvis](#connect-jarvis), a program on your own computer.
+
 In the examples, `https://tasks.example.com` stands for your server's address.
 
 ## Connect Claude
@@ -37,17 +39,66 @@ Good to know:
 - **Deleted tasks** can be brought back for 90 days: ask Claude to restore the task.
 - **Reminders ring from your devices**, not from the server. A reminder Claude adds works once Taskwise on a device has synced. One that is due in a few minutes can be late or missed, above all on an iPhone.
 - **"Today"** is in the time zone of the device you used last.
-- Claude makes at most 300 calls in 10 minutes per account.
+- At most 300 calls in 10 minutes per account. Claude and Jarvis share them.
+
+## Connect Jarvis
+
+Jarvis is an assistant that runs on your own computer, with its AI model there too. Start the sign-in **in Jarvis**. A Taskwise page opens in your browser: check that it's your server's address and that it names Jarvis, choose **Read only** or **Read and change**, and sign in. Everything under [What Claude can do](#what-claude-can-do) holds for Jarvis too.
+
+**Nothing can prove that the program asking is really Jarvis:** a program on your computer can't keep a secret. Sign in only if you just started it yourself.
+
+### For whoever writes the program
+
+| | |
+|---|---|
+| Sign-in | OAuth authorization code with PKCE (S256), public client, no secret, in the normal browser |
+| `client_id` | `taskwise-jarvis` |
+| `redirect_uri` | `http://127.0.0.1:<port>/callback`, any port, but not `localhost`. The same one, port included, for the code exchange. |
+| `scope` | `tasks:read tasks:write`, or only `tasks:read` |
+| `resource` | `https://tasks.example.com/mcp`, to `/oauth/authorize` and to `/oauth/token` |
+| Addresses | `/oauth/authorize` and `/oauth/token` (form-encoded), as listed in `/.well-known/oauth-authorization-server` |
+
+Every request to `/mcp` is one JSON-RPC message. There are no sessions, so `initialize` isn't needed:
+
+```http
+POST /mcp HTTP/1.1
+Host: tasks.example.com
+Authorization: Bearer twa_…
+Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2025-11-25
+
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_tasks","arguments":{"due":"today","limit":20}}}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{"result":{"content":[{"type":"text","text":"{\"today\":\"2026-10-31\",\"time_zone\":\"Asia/Baghdad\",\"total\":1,\"tasks\":[{\"id\":\"3f0c8a52-6d1e-4b7a-9c55-0a1b2c3d4e5f\",\"title\":\"Call the dentist\",\"status\":\"open\",\"due_date\":\"2026-10-31\",\"due_time\":\"09:30\",\"priority\":\"high\",\"category\":{\"id\":\"home\",\"name\":\"Home\"}}]}"}]},"jsonrpc":"2.0","id":1}
+```
+
+- **`Accept` must name both types**, or the answer is 406. Answers are always plain JSON all the same. The tool's own answer is JSON inside `text`, and fields without a value are left out.
+- **Check `state` and `iss`** when the browser comes back; `iss` is exactly the server's address. Cancel comes back as `error=access_denied`. An account that may not connect gets a message page and nothing comes back, so stop waiting after a while.
+- **Read `scope` in the token answer:** the person may have chosen Read only. `tools/list` then has 4 tools instead of 14.
+- **Listen on `127.0.0.1` only, and only while signing in**, with the port for yourself alone (on Windows `SO_EXCLUSIVEADDRUSE`).
+- **Refresh one at a time, and save the new refresh token before using the new access token.** Access tokens last 1 hour, refresh tokens 90 days. A replaced refresh token works for 60 more seconds; using it later ends the connection.
+- **Keep tokens in the system's secret store** (on Windows Credential Manager or DPAPI), never in a plain file or a log.
+- **Errors:** 401: refresh once, then sign in again. 429: wait for `Retry-After`. A failed tool call is a JSON-RPC `error`, or a `result` with `isError: true`.
+- **Don't repeat a change by yourself after a timeout:** it may have been saved, and `create_task` would add the task twice.
+- **Ask the person before every tool without `readOnlyHint: true`**, in code and not in the prompt. A task's text can come from someone else.
 
 ## Privacy
 
 - What Claude reads (titles, notes, dates, categories, tags) is sent to Anthropic, which runs Claude. Without a connection, nothing is.
-- **An [encrypted](encryption.md) account can't be connected.** The server can't read its tasks, so Claude can't either. Never give Claude your encryption key or recovery code.
-- Text inside a task can come from someone else, such as a copied message, and could try to tell Claude what to do. Look at what Claude asks to change before you allow it, or connect it as **Read only**.
+- What Jarvis reads goes to the program on your computer, where its AI model runs. Taskwise can't check what the program does with it.
+- **An [encrypted](encryption.md) account can't be connected.** The server can't read its tasks, so no assistant can either. Never give Claude or Jarvis your encryption key or recovery code.
+- Text inside a task can come from someone else, such as a copied message, and could try to tell Claude or Jarvis what to do. Look at what they ask to change before you allow it, or connect them as **Read only**.
 
-## Disconnect Claude
+## Disconnect Claude or Jarvis
 
-Open `https://tasks.example.com/oauth/disconnect` and sign in. This ends every connection between Claude and your account at once; your tasks and devices stay as they are. Changing your Taskwise password does the same.
+Open `https://tasks.example.com/oauth/disconnect`, choose **Claude**, **Jarvis** or **Both**, and sign in. This ends every connection of that assistant with your account at once; your tasks and devices stay as they are. Changing your Taskwise password ends them all.
 
 ---
 
@@ -95,11 +146,13 @@ The server upgrades its tables on the first request, and **a preview deployment 
 
 **Going back:** removing `MCP_PUBLIC_URL` is enough. An older version of the server also runs on the upgraded database, so the deployment can be rolled back without undoing the migration.
 
+**Taking Jarvis out again:** disconnect Jarvis on the disconnect page **first**, then go back to a server without it. The list of programs is checked when signing in and refreshing, not on every call, so an access token would otherwise work for up to an hour more.
+
 ### If something goes wrong
 
 - **Claude can't connect:** `curl -i -X POST https://tasks.example.com/mcp` must answer `401` with a `WWW-Authenticate` header. A `404` means the connector is off (check `MCP_PUBLIC_URL`). A redirect means the address isn't public.
-- **"Claude is not open to this account yet":** the account isn't in `MCP_ACCOUNTS`.
-- **Claude asks to sign in again:** the password changed, the account was removed, the connection was ended on the disconnect page, or it wasn't used for 90 days. A paused account's connection works again once the account does.
+- **"Claude (or Jarvis) is not open to this account yet":** the account isn't in `MCP_ACCOUNTS`.
+- **Claude or Jarvis asks to sign in again:** the password changed, the account was removed, the connection was ended on the disconnect page, or it wasn't used for 90 days. A paused account's connection works again once the account does.
 
 ### Try it on your own computer
 
