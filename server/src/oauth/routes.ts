@@ -85,10 +85,12 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     options: { username?: string; access?: 'read' | 'write'; message?: PageMessage } = {},
     status: 200 | 400 | 403 | 429 = 200,
     headers: Record<string, string> = {},
-  ) =>
-    c.html(
-      signInPage(pageTexts(c.req.header('accept-language'), appOf(request.clientId)), {
-        client: request.client.name,
+  ) => {
+    const app = appOf(request.clientId);
+    const t = pageTexts(c.req.header('accept-language'), app);
+    return c.html(
+      signInPage(t, {
+        client: app === 'localAi' ? t.localAi : request.client.name,
         redirectHost: new URL(request.client.redirectUri).host,
         hidden: request.hidden,
         canWrite: request.scope.includes('tasks:write'),
@@ -97,6 +99,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
       status,
       { ...pageHeaders([request.client.redirectOrigin]), ...headers },
     );
+  };
 
   const showMessage = (
     c: Context<AppEnv>,
@@ -245,7 +248,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
       const username = form.get('username') ?? '';
       // A page opened before there was a choice sends none, and ends everything.
       const app = form.get('app') ?? 'all';
-      if (app !== 'claude' && app !== 'jarvis' && app !== 'all') {
+      if (app !== 'claude' && app !== 'localAi' && app !== 'all') {
         return c.html(disconnectPage(t, { username, message: 'which' }), 400, pageHeaders());
       }
       const signedIn = await signIn(c, deps, username, form.get('password') ?? '');

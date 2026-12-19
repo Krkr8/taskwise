@@ -255,7 +255,7 @@ Two types, a task can mix both:
 - Guide for people and for the rollout: `docs/claude-connector.md`. How it's built: `docs/architecture.md`. A remote MCP server at `<server>/mcp` inside the sync server, so that Claude can read and, if allowed, change the signed-in person's tasks. No app release is needed.
 - Maintainer's choices (2026-12-18): only the owner's account at first (`MCP_ACCOUNTS=1`); Claude may delete tasks, as a soft delete with restore; a web page for disconnecting is enough (no button in the app yet); tasks, subtasks, time reminders, repeats, categories and tags, no Lists or Semesters in the first version.
 - **Off by default:** without `MCP_PUBLIC_URL` the new addresses don't exist. Friends on the same server notice nothing either way.
-- **Sign-in:** OAuth 2.1 with PKCE on the server's own page (English and Arabic), with the Taskwise username and password and the choice Read only or Read and change. Only Claude, Claude Code and (since M25) Jarvis are known as clients. Tokens are stored as hashes; a password change, pausing, removing and the disconnect page end access at once.
+- **Sign-in:** OAuth 2.1 with PKCE on the server's own page (English and Arabic), with the Taskwise username and password and the choice Read only or Read and change. Only Claude, Claude Code and (since M25) a local AI bot are known as clients. Tokens are stored as hashes; a password change, pausing, removing and the disconnect page end access at once.
 - **Encrypted accounts are refused**, because the server can't read them.
 - 14 tools: 4 read (`get_overview`, `list_tasks`, `get_task`, `list_categories_and_tags`) and 10 that change. Completing a repeating task makes the same next copy, with the same ids, as the apps.
 - Packages: `@modelcontextprotocol/server` 2.4.0 (2.5 and 2.6 were under two weeks old) and `zod` 4.6.7.
@@ -421,9 +421,9 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - Asked for on 2026-12-18: claude.ai should read and manage the signed-in person's tasks through a custom connector, without changing anything for the friends on the same server. Details in 3.17.
 - **Done when:** the existing server tests pass unedited with the connector off and on, the isolation tests run every tool, both sides pass the repeat fixtures, Claude Code and claude.ai have used every tool, the live database is migrated with its rows intact, and the maintainer's own Claude is connected.
 
-### M25 — Jarvis
-- Asked for on 2026-12-19: Jarvis, the maintainer's own assistant with a local AI model (a separate project), should read and change tasks through the connector. A fixed client `taskwise-jarvis` with `http://127.0.0.1:<any port>/callback`, its own words on the sign-in page, and a disconnect page that ends Claude's or Jarvis's connections alone. No migration, no new setting, no app release. Guide: "Connect Jarvis" in `docs/claude-connector.md`.
-- **Done when:** the old server tests pass unedited, Claude's sign-in page is unchanged, and the maintainer's Jarvis has read and changed a task while Claude stays connected.
+### M25 — Local AI bot
+- Asked for on 2026-12-19: an AI bot running on the person's own computer should be able to read and change tasks through the connector. A fixed client `taskwise-local-ai` with `http://127.0.0.1:<any port>/callback`, its own words on the sign-in page, and a disconnect page that ends Claude's or the bot's connections alone. No migration, no new setting, no app release. Guide: "Connect a local AI bot" in `docs/claude-connector.md`.
+- **Done when:** the old server tests pass unedited, Claude's sign-in page is unchanged, and a local AI bot has read and changed a task while Claude stays connected.
 
 ---
 
@@ -441,12 +441,12 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-19, M25 Jarvis)
-- **Status for a new chat:** M25 is built and pushed on the branch `t3/add-jarvis-oauth-client`, not merged or deployed yet. The apps are unchanged.
-- **Checked:** 474 server tests (+7 live storage tests skipped), the old ones unedited, and the type check. With the built server on a throwaway local database: a real sign-in in Chrome back to `127.0.0.1:8750`, `list_tasks`, and disconnecting Jarvis alone while a connection with Claude Code's client id went on working (made by a script, not by Claude Code itself). Reviewed by its author only, for bugs and security; nothing found.
-- **Not checked:** the live server (whether the connector is on there: `POST <server>/mcp` answers 404 when off, 401 when on), Jarvis itself, and the app's tests (the app is unchanged). The new Arabic texts in `server/src/oauth/pages.ts` need the maintainer's eye.
-- **Decided (2026-12-19):** only Claude and Jarvis may connect. Opening the connector to any MCP app was considered and turned down, because a stranger's app could then ask for access on the real sign-in page.
-- **Next:** the maintainer's OK to merge; then sign Jarvis in as Read only, disconnect only Jarvis, see that Claude still works, and connect Jarvis again with changes. To take it out: disconnect Jarvis first, then revert.
+### Where we left off (2026-12-19, M25 local AI bot)
+- **Status for a new chat:** M25 is built, and the connector is on in production. The apps are unchanged.
+- **Checked:** 474 server tests (+7 live storage tests skipped), the old ones unedited, and the type check. With the built server on a throwaway local database: a real sign-in in Chrome back to `127.0.0.1`, `list_tasks`, and disconnecting the bot alone while a connection with Claude Code's client id went on working (made by a script, not by Claude Code itself). On the live server: both sign-in pages, and Claude still connected after the deployment. Reviewed by its author only.
+- **Not checked:** a real bot signing in to the live server, and the app's tests (the app is unchanged).
+- **Decided (2026-12-19):** only Claude and the local AI bot may connect. Opening the connector to any MCP app was considered and turned down, because a stranger's app could then ask for access on the real sign-in page.
+- **Next, for the maintainer:** sign the bot in as Read only, disconnect only the bot, see that Claude still works, and connect it again with changes. To take it out: disconnect it first, then revert.
 
 ### Earlier (2026-12-18, M24 Claude connector)
 - **Status for a new chat:** the Claude connector (3.17) is built on the branch `m24-claude-connector`: steps 1 to 5 of its plan (switch and sign-in, read tools, write tools, repeats, docs and reviews). The maintainer approved merging and deploying it **with the connector off** on 2026-12-18. Whether it is on: `POST <server>/mcp` answers 404 when off, 401 when on. The apps are unchanged.
