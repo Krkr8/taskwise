@@ -232,12 +232,13 @@ export class OAuthStore {
     };
   }
 
-  /** Ends every connection of the account. */
-  async disconnectAll(accountId: number): Promise<void> {
+  /** Ends the account's connections made with one of [clientIds]; without them, every one. */
+  async disconnect(accountId: number, clientIds?: readonly string[]): Promise<void> {
+    const only = clientIds ? ` AND client_id IN (${clientIds.map(() => '?').join(', ')})` : '';
     await this.db.execute({
       sql: `UPDATE oauth_grants SET revoked_at = ?
-            WHERE account_id = ? AND revoked_at IS NULL`,
-      args: [this.now(), accountId],
+            WHERE account_id = ? AND revoked_at IS NULL${only}`,
+      args: [this.now(), accountId, ...(clientIds ?? [])],
     });
   }
 

@@ -9,8 +9,16 @@ import { LoginRateLimit } from '../auth/rateLimit.js';
 import { clientIp, type AppDeps, type AppEnv, type McpDeps } from '../context.js';
 import { ApiError } from '../errors.js';
 import { log } from '../log.js';
-import { findClient, isKnownClient, type OAuthClient } from './clients.js';
 import {
+  appOf,
+  clientIdsOf,
+  findClient,
+  isKnownClient,
+  type ConnectorApp,
+  type OAuthClient,
+} from './clients.js';
+import {
+  disconnectedPage,
   disconnectPage,
   messagePage,
   pageHeaders,
@@ -79,7 +87,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     headers: Record<string, string> = {},
   ) =>
     c.html(
-      signInPage(pageTexts(c.req.header('accept-language')), {
+      signInPage(pageTexts(c.req.header('accept-language'), appOf(request.clientId)), {
         client: request.client.name,
         redirectHost: new URL(request.client.redirectUri).host,
         hidden: request.hidden,
@@ -90,8 +98,17 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
       { ...pageHeaders([request.client.redirectOrigin]), ...headers },
     );
 
-  const showMessage = (c: Context<AppEnv>, message: PageMessage, status: 400 | 403) =>
-    c.html(messagePage(pageTexts(c.req.header('accept-language')), message), status, pageHeaders());
+  const showMessage = (
+    c: Context<AppEnv>,
+    message: PageMessage,
+    status: 400 | 403,
+    app?: ConnectorApp,
+  ) =>
+    c.html(
+      messagePage(pageTexts(c.req.header('accept-language'), app), message),
+      status,
+      pageHeaders(),
+    );
 
   const publicJson = cors({ origin: '*', allowMethods: ['GET', 'POST', 'OPTIONS'], maxAge: 86400 });
   const limited = bodyLimit({
@@ -112,8 +129,11 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     .get('/.well-known/oauth-authorization-server', (c) => c.json(authorizationServer))
 
     .get('/oauth/authorize', (c) => {
-      const request = readAuthorization(new URL(c.req.url).searchParams, resource, local);
-      if (request === undefined) return showMessage(c, 'bad_request', 400);
+      const params = new URL(c.req.url).searchParams;
+      const request = readAuthorization(params, resource, local);
+      if (request === undefined) {
+        return showMessage(c, 'bad_request', 400, appOf(params.get('client_id')));
+      }
       if (request.error !== undefined) return back(c, request, { error: request.error });
       return showSignIn(c, request);
     })
@@ -121,7 +141,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     .post('/oauth/authorize', async (c) => {
       const form = await readForm(c);
       const request = form && readAuthorization(form, resource, local);
-      if (!request) return showMessage(c, 'bad_request', 400);
+      if (!request) return showMessage(c, 'bad_request', 400, appOf(form?.get('client_id')));
       if (request.error !== undefined) return back(c, request, { error: request.error });
       if (form.get('decision') === 'deny') return back(c, request, { error: 'access_denied' });
       const access = form.get('access');
@@ -148,7 +168,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
             : store.mayConnect(account.id)
               ? undefined
               : 'not_allowed';
-      if (refused) return showMessage(c, refused, 403);
+      if (refused) return showMessage(c, refused, 403, appOf(request.clientId));
 
       const scope = request.scope.filter((s) => access === 'write' || s === 'tasks:read');
       if (scope.length === 0) return back(c, request, { error: 'invalid_scope' });
@@ -223,19 +243,27 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
       const form = await readForm(c);
       if (!form) return showMessage(c, 'bad_request', 400);
       const username = form.get('username') ?? '';
+      // A page opened before there was a choice sends none, and ends everything.
+      const app = form.get('app') ?? 'all';
+      if (app !== 'claude' && app !== 'jarvis' && app !== 'all') {
+        return c.html(disconnectPage(t, { username, message: 'which' }), 400, pageHeaders());
+      }
       const signedIn = await signIn(c, deps, username, form.get('password') ?? '');
       if ('retryAfter' in signedIn) {
-        return c.html(disconnectPage(t, { username, message: 'rate_limited' }), 429, {
+        return c.html(disconnectPage(t, { username, app, message: 'rate_limited' }), 429, {
           ...pageHeaders(),
           'Retry-After': signedIn.retryAfter,
         });
       }
       if (!signedIn.account) {
-        return c.html(disconnectPage(t, { username, message: 'wrong_password' }), 403, pageHeaders());
+        return c.html(disconnectPage(t, { username, app, message: 'wrong_password' }), 403, pageHeaders());
       }
-      await storeOf(c).disconnectAll(signedIn.account.id);
-      log('info', 'connector_disconnected', { account: signedIn.account.id });
-      return c.html(disconnectPage(t, { done: true }), 200, pageHeaders());
+      await storeOf(c).disconnect(
+        signedIn.account.id,
+        app === 'all' ? undefined : clientIdsOf[app],
+      );
+      log('info', 'connector_disconnected', { account: signedIn.account.id, app });
+      return c.html(disconnectedPage(t, app), 200, pageHeaders());
     });
 }
 

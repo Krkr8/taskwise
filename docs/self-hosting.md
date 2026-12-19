@@ -27,7 +27,7 @@ The server reads these settings from environment variables:
 | `CRON_SECRET` | Yes, for the daily job | A long random secret that lets only you (or Vercel) run the daily clean-up and backup. |
 | `MAX_ACCOUNTS` | No | How many accounts the server may have, yours included. Default `20`. |
 | `PHOTOS_S3_…` | No | Photo storage for list items (2.0.0). See [photos.md](photos.md). |
-| `MCP_PUBLIC_URL`, `MCP_ACCOUNTS` | No | The Claude connector. See [claude-connector.md](claude-connector.md). |
+| `MCP_PUBLIC_URL`, `MCP_ACCOUNTS` | No | The connector for Claude and Jarvis. See [claude-connector.md](claude-connector.md). |
 | `PORT` | No | The port of the plain Node server. Default `8787`. Not used on Vercel. |
 
 The server creates its tables by itself on the first request.
@@ -273,7 +273,7 @@ Since 2.0.0 people can add a photo to a list item. The photos go to S3 storage (
 
 ## Claude
 
-Claude can read and change the tasks of people who connect it, if you turn that on. It's off until you set `MCP_PUBLIC_URL`. Setup, rollout and what it means for privacy: [claude-connector.md](claude-connector.md).
+Claude can read and change the tasks of people who connect it, if you turn that on. It's off until you set `MCP_PUBLIC_URL`. Jarvis, an assistant on your own computer, can connect the same way. Setup, rollout and what it means for privacy: [claude-connector.md](claude-connector.md).
 
 ## If something goes wrong
 

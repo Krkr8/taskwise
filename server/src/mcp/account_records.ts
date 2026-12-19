@@ -22,7 +22,7 @@ export class ChangedMeanwhile extends ToolError {
 
 export const encryptedAccount = (): ToolError =>
   new ToolError(
-    'This account is encrypted: the server cannot read or change its tasks, so Claude cannot either. ' +
+    'This account is encrypted: the server cannot read or change its tasks, so you cannot either. ' +
       'Encryption can be turned off in Taskwise under Settings. Do not ask for the encryption key.',
   );
 
