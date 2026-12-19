@@ -9,7 +9,7 @@ import { LoginRateLimit } from '../auth/rateLimit.js';
 import { clientIp, type AppDeps, type AppEnv, type McpDeps } from '../context.js';
 import { ApiError } from '../errors.js';
 import { log } from '../log.js';
-import { findClient, isKnownClient, type OAuthClient } from './clients.js';
+import { appOf, findClient, isKnownClient, type ConnectorApp, type OAuthClient } from './clients.js';
 import {
   disconnectPage,
   messagePage,
@@ -79,7 +79,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     headers: Record<string, string> = {},
   ) =>
     c.html(
-      signInPage(pageTexts(c.req.header('accept-language')), {
+      signInPage(pageTexts(c.req.header('accept-language'), appOf(request.clientId)), {
         client: request.client.name,
         redirectHost: new URL(request.client.redirectUri).host,
         hidden: request.hidden,
@@ -90,8 +90,17 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
       { ...pageHeaders([request.client.redirectOrigin]), ...headers },
     );
 
-  const showMessage = (c: Context<AppEnv>, message: PageMessage, status: 400 | 403) =>
-    c.html(messagePage(pageTexts(c.req.header('accept-language')), message), status, pageHeaders());
+  const showMessage = (
+    c: Context<AppEnv>,
+    message: PageMessage,
+    status: 400 | 403,
+    app?: ConnectorApp,
+  ) =>
+    c.html(
+      messagePage(pageTexts(c.req.header('accept-language'), app), message),
+      status,
+      pageHeaders(),
+    );
 
   const publicJson = cors({ origin: '*', allowMethods: ['GET', 'POST', 'OPTIONS'], maxAge: 86400 });
   const limited = bodyLimit({
@@ -112,8 +121,11 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     .get('/.well-known/oauth-authorization-server', (c) => c.json(authorizationServer))
 
     .get('/oauth/authorize', (c) => {
-      const request = readAuthorization(new URL(c.req.url).searchParams, resource, local);
-      if (request === undefined) return showMessage(c, 'bad_request', 400);
+      const params = new URL(c.req.url).searchParams;
+      const request = readAuthorization(params, resource, local);
+      if (request === undefined) {
+        return showMessage(c, 'bad_request', 400, appOf(params.get('client_id')));
+      }
       if (request.error !== undefined) return back(c, request, { error: request.error });
       return showSignIn(c, request);
     })
@@ -121,7 +133,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     .post('/oauth/authorize', async (c) => {
       const form = await readForm(c);
       const request = form && readAuthorization(form, resource, local);
-      if (!request) return showMessage(c, 'bad_request', 400);
+      if (!request) return showMessage(c, 'bad_request', 400, appOf(form?.get('client_id')));
       if (request.error !== undefined) return back(c, request, { error: request.error });
       if (form.get('decision') === 'deny') return back(c, request, { error: 'access_denied' });
       const access = form.get('access');
@@ -148,7 +160,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
             : store.mayConnect(account.id)
               ? undefined
               : 'not_allowed';
-      if (refused) return showMessage(c, refused, 403);
+      if (refused) return showMessage(c, refused, 403, appOf(request.clientId));
 
       const scope = request.scope.filter((s) => access === 'write' || s === 'tasks:read');
       if (scope.length === 0) return back(c, request, { error: 'invalid_scope' });

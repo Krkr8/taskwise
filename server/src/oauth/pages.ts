@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 
 import { html, raw } from 'hono/html';
 
+import type { ConnectorApp } from './clients.js';
+
 /**
  * The connector's pages (sign-in, errors, disconnect) in English and Arabic.
  * `html` escapes everything put into it. No scripts, and the style is allowed
@@ -124,13 +126,49 @@ const arabic: PageTexts = {
   bad_request: 'عنوان تسجيل الدخول هذا غير صحيح. ابدأ من جديد في Claude.',
 };
 
-/** Arabic if the browser prefers it to English. */
-export function pageTexts(acceptLanguage: string | undefined): PageTexts {
+/**
+ * What the pages say differently for Jarvis. `sent` is true only while its AI
+ * model runs on the person's own computer.
+ */
+const englishJarvis: PageTexts = {
+  ...english,
+  sent: 'What it reads (titles, notes, dates, categories, tags) is sent to the Jarvis program on this computer, where its AI model runs.',
+  ownOnly:
+    'Sign in only if you just started this yourself, in Jarvis on this computer. Taskwise cannot check that the program asking is really Jarvis.',
+  choose: 'Choose what Jarvis may do.',
+  encrypted:
+    'This account is encrypted, so the server cannot read its tasks, and neither can Jarvis. Never give your encryption key to Jarvis.',
+  not_allowed: 'Jarvis is not open to this account yet. Ask the person who runs the server.',
+  bad_request: 'This sign-in address is not right. Start again in Jarvis.',
+};
+
+const arabicJarvis: PageTexts = {
+  ...arabic,
+  sent: 'ما يقرؤه (العناوين والملاحظات والتواريخ والفئات والوسوم) يُرسل إلى برنامج Jarvis على هذا الحاسوب، حيث يعمل نموذج الذكاء الاصطناعي الخاص به.',
+  ownOnly:
+    'سجّل الدخول فقط إذا بدأت هذا بنفسك الآن من Jarvis على هذا الحاسوب. لا يستطيع Taskwise التأكد من أن البرنامج الذي يطلب ذلك هو Jarvis فعلًا.',
+  choose: 'اختر ما يُسمح لـ Jarvis بفعله.',
+  encrypted:
+    'هذا الحساب مشفّر، فلا يستطيع الخادم قراءة مهامه ولا يستطيع Jarvis ذلك. لا تعطِ Jarvis مفتاح التشفير أبدًا.',
+  not_allowed: 'Jarvis غير متاح لهذا الحساب بعد. راجع الشخص الذي يدير الخادم.',
+  bad_request: 'عنوان تسجيل الدخول هذا غير صحيح. ابدأ من جديد في Jarvis.',
+};
+
+const texts: Readonly<Record<ConnectorApp, { en: PageTexts; ar: PageTexts }>> = {
+  claude: { en: english, ar: arabic },
+  jarvis: { en: englishJarvis, ar: arabicJarvis },
+};
+
+/** The words for [app]'s pages: Arabic if the browser prefers it to English. */
+export function pageTexts(
+  acceptLanguage: string | undefined,
+  app: ConnectorApp = 'claude',
+): PageTexts {
   const first = (acceptLanguage ?? '')
     .split(',')
     .map((part) => part.trim().slice(0, 2).toLowerCase())
     .find((code) => code === 'ar' || code === 'en');
-  return first === 'ar' ? arabic : english;
+  return texts[app][first === 'ar' ? 'ar' : 'en'];
 }
 
 type Markup = ReturnType<typeof html>;
