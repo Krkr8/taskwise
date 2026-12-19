@@ -2,7 +2,7 @@
 
 With the connector, Claude can look at your Taskwise tasks and, if you allow it, change them: "what's due this week?", "add the dentist on Tuesday at 3 with a reminder an hour before", "move everything overdue to tomorrow". It's part of the sync server, and it's off until the person who runs the server [turns it on](#turn-it-on-for-the-person-who-runs-the-server).
 
-Besides Claude, one other assistant can connect: [Jarvis](#connect-jarvis), a program on your own computer.
+Besides Claude, a [local AI bot](#connect-a-local-ai-bot) on your own computer can connect.
 
 In the examples, `https://tasks.example.com` stands for your server's address.
 
@@ -39,20 +39,20 @@ Good to know:
 - **Deleted tasks** can be brought back for 90 days: ask Claude to restore the task.
 - **Reminders ring from your devices**, not from the server. A reminder Claude adds works once Taskwise on a device has synced. One that is due in a few minutes can be late or missed, above all on an iPhone.
 - **"Today"** is in the time zone of the device you used last.
-- At most 300 calls in 10 minutes per account. Claude and Jarvis share them.
+- At most 300 calls in 10 minutes per account. Claude and the local AI share them.
 
-## Connect Jarvis
+## Connect a local AI bot
 
-Jarvis is an assistant that runs on your own computer, with its AI model there too. Start the sign-in **in Jarvis**. A Taskwise page opens in your browser: check that it's your server's address and that it names Jarvis, choose **Read only** or **Read and change**, and sign in. Everything under [What Claude can do](#what-claude-can-do) holds for Jarvis too.
+This is for a bot that runs on your own computer, with its AI model there too. Start the sign-in **in the bot**. A Taskwise page opens in your browser: check that it's your server's address and that it says **Local AI**, choose **Read only** or **Read and change**, and sign in. Everything under [What Claude can do](#what-claude-can-do) holds for the bot too.
 
-**Nothing can prove that the program asking is really Jarvis:** a program on your computer can't keep a secret. Sign in only if you just started it yourself.
+**Nothing can prove that the program asking is really your bot:** a program on your computer can't keep a secret. Sign in only if you just started it yourself.
 
 ### For whoever writes the program
 
 | | |
 |---|---|
 | Sign-in | OAuth authorization code with PKCE (S256), public client, no secret, in the normal browser |
-| `client_id` | `taskwise-jarvis` |
+| `client_id` | `taskwise-local-ai` |
 | `redirect_uri` | `http://127.0.0.1:<port>/callback`, any port, but not `localhost`. The same one, port included, for the code exchange. |
 | `scope` | `tasks:read tasks:write`, or only `tasks:read` |
 | `resource` | `https://tasks.example.com/mcp`, to `/oauth/authorize` and to `/oauth/token` |
@@ -92,13 +92,13 @@ Cache-Control: no-store
 ## Privacy
 
 - What Claude reads (titles, notes, dates, categories, tags) is sent to Anthropic, which runs Claude. Without a connection, nothing is.
-- What Jarvis reads goes to the program on your computer, where its AI model runs. Taskwise can't check what the program does with it.
-- **An [encrypted](encryption.md) account can't be connected.** The server can't read its tasks, so no assistant can either. Never give Claude or Jarvis your encryption key or recovery code.
-- Text inside a task can come from someone else, such as a copied message, and could try to tell Claude or Jarvis what to do. Look at what they ask to change before you allow it, or connect them as **Read only**.
+- What a local AI bot reads goes to the program on your computer, where its AI model runs. Taskwise can't check what the program does with it.
+- **An [encrypted](encryption.md) account can't be connected.** The server can't read its tasks, so no assistant can either. Never give Claude or a bot your encryption key or recovery code.
+- Text inside a task can come from someone else, such as a copied message, and could try to tell Claude or the bot what to do. Look at what they ask to change before you allow it, or connect them as **Read only**.
 
-## Disconnect Claude or Jarvis
+## Disconnect Claude or the local AI
 
-Open `https://tasks.example.com/oauth/disconnect`, choose **Claude**, **Jarvis** or **Both**, and sign in. This ends every connection of that assistant with your account at once; your tasks and devices stay as they are. Changing your Taskwise password ends them all.
+Open `https://tasks.example.com/oauth/disconnect`, choose **Claude**, **Local AI** or **Both**, and sign in. This ends every connection of that assistant with your account at once; your tasks and devices stay as they are. Changing your Taskwise password ends them all.
 
 ---
 
@@ -146,13 +146,13 @@ The server upgrades its tables on the first request, and **a preview deployment 
 
 **Going back:** removing `MCP_PUBLIC_URL` is enough. An older version of the server also runs on the upgraded database, so the deployment can be rolled back without undoing the migration.
 
-**Taking Jarvis out again:** disconnect Jarvis on the disconnect page **first**, then go back to a server without it. The list of programs is checked when signing in and refreshing, not on every call, so an access token would otherwise work for up to an hour more.
+**Taking the local AI out again:** disconnect it on the disconnect page **first**, then go back to a server without it. The list of programs is checked when signing in and refreshing, not on every call, so an access token would otherwise work for up to an hour more.
 
 ### If something goes wrong
 
 - **Claude can't connect:** `curl -i -X POST https://tasks.example.com/mcp` must answer `401` with a `WWW-Authenticate` header. A `404` means the connector is off (check `MCP_PUBLIC_URL`). A redirect means the address isn't public.
-- **"Claude (or Jarvis) is not open to this account yet":** the account isn't in `MCP_ACCOUNTS`.
-- **Claude or Jarvis asks to sign in again:** the password changed, the account was removed, the connection was ended on the disconnect page, or it wasn't used for 90 days. A paused account's connection works again once the account does.
+- **"Claude (or the local AI) is not open to this account yet":** the account isn't in `MCP_ACCOUNTS`.
+- **Claude or the local AI asks to sign in again:** the password changed, the account was removed, the connection was ended on the disconnect page, or it wasn't used for 90 days. A paused account's connection works again once the account does.
 
 ### Try it on your own computer
 

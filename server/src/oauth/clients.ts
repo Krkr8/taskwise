@@ -16,22 +16,22 @@ export const claudeCodeClientId = 'https://claude.ai/oauth/claude-code-client-me
 export const fallbackClientId = 'taskwise-claude';
 
 /**
- * Jarvis, an assistant that runs on the person's own computer. The id is
+ * An AI bot that runs on the person's own computer. The id is
  * public and proves nothing (no local program can keep a secret): what counts
  * is the password and the choice on the sign-in page.
  */
-export const jarvisClientId = 'taskwise-jarvis';
+export const localAiClientId = 'taskwise-local-ai';
 
 /** The assistants people know, each with the ids it signs in with. */
-export type ConnectorApp = 'claude' | 'jarvis';
+export type ConnectorApp = 'claude' | 'localAi';
 export const clientIdsOf: Readonly<Record<ConnectorApp, readonly string[]>> = {
   claude: [claudeClientId, claudeCodeClientId, fallbackClientId],
-  jarvis: [jarvisClientId],
+  localAi: [localAiClientId],
 };
 
 /** Whose words a page uses; an unknown id gets Claude's. */
 export const appOf = (clientId: string | null | undefined): ConnectorApp =>
-  clientId === jarvisClientId ? 'jarvis' : 'claude';
+  clientId === localAiClientId ? 'localAi' : 'claude';
 
 export interface OAuthClient {
   /** The name on the sign-in page. */
@@ -53,7 +53,7 @@ const loopbackCallback = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/callbac
  * Any port, as RFC 8252 asks for (the usual one may be taken), but not
  * `localhost`, which it advises against.
  */
-const jarvisCallback = /^http:\/\/127\.0\.0\.1:\d{1,5}\/callback$/;
+const localAiCallback = /^http:\/\/127\.0\.0\.1:\d{1,5}\/callback$/;
 
 /**
  * The client with this id, if [redirectUri] is one of its own. [local]: the
@@ -78,8 +78,8 @@ function clientName(clientId: string, uri: string, local: boolean): string | und
       return local && inspectorCallbacks.includes(uri) ? 'MCP Inspector' : undefined;
     case claudeCodeClientId:
       return loopbackCallback.test(uri) ? 'Claude Code' : undefined;
-    case jarvisClientId:
-      return jarvisCallback.test(uri) ? 'Jarvis' : undefined;
+    case localAiClientId:
+      return localAiCallback.test(uri) ? 'Local AI' : undefined;
     default:
       return undefined;
   }

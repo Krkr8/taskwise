@@ -74,9 +74,11 @@ const english = {
   which: 'Which assistant?',
   both: 'Both',
   disconnectedClaude: 'Claude can no longer use your tasks. To connect again, add Taskwise in Claude.',
-  disconnectedJarvis: 'Jarvis can no longer use your tasks. To connect again, start in Jarvis.',
+  localAi: 'Local AI',
+  disconnectedLocalAi:
+    'The local AI can no longer use your tasks. To connect again, start in its program.',
   disconnectedAll:
-    'Claude and Jarvis can no longer use your tasks. To connect again, start in the assistant.',
+    'Claude and the local AI can no longer use your tasks. To connect again, start in the assistant.',
   wrong_password: 'Wrong username or password.',
   rate_limited: 'Too many failed tries. Try again in 15 minutes.',
   choose: 'Choose what Claude may do.',
@@ -124,9 +126,11 @@ const arabic: PageTexts = {
   which: 'أي مساعد؟',
   both: 'كلاهما',
   disconnectedClaude: 'لم يعد بإمكان Claude استخدام مهامك. للربط من جديد أضف Taskwise في Claude.',
-  disconnectedJarvis: 'لم يعد بإمكان Jarvis استخدام مهامك. للربط من جديد ابدأ من Jarvis.',
+  localAi: 'ذكاء اصطناعي محلي',
+  disconnectedLocalAi:
+    'لم يعد بإمكان الذكاء الاصطناعي المحلي استخدام مهامك. للربط من جديد ابدأ من برنامجه.',
   disconnectedAll:
-    'لم يعد بإمكان Claude ولا Jarvis استخدام مهامك. للربط من جديد ابدأ من المساعد نفسه.',
+    'لم يعد بإمكان Claude ولا الذكاء الاصطناعي المحلي استخدام مهامك. للربط من جديد ابدأ من المساعد نفسه.',
   wrong_password: 'اسم المستخدم أو كلمة المرور غير صحيحة.',
   rate_limited: 'محاولات خاطئة كثيرة. حاول مجددًا بعد 15 دقيقة.',
   choose: 'اختر ما يُسمح لـ Claude بفعله.',
@@ -139,36 +143,36 @@ const arabic: PageTexts = {
 };
 
 /**
- * What the pages say differently for Jarvis. `sent` is true only while its AI
- * model runs on the person's own computer.
+ * What the pages say differently for a local AI bot. `sent` is true only while
+ * its model runs on the person's own computer.
  */
-const englishJarvis: PageTexts = {
+const englishLocalAi: PageTexts = {
   ...english,
-  sent: 'What it reads (titles, notes, dates, categories, tags) is sent to the Jarvis program on this computer, where its AI model runs.',
+  sent: 'What it reads (titles, notes, dates, categories, tags) is sent to the local AI program on this computer, where its model runs.',
   ownOnly:
-    'Sign in only if you just started this yourself, in Jarvis on this computer. Taskwise cannot check that the program asking is really Jarvis.',
-  choose: 'Choose what Jarvis may do.',
+    'Sign in only if you just started this yourself, in the local AI program on this computer. Taskwise cannot check which program is really asking.',
+  choose: 'Choose what the local AI may do.',
   encrypted:
-    'This account is encrypted, so the server cannot read its tasks, and neither can Jarvis. Never give your encryption key to Jarvis.',
-  not_allowed: 'Jarvis is not open to this account yet. Ask the person who runs the server.',
-  bad_request: 'This sign-in address is not right. Start again in Jarvis.',
+    'This account is encrypted, so the server cannot read its tasks, and neither can the local AI. Never give it your encryption key.',
+  not_allowed: 'The local AI is not open to this account yet. Ask the person who runs the server.',
+  bad_request: 'This sign-in address is not right. Start again in the local AI program.',
 };
 
-const arabicJarvis: PageTexts = {
+const arabicLocalAi: PageTexts = {
   ...arabic,
-  sent: 'ما يقرؤه (العناوين والملاحظات والتواريخ والفئات والوسوم) يُرسل إلى برنامج Jarvis على هذا الحاسوب، حيث يعمل نموذج الذكاء الاصطناعي الخاص به.',
+  sent: 'ما يقرؤه (العناوين والملاحظات والتواريخ والفئات والوسوم) يُرسل إلى برنامج الذكاء الاصطناعي المحلي على هذا الحاسوب، حيث يعمل نموذجه.',
   ownOnly:
-    'سجّل الدخول فقط إذا بدأت هذا بنفسك الآن من Jarvis على هذا الحاسوب. لا يستطيع Taskwise التأكد من أن البرنامج الذي يطلب ذلك هو Jarvis فعلًا.',
-  choose: 'اختر ما يُسمح لـ Jarvis بفعله.',
+    'سجّل الدخول فقط إذا بدأت هذا بنفسك الآن من برنامج الذكاء الاصطناعي المحلي على هذا الحاسوب. لا يستطيع Taskwise التأكد من هوية البرنامج الذي يطلب ذلك.',
+  choose: 'اختر ما يُسمح للذكاء الاصطناعي المحلي بفعله.',
   encrypted:
-    'هذا الحساب مشفّر، فلا يستطيع الخادم قراءة مهامه ولا يستطيع Jarvis ذلك. لا تعطِ Jarvis مفتاح التشفير أبدًا.',
-  not_allowed: 'Jarvis غير متاح لهذا الحساب بعد. راجع الشخص الذي يدير الخادم.',
-  bad_request: 'عنوان تسجيل الدخول هذا غير صحيح. ابدأ من جديد في Jarvis.',
+    'هذا الحساب مشفّر، فلا يستطيع الخادم قراءة مهامه ولا يستطيع الذكاء الاصطناعي المحلي ذلك. لا تعطه مفتاح التشفير أبدًا.',
+  not_allowed: 'الذكاء الاصطناعي المحلي غير متاح لهذا الحساب بعد. راجع الشخص الذي يدير الخادم.',
+  bad_request: 'عنوان تسجيل الدخول هذا غير صحيح. ابدأ من جديد في برنامج الذكاء الاصطناعي المحلي.',
 };
 
 const texts: Readonly<Record<ConnectorApp, { en: PageTexts; ar: PageTexts }>> = {
   claude: { en: english, ar: arabic },
-  jarvis: { en: englishJarvis, ar: arabicJarvis },
+  localAi: { en: englishLocalAi, ar: arabicLocalAi },
 };
 
 /** The words for [app]'s pages: Arabic if the browser prefers it to English. */
@@ -255,7 +259,7 @@ export type Disconnect = ConnectorApp | 'all';
 export const disconnectedPage = (t: PageTexts, app: Disconnect): Markup => {
   const text = {
     claude: t.disconnectedClaude,
-    jarvis: t.disconnectedJarvis,
+    localAi: t.disconnectedLocalAi,
     all: t.disconnectedAll,
   }[app];
   return page(t, t.disconnect, html`<p role="status">${text}</p>`);
@@ -275,7 +279,7 @@ ${alert(t, options.message)}
 <form method="post" action="/oauth/disconnect">
 <fieldset><legend>${t.which}</legend>
 ${choice('claude', 'Claude')}
-${choice('jarvis', 'Jarvis')}
+${choice('localAi', t.localAi)}
 ${choice('all', t.both)}
 </fieldset>
 ${credentials(t, options.username ?? '')}
