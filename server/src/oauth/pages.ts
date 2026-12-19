@@ -67,11 +67,16 @@ const english = {
   allow: 'Sign in and connect',
   cancel: 'Cancel',
   ownOnly: 'Sign in only if you started this yourself, in Claude.',
-  disconnect: 'Disconnect Claude',
+  disconnect: 'Disconnect an assistant',
   disconnectMore:
-    'Sign in to end every connection between Claude and your tasks. Your tasks and your devices stay as they are.',
+    'Sign in to end the connection between your tasks and the assistant you choose. Your tasks and your devices stay as they are.',
   disconnectButton: 'Disconnect',
-  disconnected: 'Claude can no longer use your tasks. To connect again, add Taskwise in Claude.',
+  which: 'Which assistant?',
+  both: 'Both',
+  disconnectedClaude: 'Claude can no longer use your tasks. To connect again, add Taskwise in Claude.',
+  disconnectedJarvis: 'Jarvis can no longer use your tasks. To connect again, start in Jarvis.',
+  disconnectedAll:
+    'Claude and Jarvis can no longer use your tasks. To connect again, start in the assistant.',
   wrong_password: 'Wrong username or password.',
   rate_limited: 'Too many failed tries. Try again in 15 minutes.',
   choose: 'Choose what Claude may do.',
@@ -89,6 +94,7 @@ export type PageMessage =
   | 'wrong_password'
   | 'rate_limited'
   | 'choose'
+  | 'which'
   | 'paused'
   | 'removed'
   | 'encrypted'
@@ -111,10 +117,16 @@ const arabic: PageTexts = {
   allow: 'تسجيل الدخول والربط',
   cancel: 'إلغاء',
   ownOnly: 'سجّل الدخول فقط إذا بدأت هذا بنفسك من Claude.',
-  disconnect: 'فصل Claude',
-  disconnectMore: 'سجّل الدخول لإنهاء كل ربط بين Claude ومهامك. تبقى مهامك وأجهزتك كما هي.',
+  disconnect: 'فصل مساعد',
+  disconnectMore:
+    'سجّل الدخول لإنهاء الربط بين مهامك والمساعد الذي تختاره. تبقى مهامك وأجهزتك كما هي.',
   disconnectButton: 'فصل',
-  disconnected: 'لم يعد بإمكان Claude استخدام مهامك. للربط من جديد أضف Taskwise في Claude.',
+  which: 'أي مساعد؟',
+  both: 'كلاهما',
+  disconnectedClaude: 'لم يعد بإمكان Claude استخدام مهامك. للربط من جديد أضف Taskwise في Claude.',
+  disconnectedJarvis: 'لم يعد بإمكان Jarvis استخدام مهامك. للربط من جديد ابدأ من Jarvis.',
+  disconnectedAll:
+    'لم يعد بإمكان Claude ولا Jarvis استخدام مهامك. للربط من جديد ابدأ من المساعد نفسه.',
   wrong_password: 'اسم المستخدم أو كلمة المرور غير صحيحة.',
   rate_limited: 'محاولات خاطئة كثيرة. حاول مجددًا بعد 15 دقيقة.',
   choose: 'اختر ما يُسمح لـ Claude بفعله.',
@@ -237,17 +249,35 @@ ${credentials(t, username)}
 export const messagePage = (t: PageTexts, message: PageMessage): Markup =>
   page(t, t.connect, html`${alert(t, message)}`);
 
+/** What the disconnect page can end: one assistant's connections, or everyone's. */
+export type Disconnect = ConnectorApp | 'all';
+
+export const disconnectedPage = (t: PageTexts, app: Disconnect): Markup => {
+  const text = {
+    claude: t.disconnectedClaude,
+    jarvis: t.disconnectedJarvis,
+    all: t.disconnectedAll,
+  }[app];
+  return page(t, t.disconnect, html`<p role="status">${text}</p>`);
+};
+
 export function disconnectPage(
   t: PageTexts,
-  options: { username?: string; message?: PageMessage; done?: boolean } = {},
+  options: { username?: string; app?: Disconnect; message?: PageMessage } = {},
 ): Markup {
-  if (options.done) return page(t, t.disconnect, html`<p role="status">${t.disconnected}</p>`);
+  const choice = (app: Disconnect, name: string) =>
+    html`<label><input type="radio" name="app" value="${app}" required${options.app === app ? raw(' checked') : ''}> ${name}</label>`;
   return page(
     t,
     t.disconnect,
     html`<p>${t.disconnectMore}</p>
 ${alert(t, options.message)}
 <form method="post" action="/oauth/disconnect">
+<fieldset><legend>${t.which}</legend>
+${choice('claude', 'Claude')}
+${choice('jarvis', 'Jarvis')}
+${choice('all', t.both)}
+</fieldset>
 ${credentials(t, options.username ?? '')}
 <div class="row"><button class="main" type="submit">${t.disconnectButton}</button></div>
 </form>`,

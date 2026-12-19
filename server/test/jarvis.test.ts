@@ -4,9 +4,11 @@ import {
   claudeCallback,
   claudeClientId,
   claudeCodeClientId,
+  fallbackClientId,
   findClient,
   jarvisClientId,
 } from '../src/oauth/clients.js';
+import { password } from './helpers.js';
 import { connectorApp, publicUrl } from './mcp-helpers.js';
 
 const verifier = 'v'.repeat(43);
@@ -188,5 +190,93 @@ describe("Jarvis's tokens", () => {
     expect(await errorOf(await exchange({ client_id: claudeClientId }))).toEqual([400, 'invalid_grant']);
     const tokens = (await (await exchange({})).json()) as Tokens;
     expect(await errorOf(await t.refresh(tokens.refresh_token))).toEqual([400, 'invalid_grant']);
+  });
+});
+
+describe('disconnecting one assistant', () => {
+  const disconnect = (t: App, fields: Record<string, string>) =>
+    t.form('/oauth/disconnect', { username: 'owner', password, ...fields });
+
+  /** Claude, Claude by its fallback id, and Jarvis, each with a way to see if it still works. */
+  async function connectAll(t: App) {
+    const claude = await t.connect();
+    const fallback = { client_id: fallbackClientId };
+    const approved = await t.approve(t.params(verifier, fallback));
+    const byHand = (await (
+      await t.exchange(t.codeOf(approved), verifier, fallback)
+    ).json()) as Tokens;
+    const jarvis = await connectJarvis(t);
+    const works = async (tokens: Tokens, clientId: string) => {
+      const call = (await t.rpc(tokens.access_token, 'tools/list')).status;
+      const refresh = (await t.refresh(tokens.refresh_token, { client_id: clientId })).status;
+      expect([[200, 200], [401, 400]]).toContainEqual([call, refresh]);
+      return call === 200;
+    };
+    return async () => ({
+      claude: await works(claude, claudeClientId),
+      byHand: await works(byHand, fallbackClientId),
+      jarvis: await works(jarvis, jarvisClientId),
+    });
+  }
+
+  it.each([
+    ['jarvis', { claude: true, byHand: true, jarvis: false }, 'Jarvis can no longer use your tasks.'],
+    ['claude', { claude: false, byHand: false, jarvis: true }, 'Claude can no longer use your tasks.'],
+    ['all', { claude: false, byHand: false, jarvis: false }, 'Claude and Jarvis can no longer'],
+  ])('%s: only what was chosen, at once', async (app, left, text) => {
+    const t = await connectorApp();
+    const working = await connectAll(t);
+    const done = await disconnect(t, { app });
+    expect(done.status).toBe(200);
+    expect(await done.text()).toContain(text);
+    expect(await working()).toEqual(left);
+  });
+
+  it('a page from before there was a choice ends everything', async () => {
+    const t = await connectorApp();
+    const working = await connectAll(t);
+    expect((await disconnect(t, {})).status).toBe(200);
+    expect(await working()).toEqual({ claude: false, byHand: false, jarvis: false });
+  });
+
+  it('an unknown choice or a wrong password ends nothing', async () => {
+    const t = await connectorApp();
+    const working = await connectAll(t);
+    for (const app of ['other', '', 'toString']) {
+      const response = await disconnect(t, { app });
+      expect(response.status, app).toBe(400);
+      expect(await response.text()).toContain('role="alert">Which assistant?');
+    }
+    expect((await disconnect(t, { app: 'jarvis', password: 'wrong' })).status).toBe(403);
+    expect(await working()).toEqual({ claude: true, byHand: true, jarvis: true });
+  });
+
+  it("leaves other people's connections alone", async () => {
+    const t = await connectorApp();
+    await t.addAccount('Friend');
+    const friend = await connectJarvis(t, 'tasks:read', 'friend');
+    await disconnect(t, { app: 'jarvis' });
+    expect((await t.rpc(friend.access_token, 'tools/list')).status).toBe(200);
+  });
+
+  it('also ends a sign-in that was not finished yet', async () => {
+    const t = await connectorApp();
+    const code = t.codeOf(await t.approve(t.params(verifier, asJarvis)));
+    await disconnect(t, { app: 'jarvis' });
+    expect(await errorOf(await t.exchange(code, verifier, asJarvis))).toEqual([400, 'invalid_grant']);
+  });
+
+  it('asks which one, choosing nothing by itself', async () => {
+    const t = await connectorApp();
+    const choices = (page: string) =>
+      [...page.matchAll(/name="app" value="(\w+)" required( checked)?/g)].map((m) => [m[1], !!m[2]]);
+    const english = await (await t.on.request('/oauth/disconnect')).text();
+    expect(choices(english)).toEqual([['claude', false], ['jarvis', false], ['all', false]]);
+    expect(english).toContain('Which assistant?');
+    const inArabic = await (await t.on.request('/oauth/disconnect', { headers: arabic })).text();
+    expect(choices(inArabic)).toHaveLength(3);
+    expect(inArabic).toContain('أي مساعد؟');
+    const again = await (await disconnect(t, { app: 'jarvis', password: 'wrong' })).text();
+    expect(choices(again)).toEqual([['claude', false], ['jarvis', true], ['all', false]]);
   });
 });
