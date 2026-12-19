@@ -442,10 +442,11 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 ## 7. Progress Log
 
 ### Where we left off (2026-12-19, M25 Jarvis)
-- **Status for a new chat:** M25 is built on the branch `t3/add-jarvis-oauth-client`, not pushed, merged or deployed yet. The apps are unchanged.
+- **Status for a new chat:** M25 is built and pushed on the branch `t3/add-jarvis-oauth-client`, not merged or deployed yet. The apps are unchanged.
 - **Checked:** 474 server tests (+7 live storage tests skipped), the old ones unedited, and the type check. With the built server on a throwaway local database: a real sign-in in Chrome back to `127.0.0.1:8750`, `list_tasks`, and disconnecting Jarvis alone while a connection with Claude Code's client id went on working (made by a script, not by Claude Code itself). Reviewed by its author only, for bugs and security; nothing found.
 - **Not checked:** the live server (whether the connector is on there: `POST <server>/mcp` answers 404 when off, 401 when on), Jarvis itself, and the app's tests (the app is unchanged). The new Arabic texts in `server/src/oauth/pages.ts` need the maintainer's eye.
-- **Next:** the maintainer's OK to push and merge; then sign Jarvis in as Read only, disconnect only Jarvis, see that Claude still works, and connect Jarvis again with changes. To take it out: disconnect Jarvis first, then revert.
+- **Decided (2026-12-19):** only Claude and Jarvis may connect. Opening the connector to any MCP app was considered and turned down, because a stranger's app could then ask for access on the real sign-in page.
+- **Next:** the maintainer's OK to merge; then sign Jarvis in as Read only, disconnect only Jarvis, see that Claude still works, and connect Jarvis again with changes. To take it out: disconnect Jarvis first, then revert.
 
 ### Earlier (2026-12-18, M24 Claude connector)
 - **Status for a new chat:** the Claude connector (3.17) is built on the branch `m24-claude-connector`: steps 1 to 5 of its plan (switch and sign-in, read tools, write tools, repeats, docs and reviews). The maintainer approved merging and deploying it **with the connector off** on 2026-12-18. Whether it is on: `POST <server>/mcp` answers 404 when off, 401 when on. The apps are unchanged.
