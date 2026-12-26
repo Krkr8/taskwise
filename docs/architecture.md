@@ -170,6 +170,17 @@ Skip button and skipped look. The mockups each design follows are in `design/m13
 `opensNewTaskDetails` in `ui/shared/tasks/task_actions.dart`, which reads the "Open details of a
 new task" setting.
 
+**Quick add (M29).** `readQuickAdd` (`shared/lib/src/logic/quick_add.dart`) reads a date and a time
+out of the typed line, in English and Arabic; its test file is the list of what it reads and what it
+must leave alone, so a new phrase starts there. `QuickAddEntry` in `ui/shared/tasks/add_task.dart`
+does the rest for every design (shows the date, adds the task, opens it), and a design's
+`QuickAddField` only draws the field in `buildField`. Tasks are added with `addTask` in the same
+file, which gives one with a time the default reminder.
+
+**Search.** `TaskFilter` looks through a task's title, its notes and `TaskEntry.searchText` (the names
+of its subtasks and tags). Both sides go through `foldText` (`shared/lib/src/logic/text_fold.dart`),
+which gives Arabic one spelling; any new search should use it too.
+
 **How a design finds a file.** A design folder holds only the files that design changed. For any other file it uses Classic's copy, and otherwise the one in `shared/`. For example, Lapis has no task toolbar of its own, so its task list imports `designs/classic/tasks/task_filters.dart`, and every design imports the reminder editor from `shared/tasks/reminder_editor.dart` (Brutal passes its own look for the map picker). Shared files never import from a design folder.
 
 **Themes do most of the work.** Shared screens take their colours, fonts and shapes from the current design's theme, so the sign-in page looks right in every design without four copies.

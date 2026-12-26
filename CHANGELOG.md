@@ -9,9 +9,12 @@ When a version is released, its section becomes the text of the draft GitHub rel
 ### Added
 
 - **Ask for an invite.** Someone without an account can ask for one on the sign-in page, with their name and email address. The person who runs the server gets an email and answers it with an invite link. The server needs [two settings](docs/self-hosting.md#let-people-ask-for-an-invite) for this, and doesn't keep the name or the address.
+- **Type the date with the task.** "Math homework tomorrow 5pm" in the quick-add field adds "Math homework", due tomorrow at 5 PM. It works in English and Arabic: today, Friday, next week, in 3 days, 26 December, at 5, 17:30 and more. The date shows under the field before you press Enter. Tap its × to keep the words in the title.
+- **Search finds more.** It also looks in subtasks and tags, and finds Arabic words however they are spelled ("أحمد" and "احمد", "مدرسة" and "مدرسه"), in your tasks and in the Lists tab.
 
 ### Fixed
 
+- A task you add at an hour in the calendar now gets your default reminder, like other tasks with a time.
 - **Edits are no longer lost when your devices' clocks differ.** If one device's clock was behind, changing a task that another device had just changed could be dropped by the server, and the devices then showed different things. Update every device.
 - **The server's nightly copy can be restored.** `npm run nightly` saves one as a file that **Settings → Backup → Import** reads, also for an encrypted account on a device that has its key. See [Backups](docs/self-hosting.md#backups).
 

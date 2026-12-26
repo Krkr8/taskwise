@@ -2,6 +2,7 @@ import '../models/enums.dart';
 import '../models/local_date.dart';
 import 'task_entry.dart';
 import 'task_grouping.dart';
+import 'text_fold.dart';
 
 /// Filters for the task list. Facets combine with AND; values inside one
 /// facet combine with OR (e.g. category A or B, and priority high).
@@ -13,7 +14,8 @@ final class TaskFilter {
     this.tagIds = const {},
   });
 
-  /// Case-insensitive search in title and notes.
+  /// Searched for in the title, the notes, the subtasks and the tags,
+  /// ignoring case and Arabic spelling variants ([foldText]).
   final String text;
   final Set<String> categoryIds;
   final Set<Priority> priorities;
@@ -33,10 +35,11 @@ final class TaskFilter {
 
   bool matches(TaskEntry entry) {
     final task = entry.task;
-    final query = text.trim().toLowerCase();
+    final query = foldText(text.trim());
     if (query.isNotEmpty &&
-        !task.title.toLowerCase().contains(query) &&
-        !task.notes.toLowerCase().contains(query)) {
+        !foldText(task.title).contains(query) &&
+        !foldText(task.notes).contains(query) &&
+        !foldText(entry.searchText).contains(query)) {
       return false;
     }
     if (categoryIds.isNotEmpty && !categoryIds.contains(task.categoryId)) {

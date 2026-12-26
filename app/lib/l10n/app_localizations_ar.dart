@@ -2083,6 +2083,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get quickAddSubmitTooltip => 'إضافة المهمة (Enter)';
 
   @override
+  String get quickAddNoDate => 'ليس تاريخًا: أبقِ الكلمات في العنوان';
+
+  @override
   String get todayOverview => 'تركيز اليوم';
 
   @override

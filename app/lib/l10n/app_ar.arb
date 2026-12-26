@@ -542,6 +542,7 @@
   "progressSummary": "{done} من {total} مكتملة",
   "progressAllDone": "أنجزت جميع مهام اليوم!",
   "quickAddSubmitTooltip": "إضافة المهمة (Enter)",
+  "quickAddNoDate": "ليس تاريخًا: أبقِ الكلمات في العنوان",
   "todayOverview": "تركيز اليوم",
   "statOpen": "متبقية: {count}",
   "statOverdue": "متأخرة: {count}",

@@ -102,11 +102,11 @@ Each task has:
 - Created/updated timestamps, soft-delete (tombstone) for sync
 
 ### 3.2 Views
-- **List view:** groups: Overdue, Today, Tomorrow, This week, Later, No date, Completed (collapsible). Filter by category, priority, tag; search by text; sort options.
+- **List view:** groups: Overdue, Today, Tomorrow, This week, Later, No date, Completed (collapsible). Filter by category, priority, tag; search by text (title, notes, subtasks and tags, in any Arabic spelling; M29); sort options.
 - **Weekly calendar view:** 7 columns, week starts on the day chosen in settings (**default Sunday**). Timed tasks placed at their time, all-day tasks in a top row. Swipe/arrow to previous/next week, "Today" button. Tap a day to add a task on that day. Drag a task to another day/time (desktop) — nice to have.
   - Same layout on every platform, phone included (maintainer's choice, 2026-10-30): header "Month Year · This week" and today's column outlined in the accent colour. **No hour timeline** (changed at the maintainer's request, 2026-10-30): each day column is a list of its tasks, all-day tasks first, then timed ones in time order, each chip showing its time above the title. Tap a day header or the empty part of a column to add a task that day. Upcoming repeats show faded.
 - **Monthly calendar view** (added in M3 at the maintainer's request, all platforms): 6-week grid from the week-start day; task chips per day (coloured dots on narrow screens) with "+N"; tapping a day opens its agenda (side panel on wide screens, bottom sheet on phones). The Calendar tab switches between week and month.
-- Quick add: a single input field on all views (title + Enter); details editable after.
+- Quick add: a single input field on all views (title + Enter); details editable after. It reads dates typed in it (M29, section 3.20).
 - Task detail / edit screen or side panel (side panel on wide screens, full screen on phone).
 
 ### 3.3 Reminders
@@ -264,6 +264,13 @@ Two types, a task can mix both:
 - "Ask for an invite" on the sign-in page: the server's address, a name and an email address. The server emails the owner (`INVITE_REQUESTS_TO`), whose reply goes straight to the person; the owner makes the link in People as always.
 - Maintainer's choices (2026-12-26): email only, no list of requests in the app and nothing stored on the server; Resend sends the emails; the form is in the app, not on a web page of its own.
 - Off without `RESEND_API_KEY` and `INVITE_REQUESTS_TO`; the app then says to ask the person directly. The owner's address is never shown to anyone. 3 requests an hour per IP address, 20 a day in total.
+
+### 3.20 Dates in quick add, and search (M29)
+- "Math homework tomorrow 5pm" and "واجب الرياضيات غدا الساعة ٥ مساء" add "Math homework" and "واجب الرياضيات", due tomorrow at 17:00, in every design. The date shows under the field before Enter, with a × that keeps the words in the title.
+- **What is read:** today, tonight, tomorrow, the day after tomorrow; weekdays (the coming one, never today; "next Friday" is the next week's); next week and next month (their first day); in 3 days/weeks/months/hours/minutes; 26 December, Dec 26th 2027, 2026-12-26; 5pm, 17:30, at 5, noon. Arabic has the same, with both sets of month names, Arabic digits, and بكرة and باجر. Numbers like 5/6 are left alone: the day and the month can't be told apart.
+- **Careful on purpose:** the words count only at the end of the line, or the plain ones at its start; the other half (the time or the date) may then stand in the middle. "Every Monday", "food for tomorrow", "Black Friday" and "صلاة الجمعة" stay titles. "At 5" is 17:00, "at 9" is 9:00, or 21:00 if it's for today and 9:00 has passed. A time without a date is today's, or tomorrow's once it has passed. No repeats and no reminders are read.
+- A task that gets its time this way, or by adding it at an hour in the calendar, gets the default reminder (3.5), as one that gets its time in the details always did.
+- **Search** ignores how Arabic is spelled (أ/ا, ة/ه, ى/ي, vowel marks, digits), for tasks and in the Lists tab, and looks in the names of subtasks and tags too.
 
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
@@ -434,6 +441,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - Asked for on 2026-12-26 after a review of the whole project: one milestone and one pull request per stage, which the maintainer merges. The stages, what was decided and what was turned down: `docs/superpowers/plans/2026-12-26-m26-m35-review-improvements.md`.
 - **M26 Safety fixes, done when:** a test with one clock behind shows the lost edit and passes with the fix, for every kind of record; a nightly copy can be imported in the app, sealed or not; the setup secret has a rate limit; CI builds the Windows and Linux apps.
 - **M27 Ask for an invite, done when:** a request from the sign-in page arrives in the owner's mailbox and a reply goes to the person; a server without the settings, or an older one, says so in the app; the server stores and logs nothing about the person; the limits have tests.
+- **M29 Faster adding and finding, done when:** the lines in `shared/test/logic/quick_add_test.dart` (English and Arabic, also those that must stay titles) give the expected tasks; every design shows the date before the task is added; search finds a subtask, a tag and another Arabic spelling.
 
 ---
 
@@ -451,14 +459,21 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-26, M27 ask for an invite)
-- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26 and M27 are built and wait for the maintainer to merge them. M27's branch `m27-ask-for-an-invite` stands on M26's.
+### Where we left off (2026-12-26, M29 faster adding and finding)
+- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are built and wait for the maintainer to merge them, in that order: each branch stands on the one before.
+- **M28 (add a device) is built but not pushed:** its branch `m28-add-a-device` is only on the Windows PC. It has migration 13, so the backup comes first (`cd server && npm run backup` on the maintainer's Fedora machine, the migration on that copy, the row counts compared).
+- **M29:** section 3.20. No migration and no new package. `readQuickAdd` and `foldText` in `shared/`; the four designs' quick-add fields share `QuickAddEntry` (`ui/shared/tasks/add_task.dart`), and their four copies of the calendar's "Add a task on" are one.
+- **Also fixed:** a task added at an hour in the calendar didn't get the default reminder.
+- **Checked on the Windows PC:** 916 app tests pass, 6 are skipped, and 2 fail (`openssl_signature_test` and "Settings → About checks for updates"), which fail there without the change too. 368 shared tests pass, 11 are skipped. The analyzer is clean. The server is unchanged. Pictures of the new field in all four designs, in English and Arabic, were looked at. Not tried on a real phone.
+- **Next:** M30, reminders and assistants.
+
+### Earlier (2026-12-26, M27 ask for an invite)
+- M27's branch `m27-ask-for-an-invite` stands on M26's.
 - **M27:** section 3.18. No database migration and no new package. The limits of photo links and Claude's calls now use the same helper (`countRequest`).
 - **The maintainer still has to** set up Resend and put `RESEND_API_KEY` and `INVITE_REQUESTS_TO` in Vercel (`docs/self-hosting.md`, "Let people ask for an invite"). Until then the app says that the server doesn't take requests.
 - **Also fixed:** two tests of the encrypted reminder plan failed on a busy computer, because they took the plan sent before encryption was on for the one after.
 - **Checked on the same Windows PC as M26:** 906 app tests (897 before) and 488 server tests (476 before); the same four fail there because of Windows.
 - **Not checked:** a real email through Resend.
-- **Next:** M28, add a device. It needs migration 13: before its branch is pushed, the maintainer runs `cd server && npm run backup` on the Fedora machine and the migration is tried on that copy.
 
 ### Earlier (2026-12-26, M26 safety fixes)
 - **Status for a new chat:** the maintainer approved a plan of ten stages, M26 to M35 (`docs/superpowers/plans/2026-12-26-m26-m35-review-improvements.md`). **Ask before adding any feature that isn't in it.** One pull request per stage; the maintainer merges, and the next stage starts without waiting. M26 is built, on the branch `m26-safety-fixes`.
@@ -592,6 +607,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M23 Import security fix | ✅ Done (v2.0.1, build 32) | 2026-12-11 | Backups and pulled records can only change the four shared settings (the server address and device id stay this device's own); radius clamped. |
 | M26 Safety fixes | ✅ Built, not released | 2026-12-26 | Edits are stamped after the version they change, for every record type (12 new tests, with one clock behind); nightly copies in the app's backup format, with `npm run nightly` and an import that opens sealed records; a rate limit on the setup secret; package updates and Dependabot; CI builds Windows and Linux. |
 | M27 Ask for an invite | ✅ Built, not released | 2026-12-26 | A form on the sign-in page emails the server's owner through Resend; nothing stored; limits per IP address and per day; the app explains servers that don't take requests. |
+| M29 Faster adding and finding | ✅ Built, not released | 2026-12-26 | Dates and times typed in quick add, English and Arabic, shown before the task is added (all designs); search in subtasks and tags and in any Arabic spelling; the calendar's add gives the default reminder. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

@@ -651,6 +651,7 @@
   "@progressSummary": { "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } } },
   "progressAllDone": "All tasks completed for today!",
   "quickAddSubmitTooltip": "Add task (Enter)",
+  "quickAddNoDate": "Not a date: keep the words in the title",
   "todayOverview": "Today's Focus",
   "statOpen": "{count} open",
   "@statOpen": { "placeholders": { "count": { "type": "int" } } },

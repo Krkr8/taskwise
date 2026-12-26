@@ -73,8 +73,17 @@ extension TaskLabels on AppLocalizations {
   String? dueLabel(Task task, LocalDate today, TimeFormat format) {
     final date = task.dueDate;
     if (date == null) return null;
+    return whenLabel(date, task.dueTimeMinutes, today, format);
+  }
+
+  /// A date with its time, if it has one ([minutes] after midnight).
+  String whenLabel(
+    LocalDate date,
+    int? minutes,
+    LocalDate today,
+    TimeFormat format,
+  ) {
     final day = relativeDate(date, today);
-    final minutes = task.dueTimeMinutes;
     if (minutes == null) return day;
     return '$day$_listSeparator${clockTime(minutes, format)}';
   }
