@@ -583,6 +583,11 @@ void main() {
           );
     }
 
+    /// Waits for the plan after [turnOn]. Not for the number of uploads: a
+    /// slow computer may have uploaded one before, which turning encryption
+    /// on deletes from the server.
+    Future<void> sealedPlan() => _until(() => server.pushPlans.isNotEmpty);
+
     Future<Map<String, Object?>> opened(Object? title) async => jsonDecode(
       await Vault.openText(title! as String, await vault.pushKey()),
     ) as Map<String, Object?>;
@@ -633,7 +638,7 @@ void main() {
       addWebDevice('web1');
       await signInAndStart();
       await turnOn();
-      await _until(() => server.pushPlanUploads > 0);
+      await sealedPlan();
       final uploads = server.pushPlanUploads;
       await container.read(syncControllerProvider.notifier).syncNow();
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -655,7 +660,7 @@ void main() {
       );
       await signInAndStart();
       await turnOn();
-      await _until(() => server.pushPlanUploads > 0);
+      await sealedPlan();
       final title = server.pushPlans['web1']!.single['title']! as String;
       expect(title.length, lessThanOrEqualTo(2000));
       expect((await opened(title))['title'], '${'😀' * 99}…');
