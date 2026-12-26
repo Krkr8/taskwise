@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 import 'package:uuid/uuid.dart';
 
@@ -20,6 +21,25 @@ abstract class RepositoryBase {
 
   /// Current time in UTC.
   DateTime now() => _clock().toUtc();
+
+  /// [changes] to a stored row as an edit made on this device: with this
+  /// device's id, and stamped [at] (default now) or, when the stored version
+  /// is from later, just after it.
+  ///
+  /// Clocks differ, so a version from another device can be ahead of this
+  /// clock. Stamped with plain now(), an edit of it would lose
+  /// last-write-wins against the very version it changes: the server would
+  /// refuse it, and the devices would stay different. The comparison is in
+  /// the SQL, so an update of many rows stamps each after its own version.
+  Insertable<D> edited<D>(Insertable<D> changes, {DateTime? at}) =>
+      RawValuesInsertable({
+        ...changes.toColumns(true),
+        'updated_at': FunctionCallExpression<int>('MAX', [
+          const CustomExpression<int>('updated_at + 1'),
+          Variable.withInt((at ?? now()).millisecondsSinceEpoch),
+        ]),
+        'updated_by_device': Variable.withString(deviceId),
+      });
 
   /// Today's date on this device.
   LocalDate today() => LocalDate.fromDateTime(_clock());

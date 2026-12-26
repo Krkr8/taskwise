@@ -4,8 +4,10 @@ import type { AccountRow } from '../accounts.js';
 import { usernameKey } from '../accounts.js';
 import { clientIp, type AppDeps, type AppEnv } from '../context.js';
 import { ApiError } from '../errors.js';
+import { log } from '../log.js';
 import { verifyPassword } from './password.js';
 import { LoginRateLimit } from './rateLimit.js';
+import { secretsEqual } from './tokens.js';
 
 /** The rate limit keys of a login or password check. */
 export function loginKeys(c: Context<AppEnv>, username: string): string[] {
@@ -27,6 +29,36 @@ export async function checkRateLimit(
     { 'Retry-After': String(seconds) },
   );
 }
+
+/**
+ * Checks the server's setup secret, which makes the owner's account and
+ * resets its password. A wrong one is 403 `forbidden` and counts as a failed
+ * login, per address and for the secret itself, so it can't be guessed from
+ * many addresses either.
+ */
+export async function confirmSetupSecret(
+  c: Context<AppEnv>,
+  deps: AppDeps,
+  secret: string,
+): Promise<void> {
+  if (!deps.setupSecret) throw setupDisabled();
+  const limit = new LoginRateLimit(c.get('db'), deps.now);
+  const keys = [`ip:${clientIp(c)}`, 'setup-secret'];
+  await checkRateLimit(limit, keys);
+  if (!secretsEqual(secret, deps.setupSecret)) {
+    await limit.recordFailure(keys);
+    log('warn', 'setup_wrong_secret', { ip: clientIp(c) });
+    throw new ApiError(403, 'forbidden', 'Wrong setup secret.');
+  }
+  await limit.reset(keys);
+}
+
+export const setupDisabled = () =>
+  new ApiError(
+    503,
+    'setup_disabled',
+    'Account setup is disabled: SETUP_SECRET is not set on the server.',
+  );
 
 /**
  * A signed-in person types their password again for something that matters.

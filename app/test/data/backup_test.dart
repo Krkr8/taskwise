@@ -8,6 +8,7 @@ import 'package:taskwise/data/repositories/lesson_repository.dart';
 import 'package:taskwise/data/repositories/list_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
+import 'package:taskwise/encryption/vault.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import 'test_db.dart';
@@ -138,6 +139,63 @@ void main() {
       await db.close();
     },
   );
+
+  group("the server's nightly copy", () {
+    final task = {
+      'id': 't1',
+      'title': 'Water the plants',
+      'createdAt': '2026-12-25T10:00:00.000Z',
+      'updatedAt': '2026-12-25T10:00:00.000Z',
+      'updatedByDevice': 'phone',
+      'deleted': false,
+    };
+    // As server/scripts/nightly.ts writes it.
+    String copy(Map<String, Object?> record) => jsonEncode({
+      'format': 'taskwise-backup',
+      'version': 1,
+      'createdAt': '2026-12-26T03:00:00.000Z',
+      'records': [
+        {'type': 'task', 'record': record},
+      ],
+    });
+
+    test('is imported', () async {
+      final db = openTestDatabase();
+      final report = await Backup(db, deviceId: 'd').import(copy(task));
+      expect(report, (added: 1, updated: 0, kept: 0, skipped: 0));
+      final restored = await TaskRepository(db, deviceId: 'd').getTask('t1');
+      expect(restored?.title, 'Water the plants');
+      await db.close();
+    });
+
+    test('of an encrypted account opens with its key only', () async {
+      final vault = (await createVault('correct horse battery')).vault;
+      final other = (await createVault('another long secret')).vault;
+      final sealed = copy(await vault.seal('task', task));
+      expect(sealed, isNot(contains('Water')));
+
+      final db = openTestDatabase();
+      for (final wrong in [null, other]) {
+        final report = await Backup(
+          db,
+          deviceId: 'd',
+          vault: wrong,
+        ).import(sealed);
+        expect(report, (added: 0, updated: 0, kept: 0, skipped: 1));
+      }
+      expect(await db.select(db.tasks).get(), isEmpty);
+
+      final report = await Backup(
+        db,
+        deviceId: 'd',
+        vault: vault,
+      ).import(sealed);
+      expect(report, (added: 1, updated: 0, kept: 0, skipped: 0));
+      final restored = await TaskRepository(db, deviceId: 'd').getTask('t1');
+      expect(restored?.title, 'Water the plants');
+      await db.close();
+    });
+  });
 
   test('lists are in the backup', () async {
     final a = openTestDatabase();

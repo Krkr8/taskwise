@@ -423,18 +423,17 @@ class SettingsRepository extends RepositoryBase {
       synced == SettingKeys.synced.contains(key),
       '$key: add it to SettingKeys.synced, or mark it device only',
     );
+    final row = SettingsCompanion.insert(
+      id: key,
+      value: value,
+      synced: Value(synced),
+      updatedAt: now(),
+      deleted: const Value(false),
+      updatedByDevice: Value(deviceId),
+    );
     return db
         .into(db.settings)
-        .insertOnConflictUpdate(
-          SettingsCompanion.insert(
-            id: key,
-            value: value,
-            synced: Value(synced),
-            updatedAt: now(),
-            deleted: const Value(false),
-            updatedByDevice: Value(deviceId),
-          ),
-        );
+        .insert(row, onConflict: DoUpdate((_) => edited(row)));
   }
 
   static AppSettings _parse(List<SettingRow> rows) {

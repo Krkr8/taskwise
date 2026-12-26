@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/api.js';
+import { loginWindowMs } from '../src/auth/rateLimit.js';
 import { Database } from '../src/db/client.js';
 import { password, setupSecret, testApp } from './helpers.js';
 
@@ -36,6 +37,20 @@ describe('setup', () => {
     const response = await request('POST', '/auth/setup', { body: '{nope' });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('bad_request');
+  });
+
+  it('refuses a wrong secret, and too many of them', async () => {
+    const { request, clock } = await testApp();
+    const setup = (secret: string) =>
+      request('POST', '/auth/setup', {
+        body: { setupSecret: secret, username: 'owner', password },
+      });
+    for (let i = 0; i < 5; i++) expect((await setup('wrong')).status).toBe(403);
+    const blocked = await setup(setupSecret);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('rate_limited');
+    clock.now += loginWindowMs;
+    expect((await setup(setupSecret)).status).toBe(201);
   });
 
   it('stores an argon2id hash, not the password', async () => {

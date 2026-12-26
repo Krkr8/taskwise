@@ -95,20 +95,33 @@ export async function pruneBackups(dir: string, keep: number): Promise<void> {
   }
 }
 
-async function main(): Promise<void> {
+/** The server's database: DATABASE_URL and DATABASE_AUTH_TOKEN. */
+export function serverDatabase(): Client {
   const url = process.env['DATABASE_URL'];
   const authToken = process.env['DATABASE_AUTH_TOKEN'];
   if (!url) throw new Error('DATABASE_URL is not set.');
+  return createClient(authToken ? { url, authToken } : { url });
+}
+
+/** The folder for backups on this computer (BACKUP_DIR), for its owner only. */
+export async function backupFolder(): Promise<string> {
   // Files this process creates are for their owner only.
   process.umask(0o077);
   const dir =
     process.env['BACKUP_DIR'] ?? join(homedir(), '.local/share/taskwise-backups');
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await chmod(dir, 0o700);
-  const time = new Date().toISOString().replace(/\.\d+Z$/, 'Z').replaceAll(':', '-');
-  const file = join(dir, `taskwise-${time}.db`);
+  return dir;
+}
 
-  const from = createClient(authToken ? { url, authToken } : { url });
+/** [time] for a file name: `2026-12-26T03-00-00Z`. */
+export const fileTime = (time: Date): string =>
+  time.toISOString().replace(/\.\d+Z$/, 'Z').replaceAll(':', '-');
+
+async function main(): Promise<void> {
+  const from = serverDatabase();
+  const dir = await backupFolder();
+  const file = join(dir, `taskwise-${fileTime(new Date())}.db`);
   const to = createClient({ url: pathToFileURL(file).href });
   try {
     const counts = await copyDatabase(from, to);

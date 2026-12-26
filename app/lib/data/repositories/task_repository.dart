@@ -110,19 +110,19 @@ class TaskRepository extends RepositoryBase {
   /// doesn't exist.
   Future<Task?> saveTask(Task task) async {
     await (db.update(db.tasks)..where((t) => t.id.equals(task.id))).write(
-      TasksCompanion(
-        title: Value(Task.validateTitle(task.title)),
-        notes: Value(task.notes),
-        dueDate: Value(task.dueDate),
-        dueTimeMinutes: Value(
-          task.dueDate == null ? null : task.dueTimeMinutes,
+      edited(
+        TasksCompanion(
+          title: Value(Task.validateTitle(task.title)),
+          notes: Value(task.notes),
+          dueDate: Value(task.dueDate),
+          dueTimeMinutes: Value(
+            task.dueDate == null ? null : task.dueTimeMinutes,
+          ),
+          priority: Value(task.priority),
+          categoryId: Value(task.categoryId),
+          recurrenceRule: Value(task.recurrenceRule),
+          notifyAllDevices: Value(task.notifyAllDevices),
         ),
-        priority: Value(task.priority),
-        categoryId: Value(task.categoryId),
-        recurrenceRule: Value(task.recurrenceRule),
-        notifyAllDevices: Value(task.notifyAllDevices),
-        updatedAt: Value(now()),
-        updatedByDevice: Value(deviceId),
       ),
     );
     return getTask(task.id);
@@ -143,13 +143,16 @@ class TaskRepository extends RepositoryBase {
     final task = await getTask(id);
     final rule = done ? RecurrenceRule.tryParse(task?.recurrenceRule) : null;
     await (db.update(db.tasks)..where((t) => t.id.equals(id))).write(
-      TasksCompanion(
-        done: Value(done),
-        skipped: Value(done && skipped),
-        completedAt: Value(done ? at : null),
-        recurrenceRule: rule == null ? const Value.absent() : const Value(null),
-        updatedAt: Value(at),
-        updatedByDevice: Value(deviceId),
+      edited(
+        TasksCompanion(
+          done: Value(done),
+          skipped: Value(done && skipped),
+          completedAt: Value(done ? at : null),
+          recurrenceRule: rule == null
+              ? const Value.absent()
+              : const Value(null),
+        ),
+        at: at,
       ),
     );
     if (task == null || rule == null) return const Completion();
@@ -270,16 +273,7 @@ class TaskRepository extends RepositoryBase {
     if (nextDate == null) return null;
 
     final nextId = derivedId('${task.id}/${nextDate.toIso()}');
-    var at = stamp ?? now();
-    // Bringing back a removed copy (Undo, then completing again or a
-    // roll-over) must be newer than its removal, or the other devices,
-    // which have the removal, would keep theirs.
-    final existing = await getTask(nextId);
-    if (existing != null &&
-        existing.deleted &&
-        !at.isAfter(existing.updatedAt)) {
-      at = existing.updatedAt.add(const Duration(milliseconds: 1));
-    }
+    final at = stamp ?? now();
     final next = Task(
       id: nextId,
       title: task.title,
@@ -294,7 +288,7 @@ class TaskRepository extends RepositoryBase {
       updatedAt: at,
       updatedByDevice: deviceId,
     );
-    await _insertOrRevive(db.tasks, toCompanion(next));
+    await _insertOrRevive(db.tasks, toCompanion(next), at: at);
 
     final subtasks = await (db.select(
       db.subtasks,
@@ -312,6 +306,7 @@ class TaskRepository extends RepositoryBase {
             updatedByDevice: deviceId,
           ),
         ),
+        at: at,
       );
     }
     final tagIds =
@@ -330,6 +325,7 @@ class TaskRepository extends RepositoryBase {
           deleted: const Value(false),
           updatedByDevice: Value(deviceId),
         ),
+        at: at,
       );
     }
 
@@ -350,6 +346,7 @@ class TaskRepository extends RepositoryBase {
           deleted: const Value(false),
           updatedByDevice: Value(deviceId),
         ),
+        at: at,
       );
     }
 
@@ -380,23 +377,29 @@ class TaskRepository extends RepositoryBase {
             updatedByDevice: deviceId,
           ),
         ),
+        at: at,
       );
     }
     return next.id;
   }
 
   /// Inserts [row], or writes it over an existing row with the same id only
-  /// when that row is a tombstone (a copy removed by Undo coming back). A
-  /// live row is left as it is: it's the same copy, made on another device
-  /// or earlier, and may have been changed since.
+  /// when that row is a tombstone (a copy removed by Undo coming back),
+  /// stamped [at] but after the removal ([edited]). A live row is left as it
+  /// is: it's the same copy, made on another device or earlier, and may have
+  /// been changed since.
   Future<void> _insertOrRevive<T extends SyncColumns, D>(
     TableInfo<T, D> table,
-    Insertable<D> row,
-  ) => db
+    Insertable<D> row, {
+    required DateTime at,
+  }) => db
       .into(table)
       .insert(
         row,
-        onConflict: DoUpdate((_) => row, where: (old) => old.deleted),
+        onConflict: DoUpdate(
+          (_) => edited(row, at: at),
+          where: (old) => old.deleted,
+        ),
       );
 
   /// Soft-deletes a task (tombstone). Its subtasks and tag links are left as
@@ -408,11 +411,7 @@ class TaskRepository extends RepositoryBase {
 
   Future<void> _setTaskDeleted(String id, {required bool deleted}) =>
       (db.update(db.tasks)..where((t) => t.id.equals(id))).write(
-        TasksCompanion(
-          deleted: Value(deleted),
-          updatedAt: Value(now()),
-          updatedByDevice: Value(deviceId),
-        ),
+        edited(TasksCompanion(deleted: Value(deleted))),
       );
 
   // ------------------------------------------------------------- subtasks
@@ -468,12 +467,9 @@ class TaskRepository extends RepositoryBase {
       });
 
   Future<void> _updateSubtask(String id, SubtasksCompanion changes) =>
-      (db.update(db.subtasks)..where((s) => s.id.equals(id))).write(
-        changes.copyWith(
-          updatedAt: Value(now()),
-          updatedByDevice: Value(deviceId),
-        ),
-      );
+      (db.update(
+        db.subtasks,
+      )..where((s) => s.id.equals(id))).write(edited(changes));
 
   // ----------------------------------------------------------------- tags
 
@@ -530,46 +526,43 @@ class TaskRepository extends RepositoryBase {
 
   /// Makes [tagIds] the exact set of tags on a task. Removed links are
   /// tombstoned; re-added links revive their old row instead of duplicating.
-  Future<void> setTaskTags(String taskId, Set<String> tagIds) =>
-      db.transaction(() async {
-        final links = await (db.select(
+  Future<void> setTaskTags(
+    String taskId,
+    Set<String> tagIds,
+  ) => db.transaction(() async {
+    final links = await (db.select(
+      db.taskTags,
+    )..where((l) => l.taskId.equals(taskId))).get();
+    // Live links first, so an existing live link is the one we keep.
+    links.sort((a, b) => (a.deleted ? 1 : 0) - (b.deleted ? 1 : 0));
+    final at = now();
+    final linkedTagIds = <String>{};
+    for (final link in links) {
+      // Keep exactly one live link per wanted tag; tombstone the rest.
+      final keep = tagIds.contains(link.tagId) && linkedTagIds.add(link.tagId);
+      final shouldBeDeleted = !keep;
+      if (link.deleted != shouldBeDeleted) {
+        await (db.update(
           db.taskTags,
-        )..where((l) => l.taskId.equals(taskId))).get();
-        // Live links first, so an existing live link is the one we keep.
-        links.sort((a, b) => (a.deleted ? 1 : 0) - (b.deleted ? 1 : 0));
-        final at = now();
-        final linkedTagIds = <String>{};
-        for (final link in links) {
-          // Keep exactly one live link per wanted tag; tombstone the rest.
-          final keep =
-              tagIds.contains(link.tagId) && linkedTagIds.add(link.tagId);
-          final shouldBeDeleted = !keep;
-          if (link.deleted != shouldBeDeleted) {
-            await (db.update(
-              db.taskTags,
-            )..where((l) => l.id.equals(link.id))).write(
-              TaskTagsCompanion(
-                deleted: Value(shouldBeDeleted),
-                updatedAt: Value(at),
-                updatedByDevice: Value(deviceId),
-              ),
-            );
-          }
-        }
-        for (final tagId in tagIds.difference(linkedTagIds)) {
-          await db
-              .into(db.taskTags)
-              .insert(
-                TaskTagsCompanion.insert(
-                  id: newId(),
-                  taskId: taskId,
-                  tagId: tagId,
-                  updatedAt: at,
-                  updatedByDevice: Value(deviceId),
-                ),
-              );
-        }
-      });
+        )..where((l) => l.id.equals(link.id))).write(
+          edited(TaskTagsCompanion(deleted: Value(shouldBeDeleted)), at: at),
+        );
+      }
+    }
+    for (final tagId in tagIds.difference(linkedTagIds)) {
+      await db
+          .into(db.taskTags)
+          .insert(
+            TaskTagsCompanion.insert(
+              id: newId(),
+              taskId: taskId,
+              tagId: tagId,
+              updatedAt: at,
+              updatedByDevice: Value(deviceId),
+            ),
+          );
+    }
+  });
 
   // ------------------------------------------------- device targeting
 
@@ -596,11 +589,7 @@ class TaskRepository extends RepositoryBase {
   }) => db.transaction(() async {
     final at = now();
     await (db.update(db.tasks)..where((t) => t.id.equals(taskId))).write(
-      TasksCompanion(
-        notifyAllDevices: Value(all),
-        updatedAt: Value(at),
-        updatedByDevice: Value(deviceId),
-      ),
+      edited(TasksCompanion(notifyAllDevices: Value(all)), at: at),
     );
     final wanted = all ? const <String>{} : deviceIds;
     final rows = await (db.select(
@@ -614,11 +603,7 @@ class TaskRepository extends RepositoryBase {
         await (db.update(
           db.taskTargetDevices,
         )..where((t) => t.id.equals(row.id))).write(
-          TaskTargetDevicesCompanion(
-            deleted: Value(!keep),
-            updatedAt: Value(at),
-            updatedByDevice: Value(deviceId),
-          ),
+          edited(TaskTargetDevicesCompanion(deleted: Value(!keep)), at: at),
         );
       }
     }

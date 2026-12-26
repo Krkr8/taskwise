@@ -54,16 +54,16 @@ class PlaceRepository extends RepositoryBase {
     String? Function()? address,
     int? radiusMeters,
   }) => (db.update(db.places)..where((p) => p.id.equals(id))).write(
-    PlacesCompanion(
-      name: name == null
-          ? const Value.absent()
-          : Value(Task.validateTitle(name)),
-      latitude: Value.absentIfNull(latitude),
-      longitude: Value.absentIfNull(longitude),
-      address: address == null ? const Value.absent() : Value(address()),
-      radiusMeters: Value.absentIfNull(radiusMeters),
-      updatedAt: Value(now()),
-      updatedByDevice: Value(deviceId),
+    edited(
+      PlacesCompanion(
+        name: name == null
+            ? const Value.absent()
+            : Value(Task.validateTitle(name)),
+        latitude: Value.absentIfNull(latitude),
+        longitude: Value.absentIfNull(longitude),
+        address: address == null ? const Value.absent() : Value(address()),
+        radiusMeters: Value.absentIfNull(radiusMeters),
+      ),
     ),
   );
 
@@ -74,22 +74,19 @@ class PlaceRepository extends RepositoryBase {
     if (place == null) return;
     final at = now();
     await (db.update(db.places)..where((p) => p.id.equals(id))).write(
-      PlacesCompanion(
-        deleted: const Value(true),
-        updatedAt: Value(at),
-        updatedByDevice: Value(deviceId),
-      ),
+      edited(const PlacesCompanion(deleted: Value(true)), at: at),
     );
     await (db.update(
       db.reminders,
     )..where((r) => r.placeId.equals(id) & r.deleted.not())).write(
-      RemindersCompanion(
-        placeId: const Value(null),
-        latitude: Value(place.latitude),
-        longitude: Value(place.longitude),
-        label: Value(place.name),
-        updatedAt: Value(at),
-        updatedByDevice: Value(deviceId),
+      edited(
+        RemindersCompanion(
+          placeId: const Value(null),
+          latitude: Value(place.latitude),
+          longitude: Value(place.longitude),
+          label: Value(place.name),
+        ),
+        at: at,
       ),
     );
   });

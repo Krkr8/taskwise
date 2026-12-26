@@ -2,10 +2,14 @@ import type { Client } from '@libsql/client';
 
 export const backupsKept = 7;
 
+/** The app's backup file format (app/lib/data/backup.dart), so it can import a copy. */
+export const backupFormat = { format: 'taskwise-backup', version: 1 };
+
 /**
  * Saves a JSON copy of each account's synced records in the `backups` table
  * and keeps the newest [backupsKept] per account. Account and device rows
- * (password and token hashes) are not included.
+ * (password and token hashes) are not included. `npm run nightly`
+ * (scripts/nightly.ts) saves a copy as a file that the app imports.
  */
 export async function backup(
   db: Client,
@@ -30,6 +34,7 @@ async function backupAccount(
   });
   const seq = await db.execute("SELECT value FROM meta WHERE key = 'seq'");
   const data = JSON.stringify({
+    ...backupFormat,
     createdAt: new Date(now).toISOString(),
     seq: Number(seq.rows[0]?.['value'] ?? 0),
     records: result.rows.map((row) => ({

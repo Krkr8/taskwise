@@ -6,6 +6,16 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+### Fixed
+
+- **Edits are no longer lost when your devices' clocks differ.** If one device's clock was behind, changing a task that another device had just changed could be dropped by the server, and the devices then showed different things. Update every device.
+- **The server's nightly copy can be restored.** `npm run nightly` saves one as a file that **Settings → Backup → Import** reads, also for an encrypted account on a device that has its key. See [Backups](docs/self-hosting.md#backups).
+
+### Security
+
+- The server refuses more setup secrets after 5 wrong ones in 15 minutes, also while there is no account yet.
+- Updated server packages with known security problems. None of them could be used against Taskwise as far as we know.
+
 ## [2.0.1] - 2026-12-11
 
 A security fix for importing backups. Update every device.

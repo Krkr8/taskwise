@@ -687,7 +687,8 @@ class ListRepository extends RepositoryBase with JsonRecords {
       );
 
   /// Stores [json] as a record of [type], keeping fields the stored row
-  /// has and this version doesn't know.
+  /// has and this version doesn't know. A stored row's new version is always
+  /// stamped after the old one (see [edited]).
   Future<void> _put(String type, Map<String, Object?> json) async {
     final table = switch (type) {
       'list' => 'task_lists',
@@ -708,23 +709,22 @@ class ListRepository extends RepositoryBase with JsonRecords {
             .cast<String, Object?>(),
       ...json,
     };
+    final at = JsonFields.parseRequiredDateTime(json['updatedAt']);
+    Future<void> put<T extends Table, D>(
+      TableInfo<T, D> table,
+      Insertable<D> row,
+    ) => db
+        .into(table)
+        .insert(row, onConflict: DoUpdate((_) => edited(row, at: at)));
     switch (type) {
       case 'list':
-        await db
-            .into(db.taskLists)
-            .insertOnConflictUpdate(listCompanion(merged));
+        await put(db.taskLists, listCompanion(merged));
       case 'listItem':
-        await db
-            .into(db.listItems)
-            .insertOnConflictUpdate(itemCompanion(merged));
+        await put(db.listItems, itemCompanion(merged));
       case 'listPart':
-        await db
-            .into(db.listParts)
-            .insertOnConflictUpdate(partCompanion(merged));
+        await put(db.listParts, partCompanion(merged));
       case 'watchLog':
-        await db
-            .into(db.watchLogs)
-            .insertOnConflictUpdate(logCompanion(merged));
+        await put(db.watchLogs, logCompanion(merged));
     }
   }
 
@@ -751,8 +751,9 @@ class ListRepository extends RepositoryBase with JsonRecords {
     String id,
     DateTime at,
   ) => db.customUpdate(
-    'UPDATE ${table.actualTableName} SET deleted = 1, updated_at = ?, '
-    'updated_by_device = ? WHERE id = ? AND deleted = 0',
+    'UPDATE ${table.actualTableName} SET deleted = 1, '
+    'updated_at = MAX(?, updated_at + 1), updated_by_device = ? '
+    'WHERE id = ? AND deleted = 0',
     variables: [
       Variable.withInt(at.millisecondsSinceEpoch),
       Variable.withString(deviceId),
@@ -854,7 +855,7 @@ class ListRepository extends RepositoryBase with JsonRecords {
         'updated_by_device = ? WHERE item_id = ? AND deleted = 1 '
         'AND updated_at = ?',
         variables: [
-          Variable.withInt(now().millisecondsSinceEpoch),
+          Variable.withInt(reviveTime(at).millisecondsSinceEpoch),
           Variable.withString(deviceId),
           Variable.withString(id),
           Variable.withInt(at.millisecondsSinceEpoch),

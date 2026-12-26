@@ -1,0 +1,34 @@
+# Dependabot opens one pull request a month per group with package updates
+# (security updates come right away). The cooldown leaves out versions
+# younger than a week, so a bad release has time to be noticed.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /server
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      server:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      app:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

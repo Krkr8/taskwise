@@ -146,6 +146,29 @@ void main() {
   });
 
   test(
+    'an edit on a device whose clock is behind reaches the others',
+    () async {
+      // The laptop's clock is ten minutes ahead of the phone's.
+      laptop.clock.advance(const Duration(minutes: 10));
+      final task = await laptop.tasks.createTask(title: 'laptop');
+      await laptop.engine.sync();
+      await phone.engine.sync();
+
+      // Then the phone changes what it got from the laptop.
+      phone.clock.advance();
+      await phone.tasks.saveTask(
+        (await phone.tasks.getTask(task.id))!.copyWith(title: 'phone'),
+      );
+      await phone.engine.sync();
+      await laptop.engine.sync();
+      await phone.engine.sync();
+      expect(server.record('task', task.id)!['title'], 'phone');
+      expect((await laptop.liveTasks()).single.title, 'phone');
+      expect((await phone.liveTasks()).single.title, 'phone');
+    },
+  );
+
+  test(
     'a pulled older version doesn\'t overwrite an unpushed local edit',
     () async {
       final task = await laptop.tasks.createTask(title: 'v0');

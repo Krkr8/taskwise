@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -17,7 +18,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang pkg-config libgtk-3-dev libx11-dev libxi-dev
 
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: 3.47.7
@@ -86,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: 3.47.7
@@ -116,7 +117,7 @@ jobs:
         run: node web/test_site_browser.mjs "$RUNNER_TEMP/site" "$(command -v google-chrome)"
 
       # A chromedriver matching the runner's Chrome.
-      - uses: nanasess/setup-chromedriver@v3.0.0
+      - uses: nanasess/setup-chromedriver@e913548694400f275b4070efcd90f47dbbc8914c # v3.0.0
 
       - name: Test the web app in Chrome against the sync server
         run: |
@@ -160,7 +161,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: 3.47.7
@@ -172,6 +173,41 @@ jobs:
       - name: Kotlin unit tests
         working-directory: app/android
         run: ./gradlew :taskwise_android:testDebugUnitTest
+
+  # The desktop apps build, as they do for a release (release.yml).
+  linux-build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libx11-dev libxi-dev libsecret-1-dev patchelf
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        working-directory: app
+        run: flutter build linux --release
+      - name: Package (tar.gz)
+        run: tool/package_linux.sh
+
+  windows-build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        working-directory: app
+        run: flutter build windows --release
 
   # The sync server (TypeScript, deployed on Vercel). Its contract tests
   # read the JSON fixtures in shared/test/fixtures/sync.
@@ -212,7 +248,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
           sdk: stable
 
