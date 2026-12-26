@@ -8,6 +8,7 @@ import type { AppDeps, AppEnv } from './context.js';
 import { ApiError } from './errors.js';
 import { log } from './log.js';
 import { connectorRoutes } from './mcp/routes.js';
+import { assistantRoutes } from './routes/assistants.js';
 import { authRoutes } from './routes/auth.js';
 import { cronRoutes } from './routes/cron.js';
 import { deviceRoutes } from './routes/devices.js';
@@ -65,6 +66,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     .route('/', pushRoutes(deps))
     .route('/', placeRoutes(deps))
     .route('/', encryptionRoutes(deps))
+    .route('/', assistantRoutes(deps))
     .route('/', photoRoutes(deps))
     .route('/', syncRoutes(deps));
 

@@ -2618,6 +2618,102 @@ abstract class AppLocalizations {
   /// **'Removed. Their tasks are deleted on {date}'**
   String peopleDeletedOn(String date);
 
+  /// No description provided for @assistantsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected assistants'**
+  String get assistantsTitle;
+
+  /// No description provided for @assistantsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What Claude may see and change'**
+  String get assistantsSubtitle;
+
+  /// No description provided for @assistantsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistants that can use your tasks. You connect one in its own app, and can end it here at any time.'**
+  String get assistantsHint;
+
+  /// No description provided for @assistantsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is connected.'**
+  String get assistantsNone;
+
+  /// No description provided for @assistantLocalAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Local AI'**
+  String get assistantLocalAi;
+
+  /// No description provided for @assistantMayChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and change'**
+  String get assistantMayChange;
+
+  /// No description provided for @assistantMayRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get assistantMayRead;
+
+  /// No description provided for @assistantLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used {when}'**
+  String assistantLastUsed(String when);
+
+  /// No description provided for @assistantNeverUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used yet'**
+  String get assistantNeverUsed;
+
+  /// No description provided for @assistantDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get assistantDisconnect;
+
+  /// No description provided for @assistantDisconnectText.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t see or change your tasks any more. Your tasks stay as they are.'**
+  String assistantDisconnectText(String name);
+
+  /// No description provided for @assistantsConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Claude'**
+  String get assistantsConnect;
+
+  /// No description provided for @assistantsConnectHow.
+  ///
+  /// In en, this message translates to:
+  /// **'On claude.ai, open Settings → Connectors → Add custom connector, and enter this address. Then sign in with your Taskwise username and password.'**
+  String get assistantsConnectHow;
+
+  /// No description provided for @assistantsCopyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy address'**
+  String get assistantsCopyAddress;
+
+  /// No description provided for @assistantsAddressCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get assistantsAddressCopied;
+
+  /// No description provided for @assistantsEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is encrypted, so the server can\'t read your tasks, and neither can an assistant.'**
+  String get assistantsEncrypted;
+
   /// No description provided for @peopleYourPassword.
   ///
   /// In en, this message translates to:

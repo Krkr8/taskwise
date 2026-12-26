@@ -30,6 +30,9 @@ class FakeSyncServer {
   final invites = <Map<String, Object?>>[];
   int _linkCount = 0;
 
+  /// What `GET /assistants` lists; null: a server without the connector.
+  List<Map<String, Object?>>? assistants;
+
   /// (type, id) -> (seq, record)
   final records = <(String, String), (int, Map<String, Object?>)>{};
   int seq = 0;
@@ -373,6 +376,16 @@ class FakeSyncServer {
       if (!owner) return _error(403, 'owner_only');
       return _people(request.method, path, body);
     }
+    if (path.startsWith('/assistants')) {
+      final connected = assistants;
+      if (connected == null) return _error(404, 'assistants_off');
+      if (request.method == 'DELETE') {
+        final id = path.substring('/assistants/'.length);
+        connected.removeWhere((a) => a['id'] == id);
+        return _json({});
+      }
+      return _json({'url': 'https://my.example/mcp', 'assistants': connected});
+    }
     if (path == '/photos' || path.startsWith('/photos/')) {
       return _photos(
         request.method,
@@ -646,6 +659,7 @@ class FakeSyncServer {
     'owner': owner,
     'encryption': keyId,
     'resets': resets,
+    if (assistants != null) 'assistants': true,
   };
 
   static void _checkForm(Map<Object?, Object?> record, {required bool sealed}) {

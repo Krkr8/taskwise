@@ -33,6 +33,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 404 | `invite_requests_off` | `/auth/invite-request` when the server has no mail settings |
 | 404 | `not_found` | Unknown endpoint or device; a push plan for a device that isn't an active web device |
 | 404 | `push_not_configured` | Any `/push/…` endpoint when the server has no VAPID keys (see [Web reminders](#web-reminders-push)) |
+| 404 | `assistants_off` | `/assistants…` when the server's connector is off, or not open to this account |
 | 404 | `photos_not_configured` | Any `/photos…` endpoint when the server has no photo storage (see [Photos](#photos)) |
 | 409 | `conflict` | `/auth/setup` when the account already exists; a reset link for a removed account; `/encryption…` when encryption is on, off or not finished already |
 | 409 | `encryption_key` | The `Taskwise-Key` header isn't the key the account is encrypted with (see [Encryption](#encryption)) |
@@ -122,6 +123,19 @@ Wrong passwords and secrets count towards the [login rate limit](#login-and-devi
 - `POST /people/{id}/remove` with the owner's `{"password"}` signs out all of the person's devices. 30 days later (`deleteAt`) the daily job deletes the account and everything in it. Until then `POST /people/{id}/restore` brings it back.
 
 The last four answer `400` for the owner's own account, and (except the reset link) `{}` on success.
+
+### Connected assistants
+
+Claude and a local AI bot connect through the server's [connector](claude-connector.md), not through this API. Settings in the app shows what is connected and can end it (since M30):
+
+- `GET /assistants` lists the account's connections that still work, the newest first, and the address to type into Claude:
+  ```json
+  { "url": "https://tasks.example.com/mcp",
+    "assistants": [ { "id": "…", "app": "claude", "canWrite": true, "createdAt": "…", "lastUsedAt": null } ] }
+  ```
+  `app` is `claude` or `localAi`.
+- `DELETE /assistants/{id}` ends one at once and answers `{}`, also when it had ended already.
+- `404 assistants_off` when the connector is off or not open to this account. `account.assistants` in the answer of `GET /sync?include=account` is `true` when it is on, and missing otherwise, so the app knows whether to show the page.
 
 ## Login and devices
 

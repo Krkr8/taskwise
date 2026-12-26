@@ -4,6 +4,7 @@ import { AccountStore, accountToJson } from '../accounts.js';
 import { readJson, requireKey, type AppDeps, type AppEnv } from '../context.js';
 import { DeviceStore, deviceToJson } from '../devices.js';
 import { ApiError, badRequest } from '../errors.js';
+import { mayConnect } from '../oauth/store.js';
 import { log } from '../log.js';
 import { parsePush, recordTypes } from '../sync/records.js';
 import {
@@ -45,7 +46,11 @@ export function syncRoutes(deps: AppDeps) {
       return c.json({
         ...page,
         devices: devices.map(deviceToJson),
-        account: accountToJson(account),
+        account: {
+          ...accountToJson(account),
+          // Whether Claude can be connected, for the row in Settings (M30).
+          ...(deps.mcp && mayConnect(deps.mcp.accounts, accountId) && { assistants: true }),
+        },
         // Since 1.9.0: an app keeps records of other types until the
         // server takes them (a self-hosted server may be older).
         types: recordTypes,
