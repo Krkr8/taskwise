@@ -104,6 +104,43 @@ describe('migrations', () => {
     expect((await db.execute('SELECT * FROM records')).rows).toHaveLength(1);
   });
 
+  it('upgrade a version 12 database: links for devices get a table, and nothing else changes', async () => {
+    const db = createClient({ url: ':memory:' });
+    await db.execute(
+      'CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)',
+    );
+    await db.batch(
+      [
+        ...migrations.slice(0, 12).flat(),
+        `INSERT INTO schema_migrations VALUES ${Array.from({ length: 12 }, (_, i) => `(${i + 1}, 0)`).join(', ')}`,
+        `INSERT INTO accounts (id, username, username_key, password_hash, created_at, purged_seq)
+         VALUES (1, 'Owner', 'owner', 'h', 5, 2), (4, 'Sam', 'sam', 'h2', 6, 0)`,
+        `INSERT INTO devices (account_id, id, name, type, token_hash, created_at, updated_at, is_main)
+         VALUES (1, 'pc', 'PC', 'linux', 'h1', 1, 1, 1)`,
+        `INSERT INTO records (account_id, type, id, seq, updated_at, deleted, updated_by_device, data)
+         VALUES (4, 'task', 't1', 3, 10, 0, 'pc', '{}')`,
+      ],
+      'write',
+    );
+    const content = async () => {
+      const tables = (await db.execute(
+        `SELECT name, sql FROM sqlite_master
+         WHERE type = 'table' AND name NOT IN ('schema_migrations', 'sqlite_sequence') ORDER BY name`,
+      )).rows;
+      const out: Record<string, unknown> = {};
+      for (const { name, sql } of tables) {
+        const { rows } = await db.execute(`SELECT * FROM ${String(name)}`);
+        out[String(name)] = { sql, rows: rows.map((r) => ({ ...r })) };
+      }
+      return out;
+    };
+    const before = await content();
+    await migrate(db);
+    const { device_links: links, ...after } = await content();
+    expect(after).toEqual(before);
+    expect(links).toMatchObject({ rows: [] });
+  });
+
   it('upgrade a version 4 database: everything becomes the owner\'s, and keeps working', async () => {
     const db = createClient({ url: ':memory:' });
     await db.execute(

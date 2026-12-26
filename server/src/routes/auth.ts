@@ -29,6 +29,7 @@ import {
   allDayMinutesField,
   timeZoneField,
   type DeviceType,
+  type NewDevice,
 } from '../devices.js';
 import { accountPaused, ApiError, badRequest } from '../errors.js';
 import { log } from '../log.js';
@@ -95,16 +96,10 @@ export function authRoutes(deps: AppDeps) {
 }
 
 /**
- * The login's `device`; `timeZone` and `allDayMinutes` are optional (apps
+ * The `device` that signs in; `timeZone` and `allDayMinutes` are optional (apps
  * since 1.4.0 send them).
  */
-function parseDevice(value: unknown): {
-  id: string;
-  name: string;
-  type: DeviceType;
-  timeZone?: string;
-  allDayMinutes?: number;
-} {
+export function parseDevice(value: unknown): NewDevice {
   const id = stringField(value, 'id', { max: maxIdLength });
   const name = stringField(value, 'name', { max: 100 });
   const type = stringField(value, 'type', { max: 20 });

@@ -32,9 +32,12 @@ function expected(value: unknown): unknown {
   return value;
 }
 
-function withSecret(value: unknown): unknown {
+/** Fills in the placeholders of a request. */
+function filled(value: unknown, tokens: Map<string, string>): unknown {
   return JSON.parse(
-    JSON.stringify(value ?? null).replaceAll('$setupSecret', setupSecret),
+    JSON.stringify(value ?? null)
+      .replaceAll('$setupSecret', setupSecret)
+      .replaceAll(/\$token:(\w+)/g, (_, name: string) => tokens.get(name)!),
   );
 }
 
@@ -53,7 +56,7 @@ describe('sync API contract (flow.json)', async () => {
           'content-type': 'application/json',
           ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(withSecret(body)) }),
+        ...(body === undefined ? {} : { body: JSON.stringify(filled(body, tokens)) }),
       });
       const json = (await response.json()) as Record<string, unknown>;
       expect({ status: response.status, body: json }).toEqual({

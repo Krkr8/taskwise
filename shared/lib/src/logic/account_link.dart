@@ -1,32 +1,55 @@
 import '../app_info.dart';
 
-/// A link the server's owner sends to someone: an invite (make an account)
-/// or a password reset. It opens the web app; the server's address and the
-/// one-use token are behind the `#`, which browsers don't send anywhere.
-class AccountLink {
-  const AccountLink.invite(this.server, String token)
-    : invite = token,
-      reset = null;
+enum AccountLinkKind {
+  /// Make an account (from the server's owner).
+  invite,
 
-  const AccountLink.reset(this.server, String token)
-    : invite = null,
-      reset = token;
+  /// Choose a new password (from the server's owner).
+  reset,
+
+  /// Sign in here, once the device that made the link agrees.
+  device,
+}
+
+/// A link to an account on a server: an invite or a password reset from the
+/// server's owner, or one of the person's own devices adding another. It
+/// opens the web app; the server's address and the one-use token are behind
+/// the `#`, which browsers don't send anywhere.
+class AccountLink {
+  const AccountLink.invite(this.server, this.token)
+    : kind = AccountLinkKind.invite,
+      username = null;
+
+  const AccountLink.reset(this.server, this.token)
+    : kind = AccountLinkKind.reset,
+      username = null;
+
+  const AccountLink.device(
+    this.server,
+    this.token, {
+    required String this.username,
+  }) : kind = AccountLinkKind.device;
+
+  final AccountLinkKind kind;
 
   /// The sync server's address, e.g. `https://example.com`.
   final String server;
 
-  /// One of the two is set.
-  final String? invite;
-  final String? reset;
+  /// The one-use token.
+  final String token;
 
-  bool get isInvite => invite != null;
+  /// Whose account it is; only in a link from a device. It comes from that
+  /// device, so the new one needn't believe the server about it.
+  final String? username;
 
-  /// The one-use token of either kind.
-  String get token => invite ?? reset!;
+  bool get isInvite => kind == AccountLinkKind.invite;
 
-  String toUrl() =>
-      '${AppInfo.webAppUrl}#server=${Uri.encodeQueryComponent(server)}'
-      '&${isInvite ? 'invite' : 'reset'}=${Uri.encodeQueryComponent(token)}';
+  String toUrl() => [
+    '${AppInfo.webAppUrl}#server=${Uri.encodeQueryComponent(server)}',
+    if (username case final name?) 'user=${Uri.encodeQueryComponent(name)}',
+    // Last: a message may end its sentence right after the link.
+    '${kind.name}=${Uri.encodeQueryComponent(token)}',
+  ].join('&');
 
   static final _link = RegExp(r'#(server=[^\s<>"]+)');
   static final _token = RegExp(r'^[\w-]{20,200}$');
@@ -43,15 +66,33 @@ class AccountLink {
           server.host.isEmpty) {
         return null;
       }
-      final (kind, raw) = switch (values) {
-        {'invite': final token} => (AccountLink.invite, token),
-        {'reset': final token} => (AccountLink.reset, token),
-        _ => (null, ''),
-      };
       // A message may end the sentence right after the link.
-      final token = raw.replaceFirst(RegExp(r'[.,;:!?)\]}]+$'), '');
-      if (kind == null || !_token.hasMatch(token)) return null;
-      return kind(server.toString(), token);
+      String? token(String raw) {
+        final clean = raw.replaceFirst(RegExp(r'[.,;:!?)\]}]+$'), '');
+        return _token.hasMatch(clean) ? clean : null;
+      }
+
+      final address = server.toString();
+      return switch (values) {
+        {'invite': final raw} => switch (token(raw)) {
+          final token? => AccountLink.invite(address, token),
+          null => null,
+        },
+        {'reset': final raw} => switch (token(raw)) {
+          final token? => AccountLink.reset(address, token),
+          null => null,
+        },
+        {'device': final raw, 'user': final user} when user.trim().isNotEmpty =>
+          switch (token(raw)) {
+            final token? => AccountLink.device(
+              address,
+              token,
+              username: user.trim(),
+            ),
+            null => null,
+          },
+        _ => null,
+      };
     } on FormatException {
       return null;
     } on ArgumentError {
@@ -62,10 +103,11 @@ class AccountLink {
   @override
   bool operator ==(Object other) =>
       other is AccountLink &&
+      other.kind == kind &&
       other.server == server &&
-      other.invite == invite &&
-      other.reset == reset;
+      other.token == token &&
+      other.username == username;
 
   @override
-  int get hashCode => Object.hash(server, invite, reset);
+  int get hashCode => Object.hash(kind, server, token, username);
 }

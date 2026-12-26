@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { AccountStore } from '../accounts.js';
 import { bearerToken, secretsEqual } from '../auth/tokens.js';
 import type { AppDeps, AppEnv } from '../context.js';
+import { purgeDeviceLinks } from '../deviceLinks.js';
 import { ApiError } from '../errors.js';
 import { LinkStore } from '../links.js';
 import { photoIdsOf } from '../photos/store.js';
@@ -39,6 +40,7 @@ export function cronRoutes(deps: AppDeps) {
     );
     const unconfirmedPhotos = await removeUnconfirmedPhotos(deps, db, now);
     await new LinkStore(db, deps.now).purge();
+    await purgeDeviceLinks(db, now);
     const purged = await purge(db, now);
     const saved = await backup(db, now);
     const purgedPushItems = await purgePushItems(db, now);

@@ -187,11 +187,11 @@ void main() {
     ) async {
       await app.open(const SignInPage());
       await app.tap('I have a link');
-      await app.type('Invite or password link', 'nonsense');
+      await app.type('Your link', 'nonsense');
       await app.tap('Continue');
-      expect(find.textContaining("isn't an invite"), findsOneWidget);
+      expect(find.textContaining("isn't a Taskwise link"), findsOneWidget);
 
-      await app.type('Invite or password link', 'Join! ${_invite.toUrl()}');
+      await app.type('Your link', 'Join! ${_invite.toUrl()}');
       await app.tap('Continue');
       await app.type('Username', 'Sam');
       await app.type('Password', _password);

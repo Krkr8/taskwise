@@ -370,6 +370,50 @@ void main() {
     await phone.db.close();
   }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
 
+  test('a new device is let in by one that is signed in', () async {
+    final start = DateTime.now().toUtc();
+    final laptop = await _signIn('Link laptop', start);
+    final api = laptop.engine.api;
+    final link = await api.createDeviceLink();
+    expect((await api.deviceLinkStatus(link.id)).asking, isNull);
+
+    final id = 'linked-${start.microsecondsSinceEpoch}';
+    Future<({String token, String code})> ask() => SyncApi(baseUrl: _server!)
+        .askToJoin(
+          linkToken: link.token,
+          deviceId: id,
+          deviceName: 'Linked phone',
+          deviceType: DeviceType.android,
+        );
+    final asked = await ask();
+    final phone = SyncApi(baseUrl: _server!, token: asked.token);
+    expect(await phone.joinResult(), isNull);
+    final asking = (await api.deviceLinkStatus(link.id)).asking!;
+    expect(
+      (asking.name, asking.type, asking.code),
+      ('Linked phone', DeviceType.android, asked.code),
+    );
+    final linkInvalid = throwsA(
+      isA<SyncHttpException>().having((e) => e.code, 'code', 'link_invalid'),
+    );
+    await expectLater(ask(), linkInvalid);
+
+    expect((await api.approveDeviceLink(link.id)).id, id);
+    expect((await api.deviceLinkStatus(link.id)).approved, isTrue);
+    final login = (await phone.joinResult())!;
+    expect(login.device.name, 'Linked phone');
+    expect(login.account!.username, _user);
+    expect((await phone.devices()).map((d) => d.id), contains(id));
+
+    // Refused, and taken back.
+    final second = await api.createDeviceLink();
+    await api.cancelDeviceLink(second.id);
+    await expectLater(api.deviceLinkStatus(second.id), linkInvalid);
+    await phone.withdrawJoin();
+    await expectLater(phone.joinResult(), linkInvalid);
+    await laptop.db.close();
+  }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
+
   test('two people on one server never see each other’s tasks', () async {
     final start = DateTime.now().toUtc();
     final friendName = 'friend-${start.microsecondsSinceEpoch}';

@@ -222,6 +222,8 @@ The data stays in the `taskwise-data` volume. For plain Node, run `git pull`, `n
 
 On each device: **Settings → Sync → Connect to your server**. Enter the address (for example `https://taskwise.example.com` or `https://<your-app>.vercel.app`), your username and password, and a name for the device. The first device to connect becomes the **main device**, which can rename and remove the others. Tasks that are already on the device are uploaded and merged.
 
+For the next devices you don't need the address or the password: on a connected one, choose **Settings → Sync → Devices → Add a device**, scan the code with the new device, and say yes on the first one.
+
 ## Invite people
 
 Friends and family can have their own accounts on your server. Everyone's tasks are separate. In the app, as the person who set the server up:

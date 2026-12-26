@@ -11,10 +11,24 @@ void main() {
       expect(link.toUrl(), startsWith('${AppInfo.webAppUrl}#server='));
       expect(AccountLink.tryParse(link.toUrl()), link);
     }
-    expect(AccountLink.tryParse(invite.toUrl())!.invite, token);
-    expect(AccountLink.tryParse(reset.toUrl())!.reset, token);
+    expect(invite.token, token);
     expect(invite.isInvite, isTrue);
     expect(reset.isInvite, isFalse);
+  });
+
+  test('a link for a new device also says whose account it is', () {
+    for (final name in ['sam', 'Sam & Co = 100%', 'سام']) {
+      final link = AccountLink.device(
+        'https://my.example',
+        token,
+        username: name,
+      );
+      final parsed = AccountLink.tryParse('Here: ${link.toUrl()}.');
+      expect(parsed, link);
+      expect(parsed!.username, name);
+      expect(parsed.kind, AccountLinkKind.device);
+      expect(parsed.isInvite, isFalse);
+    }
   });
 
   test('the token stays behind the #', () {
@@ -50,6 +64,9 @@ void main() {
       '${AppInfo.webAppUrl}#server=javascript:alert(1)&invite=$token',
       '${AppInfo.webAppUrl}#server=https://%&invite=$token',
       '${AppInfo.webAppUrl}#server=%E0%A4%A&invite=$token',
+      '${AppInfo.webAppUrl}#server=https://my.example&device=$token',
+      '${AppInfo.webAppUrl}#server=https://my.example&user=&device=$token',
+      '${AppInfo.webAppUrl}#server=https://my.example&user=sam&device=short',
       '${AppInfo.webAppUrl}#task=1',
     ]) {
       expect(AccountLink.tryParse(text), isNull, reason: text);

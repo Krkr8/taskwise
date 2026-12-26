@@ -43,6 +43,7 @@ A server holds several people's accounts (`server/src/accounts.ts`); account 1 i
 
 - Invite and reset links: `server/src/links.ts`, `routes/links.ts`; their form is `AccountLink` in `shared/`. The app's side is `ui/shared/settings/account_link_page.dart`.
 - Asking for an invite (M27): `server/src/routes/inviteRequests.ts` emails the owner through `mail.ts` (`Mailer`, with Resend behind it; off without its settings) and stores nothing. The app's page is `ui/shared/settings/request_invite_page.dart`. All counters of requests (logins, photo links, Claude's calls, these) share the `login_attempts` table; new ones use `countRequest` in `auth/requestLimit.ts`.
+- Adding a device (M28): `server/src/deviceLinks.ts` and `routes/deviceLinks.ts` (table `device_links`, migration 13). The waiting device's token becomes its device token when the other one says yes, so no token is ever handed out later. In the app: `ui/shared/settings/add_device_page.dart` (signed in) and `join_account_page.dart` (new), with `SyncController.askToJoin` and `finishJoin`; the QR code is `ui/shared/common/qr_code.dart` over the `qr` package.
 - The owner's People page: `server/src/routes/people.ts` and `ui/shared/settings/people_page.dart`.
 - A device that held someone else's tasks asks before mixing them: `SyncController.signIn`.
 

@@ -1009,7 +1009,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInHaveAccount => 'لدي حساب بالفعل';
 
   @override
-  String get accountLinkHint => 'هل أرسل لك أحد دعوة أو رابط كلمة مرور؟';
+  String get accountLinkHint =>
+      'هل لديك رابط من جهازك الآخر، أو دعوة، أو رابط كلمة مرور؟';
 
   @override
   String get accountLinkHave => 'لدي رابط';
@@ -1018,11 +1019,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accountLinkPasteTitle => 'الصق رابطك';
 
   @override
-  String get accountLinkPasteLabel => 'رابط الدعوة أو كلمة المرور';
+  String get accountLinkPasteLabel => 'رابطك';
 
   @override
   String get accountLinkPasteError =>
-      'هذا ليس رابط دعوة ولا رابط كلمة مرور. انسخ الرابط كاملًا وحاول مجددًا.';
+      'هذا ليس رابطًا من Taskwise. انسخ الرابط كاملًا وحاول مجددًا.';
 
   @override
   String get accountLinkOpen => 'متابعة';
@@ -1417,7 +1418,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get devicesTitle => 'الأجهزة';
 
   @override
-  String get devicesSubtitle => 'أعد تسمية أجهزتك أو أزلها';
+  String get devicesSubtitle => 'أضف أجهزتك أو أعد تسميتها أو أزلها';
 
   @override
   String get deviceThis => 'هذا الجهاز';
@@ -1438,8 +1439,93 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String deviceRemoveConfirm(String name) {
-    return 'إزالة $name؟ سيتوقف عن المزامنة حتى يسجّل الدخول مجددًا بكلمة مرورك.';
+    return 'إزالة $name؟ سيتوقف عن المزامنة حتى يسجّل الدخول مجددًا.';
   }
+
+  @override
+  String get addDevice => 'إضافة جهاز';
+
+  @override
+  String get addDeviceIntro =>
+      'على الجهاز الجديد، امسح هذا الرمز بالكاميرا أو افتح الرابط.';
+
+  @override
+  String get addDeviceQr => 'رمز QR فيه رابط الجهاز الجديد';
+
+  @override
+  String get addDeviceForApp =>
+      'لتطبيق Windows أو Linux أو Android: انسخ الرابط، ثم اختر «اتصال» و«لدي رابط» في التطبيق.';
+
+  @override
+  String get addDeviceHint =>
+      'يعمل الرابط مرة واحدة خلال 10 دقائق. أبقِ هذه الصفحة مفتوحة: ستسألك قبل دخول الجهاز الجديد.';
+
+  @override
+  String get addDeviceServerOld =>
+      'خادمك قديم ولا يدعم هذا. حدّثه، أو سجّل الدخول على الجهاز الجديد بكلمة مرورك.';
+
+  @override
+  String get addDeviceAsk => 'هل تسمح لهذا الجهاز بالدخول؟';
+
+  @override
+  String get addDeviceNumber => 'يجب أن يعرض الجهاز الجديد هذا الرقم:';
+
+  @override
+  String get addDeviceNumberHelp => 'رقم آخر، أو ليس جهازك؟ اختر «لا».';
+
+  @override
+  String get addDeviceYes => 'اسمح له';
+
+  @override
+  String get addDeviceNo => 'لا';
+
+  @override
+  String addDeviceDone(String name) {
+    return 'سجّل $name الدخول.';
+  }
+
+  @override
+  String get addDeviceDoneKey => 'أدخل مفتاح التشفير هناك لترى مهامك.';
+
+  @override
+  String get addDeviceOver => 'لم يعد هذا الرابط يعمل. لم يدخل أي جهاز.';
+
+  @override
+  String get addDeviceAgain => 'إنشاء رابط جديد';
+
+  @override
+  String get joinTitle => 'إضافة هذا الجهاز';
+
+  @override
+  String joinIntro(String username, String server) {
+    return 'تسجيل الدخول باسم $username على $server. سيسألك جهازك الآخر إن كنت تسمح لهذا الجهاز بالدخول.';
+  }
+
+  @override
+  String get joinWaiting => 'انظر إلى جهازك الآخر';
+
+  @override
+  String get joinWaitingText => 'يعرض الرقم أدناه. اختر «اسمح له» هناك.';
+
+  @override
+  String get joinOver =>
+      'لم يعد هذا الرابط يعمل: استُخدم أو رُفض أو انتهت مدته. أنشئ رابطًا جديدًا على جهازك الآخر.';
+
+  @override
+  String get joinSameDevice =>
+      'هذا هو الجهاز الذي أنشأ الرابط. افتحه على الجهاز الجديد.';
+
+  @override
+  String joinSignedIn(String username, String server) {
+    return 'هذا الجهاز مسجّل الدخول باسم $username على $server. لاستخدام الرابط، سجّل الخروج أولًا.';
+  }
+
+  @override
+  String get joinForAppHelp =>
+      'هل تطبيق Taskwise مثبّت على هذا الجهاز؟ انسخ الرابط، ثم اختر «اتصال» و«لدي رابط» في التطبيق.';
+
+  @override
+  String get joinForApp => 'انسخ الرابط للتطبيق';
 
   @override
   String get deviceActionFailed =>
@@ -2619,6 +2705,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get homeScreenInvitePaste =>
       'افتح Taskwise من الشاشة الرئيسية. اضغط «اتصال» ثم «لدي رابط» والصق دعوتك.';
+
+  @override
+  String get homeScreenLinkCopy =>
+      'انسخ رابطك، فستحتاجه في النهاية خلال 10 دقائق.';
+
+  @override
+  String get homeScreenLinkPaste =>
+      'افتح Taskwise من الشاشة الرئيسية. اضغط «اتصال» ثم «لدي رابط» والصقه.';
 
   @override
   String get homeScreenGuideContinue => 'المتابعة في المتصفح على أي حال';

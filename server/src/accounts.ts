@@ -55,6 +55,7 @@ const accountTables = [
   'oauth_grants',
   'oauth_codes',
   'oauth_tokens',
+  'device_links',
 ] as const;
 
 function fromRow(row: Row): AccountRow {

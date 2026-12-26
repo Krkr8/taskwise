@@ -1559,7 +1559,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountLinkHint.
   ///
   /// In en, this message translates to:
-  /// **'Did someone send you an invite or a password link?'**
+  /// **'Do you have a link from your other device, an invite or a password link?'**
   String get accountLinkHint;
 
   /// No description provided for @accountLinkHave.
@@ -1577,13 +1577,13 @@ abstract class AppLocalizations {
   /// No description provided for @accountLinkPasteLabel.
   ///
   /// In en, this message translates to:
-  /// **'Invite or password link'**
+  /// **'Your link'**
   String get accountLinkPasteLabel;
 
   /// No description provided for @accountLinkPasteError.
   ///
   /// In en, this message translates to:
-  /// **'That isn\'t an invite or a password link. Copy the whole link and try again.'**
+  /// **'That isn\'t a Taskwise link. Copy the whole link and try again.'**
   String get accountLinkPasteError;
 
   /// No description provided for @accountLinkOpen.
@@ -2273,7 +2273,7 @@ abstract class AppLocalizations {
   /// No description provided for @devicesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Rename or remove your devices'**
+  /// **'Add, rename or remove your devices'**
   String get devicesSubtitle;
 
   /// No description provided for @deviceThis.
@@ -2309,8 +2309,152 @@ abstract class AppLocalizations {
   /// No description provided for @deviceRemoveConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove {name}? It stops syncing until it signs in again with your password.'**
+  /// **'Remove {name}? It stops syncing until it signs in again.'**
   String deviceRemoveConfirm(String name);
+
+  /// No description provided for @addDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a device'**
+  String get addDevice;
+
+  /// No description provided for @addDeviceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'On the new device, scan this with the camera, or open the link.'**
+  String get addDeviceIntro;
+
+  /// No description provided for @addDeviceQr.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code with the link for the new device'**
+  String get addDeviceQr;
+
+  /// No description provided for @addDeviceForApp.
+  ///
+  /// In en, this message translates to:
+  /// **'For the Windows, Linux or Android app: copy the link, then choose Connect and “I have a link” in the app.'**
+  String get addDeviceForApp;
+
+  /// No description provided for @addDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The link works once, for 10 minutes. Keep this page open: it asks you before the new device gets in.'**
+  String get addDeviceHint;
+
+  /// No description provided for @addDeviceServerOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server is too old for this. Update it, or sign in on the new device with your password.'**
+  String get addDeviceServerOld;
+
+  /// No description provided for @addDeviceAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Let this device in?'**
+  String get addDeviceAsk;
+
+  /// No description provided for @addDeviceNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'The new device has to show this number:'**
+  String get addDeviceNumber;
+
+  /// No description provided for @addDeviceNumberHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Another number, or not your device? Choose No.'**
+  String get addDeviceNumberHelp;
+
+  /// No description provided for @addDeviceYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Let it in'**
+  String get addDeviceYes;
+
+  /// No description provided for @addDeviceNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get addDeviceNo;
+
+  /// No description provided for @addDeviceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is signed in.'**
+  String addDeviceDone(String name);
+
+  /// No description provided for @addDeviceDoneKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your encryption key there to see your tasks.'**
+  String get addDeviceDoneKey;
+
+  /// No description provided for @addDeviceOver.
+  ///
+  /// In en, this message translates to:
+  /// **'This link doesn\'t work any more. No device got in.'**
+  String get addDeviceOver;
+
+  /// No description provided for @addDeviceAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new link'**
+  String get addDeviceAgain;
+
+  /// No description provided for @joinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this device'**
+  String get joinTitle;
+
+  /// No description provided for @joinIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in as {username} on {server}. Your other device asks you whether to let this one in.'**
+  String joinIntro(String username, String server);
+
+  /// No description provided for @joinWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at your other device'**
+  String get joinWaiting;
+
+  /// No description provided for @joinWaitingText.
+  ///
+  /// In en, this message translates to:
+  /// **'It shows the number below. Choose “Let it in” there.'**
+  String get joinWaitingText;
+
+  /// No description provided for @joinOver.
+  ///
+  /// In en, this message translates to:
+  /// **'This link doesn\'t work any more: it was used or refused, or it is too old. Make a new one on your other device.'**
+  String get joinOver;
+
+  /// No description provided for @joinSameDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device made the link. Open it on the new one.'**
+  String get joinSameDevice;
+
+  /// No description provided for @joinSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is already signed in as {username} on {server}. To use the link, sign out first.'**
+  String joinSignedIn(String username, String server);
+
+  /// No description provided for @joinForAppHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Is Taskwise installed on this device? Copy the link, then choose Connect and “I have a link” in the app.'**
+  String get joinForAppHelp;
+
+  /// No description provided for @joinForApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link for the app'**
+  String get joinForApp;
 
   /// No description provided for @deviceActionFailed.
   ///
@@ -4111,6 +4255,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open Taskwise from your Home Screen. Tap Connect, then “I have a link”, and paste your invite.'**
   String get homeScreenInvitePaste;
+
+  /// No description provided for @homeScreenLinkCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy your link. You\'ll need it at the end, within 10 minutes.'**
+  String get homeScreenLinkCopy;
+
+  /// No description provided for @homeScreenLinkPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Taskwise from your Home Screen. Tap Connect, then “I have a link”, and paste it.'**
+  String get homeScreenLinkPaste;
 
   /// No description provided for @homeScreenGuideContinue.
   ///

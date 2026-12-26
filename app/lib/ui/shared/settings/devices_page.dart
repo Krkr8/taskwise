@@ -9,6 +9,7 @@ import '../common/dialogs.dart';
 import '../common/password_dialog.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
+import 'add_device_page.dart';
 import 'sync_section.dart';
 
 /// Settings → Devices: every device signed in to the account (SPEC.md
@@ -143,6 +144,24 @@ class DevicesPage extends ConsumerWidget {
                         )
                       : null,
                 ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Spacing.lg,
+                  vertical: Spacing.sm,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.tonalIcon(
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.addDevice),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AddDevicePage(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               if (!iAmMain && devices.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.all(Spacing.lg),

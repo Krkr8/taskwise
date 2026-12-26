@@ -22,7 +22,15 @@ Open Taskwise, choose **Connect** and then **Ask for an invite**. Type the serve
 
 ## Use it on another device too
 
-Open Taskwise there, choose **Connect**, and enter the server address, your username and your password. You find the address on your first device in **Settings → Sync**, under the sync status.
+On the device you already use:
+
+1. Open **Settings → Sync → Devices** and choose **Add a device**. Leave that page open.
+2. Scan the code with the new device's camera, or copy the link and open it there. For the Windows, Linux or Android app, choose **Connect → I have a link** in the app and paste it.
+3. The first device asks **Let this device in?** Check that both show the same number, and choose **Let it in**.
+
+The link works once, for 10 minutes. If you turned on encryption, enter your key on the new device.
+
+You can also sign in with your password: choose **Connect** on the new device and enter the server address, your username and your password. You find the address on your first device in **Settings → Sync**, under the sync status.
 
 ## Coming from another app?
 
@@ -61,6 +69,8 @@ Sign out when you're done (**Settings → Sync → Sign out**). In a browser, le
 1. افتح الرابط في Safari واضغط **انسخ دعوتي**.
 2. اضغط زر المشاركة، ثم **إضافة إلى الشاشة الرئيسية**.
 3. افتح Taskwise من الشاشة الرئيسية، واضغط **اتصال** ثم **لدي رابط**، والصق الدعوة.
+
+**لاستخدامه على جهاز آخر أيضًا:** على جهازك الأول افتح **الإعدادات ← المزامنة ← الأجهزة** واختر **إضافة جهاز**. امسح الرمز بكاميرا الجهاز الجديد أو افتح الرابط عليه، ثم اختر **اسمح له** على جهازك الأول بعد التأكد من أن الرقم نفسه يظهر على الجهازين.
 
 **هل تأتي من تطبيق آخر؟** من **الإعدادات ← النسخ الاحتياطي ← استيراد من تطبيق آخر** يمكنك جلب مهامك من Todoist أو Google Tasks أو من ملف تقويم.
 

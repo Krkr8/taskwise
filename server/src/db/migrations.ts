@@ -311,6 +311,23 @@ export const migrations: readonly (readonly string[])[] = [
     'CREATE INDEX oauth_tokens_account ON oauth_tokens (account_id)',
     'CREATE INDEX oauth_tokens_grant ON oauth_tokens (grant_id)',
   ],
+  // 13: links that add a device once the one that made them agrees
+  // (deviceLinks.ts), in a table of their own.
+  [
+    `CREATE TABLE device_links (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       account_id INTEGER NOT NULL,
+       made_by TEXT NOT NULL,
+       token_hash TEXT NOT NULL UNIQUE,
+       created_at INTEGER NOT NULL,
+       expires_at INTEGER NOT NULL,
+       device TEXT,
+       device_token_hash TEXT UNIQUE,
+       code TEXT,
+       approved_at INTEGER
+     )`,
+    'CREATE INDEX device_links_account ON device_links (account_id, made_by)',
+  ],
 ];
 
 /** Brings the database schema up to date. Safe to run concurrently. */

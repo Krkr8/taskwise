@@ -1,5 +1,5 @@
 {
-  "_comment": "Sync API contract, replayed by server/test/contract.test.ts and checked by shared/test/sync_fixtures_test.dart. The server clock is fixed at 'now'. Placeholders: \"$setupSecret\" in a request is the server's setup secret; \"$token\" in a response is any token (saved under saveTokenAs); \"$string\" is any string; request.auth names a saved token.",
+  "_comment": "Sync API contract, replayed by server/test/contract.test.ts and checked by shared/test/sync_fixtures_test.dart. The server clock is fixed at 'now'. Placeholders: \"$setupSecret\" in a request is the server's setup secret; \"$token\" in a response is any token (saved under saveTokenAs); \"$string\" is any string; request.auth names a saved token, and \"$token:<name>\" in a request body is that token.",
   "now": "2026-10-31T12:00:00.000Z",
   "steps": [
     {
@@ -1007,6 +1007,172 @@
         "body": {
           "error": {
             "code": "not_found",
+            "message": "$string"
+          }
+        }
+      }
+    },
+    {
+      "name": "a signed-in device makes a link for a new one",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/devices/links",
+        "auth": "laptop"
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "id": 1,
+          "token": "$token",
+          "expiresAt": "2026-10-31T12:10:00.000Z"
+        }
+      },
+      "saveTokenAs": "link"
+    },
+    {
+      "name": "nobody asked with the link yet",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/devices/links/1",
+        "auth": "laptop"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "open",
+          "expiresAt": "2026-10-31T12:10:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "the new device asks to be let in",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/device-link",
+        "body": {
+          "token": "$token:link",
+          "device": {
+            "id": "0199a3c0-0000-7000-8000-00000000d003",
+            "name": "Tablet",
+            "type": "android",
+            "timeZone": "Asia/Baghdad"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "token": "$token",
+          "code": "$string",
+          "expiresAt": "2026-10-31T12:10:00.000Z"
+        }
+      },
+      "saveTokenAs": "tablet"
+    },
+    {
+      "name": "the first device sees who asks",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/devices/links/1",
+        "auth": "laptop"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "asking",
+          "expiresAt": "2026-10-31T12:10:00.000Z",
+          "code": "$string",
+          "deviceName": "Tablet",
+          "deviceType": "android"
+        }
+      }
+    },
+    {
+      "name": "the new device waits",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/auth/device-link",
+        "auth": "tablet"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "waiting"
+        }
+      }
+    },
+    {
+      "name": "the first device lets it in",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/devices/links/1/approve",
+        "auth": "laptop"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "0199a3c0-0000-7000-8000-00000000d003",
+          "name": "Tablet",
+          "type": "android",
+          "lastSeenAt": "2026-10-31T12:00:00.000Z",
+          "updatedAt": "2026-10-31T12:00:00.000Z",
+          "deleted": false,
+          "updatedByDevice": null,
+          "main": false,
+          "timeZone": "Asia/Baghdad"
+        }
+      }
+    },
+    {
+      "name": "the new device is in",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/auth/device-link",
+        "auth": "tablet"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "approved",
+          "device": {
+            "id": "0199a3c0-0000-7000-8000-00000000d003",
+            "name": "Tablet",
+            "type": "android",
+            "lastSeenAt": "2026-10-31T12:00:00.000Z",
+            "updatedAt": "2026-10-31T12:00:00.000Z",
+            "deleted": false,
+            "updatedByDevice": null,
+            "main": false,
+            "timeZone": "Asia/Baghdad"
+          },
+          "account": {
+            "username": "owner",
+            "owner": true,
+            "encryption": null,
+            "resets": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "a link works once",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/device-link",
+        "body": {
+          "token": "$token:link",
+          "device": {
+            "id": "x",
+            "name": "X",
+            "type": "web"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "link_invalid",
             "message": "$string"
           }
         }

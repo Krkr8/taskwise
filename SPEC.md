@@ -268,6 +268,13 @@ Two types, a task can mix both:
 - Maintainer's choices (2026-12-26): email only, no list of requests in the app and nothing stored on the server; Resend sends the emails; the form is in the app, not on a web page of its own.
 - Off without `RESEND_API_KEY` and `INVITE_REQUESTS_TO`; the app then says to ask the person directly. The owner's address is never shown to anyone. 3 requests an hour per IP address, 20 a day in total.
 
+### 3.19 Adding a device (M28)
+- On a signed-in device: Settings → Sync → Devices → Add a device shows a QR code and a one-use link for 10 minutes. The new device opens it and asks; the first one shows its name and says yes or no. The API: `docs/sync-api.md`, "Adding a device".
+- Maintainer's choice (2026-12-26): the old device approves, and nothing is signed in before that. Both devices have to be online. Any signed-in device can add one, not only the main device.
+- **Safety:** the link alone lets nobody in. It takes one asking device, and both devices show the same 4-digit number, so that someone else who got hold of the link is noticed. The new device's token starts working at the yes; the server keeps only hashes. Leaving either page ends the link. The link carries the username, so a server can't tell the new device whose tasks are on it.
+- An encrypted account still needs its key typed on the new device: the key isn't in the link.
+- The camera is the phone's own (it opens the web app, which can copy the link for the installed app); the app has no scanner, which would need the camera permission and a large package.
+
 ### 3.20 Dates in quick add, and search (M29)
 - "Math homework tomorrow 5pm" and "واجب الرياضيات غدا الساعة ٥ مساء" add "Math homework" and "واجب الرياضيات", due tomorrow at 17:00, in every design. The date shows under the field before Enter, with a × that keeps the words in the title.
 - **What is read:** today, tonight, tomorrow, the day after tomorrow; weekdays (the coming one, never today; "next Friday" is the next week's); next week and next month (their first day); in 3 days/weeks/months/hours/minutes; 26 December, Dec 26th 2027, 2026-12-26; 5pm, 17:30, at 5, noon. Arabic has the same, with both sets of month names, Arabic digits, and بكرة and باجر. Numbers like 5/6 are left alone: the day and the month can't be told apart.
@@ -464,10 +471,12 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - Asked for on 2026-12-26 after a review of the whole project: one milestone and one pull request per stage, which the maintainer merges. The stages, what was decided and what was turned down: `docs/superpowers/plans/2026-12-26-m26-m35-review-improvements.md`.
 - **M26 Safety fixes, done when:** a test with one clock behind shows the lost edit and passes with the fix, for every kind of record; a nightly copy can be imported in the app, sealed or not; the setup secret has a rate limit; CI builds the Windows and Linux apps.
 - **M27 Ask for an invite, done when:** a request from the sign-in page arrives in the owner's mailbox and a reply goes to the person; a server without the settings, or an older one, says so in the app; the server stores and logs nothing about the person; the limits have tests.
+- **M28 Add a device, done when:** a second device gets in with the link and a yes, and not without one; the contract fixture, the isolation tests and the live test go through it; the migration leaves every row as it was on a copy of the live database.
 - **M29 Faster adding and finding, done when:** the lines in `shared/test/logic/quick_add_test.dart` (English and Arabic, also those that must stay titles) give the expected tasks; every design shows the date before the task is added; search finds a subtask, a tag and another Arabic spelling.
 - **M30 Reminders and assistants, done when** (two pull requests): **(a)** the app lists what is connected and ends one connection at once, nobody sees another account's, and Android asks for a background sync every 15 minutes; **(b)** a reminder in the browser has Done and Snooze, and a task that Claude adds or changes rings in the browser without a device syncing first.
 - **M31 Import, done when:** files of all three kinds give the expected tasks in `shared/test/logic/task_import_test.dart`; the page shows them before adding, can undo it, and adds nothing twice; what can't be read is counted and kept in the notes.
 - **M32 Order, links and shortcuts, done when** (two pull requests): **(a)** in every design a dragged task stays where it was dropped, also on another device; links in notes open; the shortcuts work in Classic and Slate; a finger moves a task to another day; **(b)** a location reminder can ring once, or only at certain hours, on Android and through the iPhone's Shortcut.
+
 
 ---
 
@@ -485,12 +494,17 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-27, M32b location reminders)
-- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are merged (2026-12-27). M30 (two pull requests), M31 and M32 (two pull requests) are built and stand on each other; the maintainer merges them in order.
-- **M28 (add a device) is built but not pushed:** its branch `m28-add-a-device` is only on the Windows PC. It has migration 13, so the backup comes first (`cd server && npm run backup` on the maintainer's Fedora machine, the migration on that copy, the row counts compared).
+### Where we left off (2026-12-27, M28 add a device)
+- **Status for a new chat:** M26 to M35 are approved, one or two pull requests each (see the M26 entry below). M26, M27 and M29 to M32 are merged (2026-12-27). M28 stands on them.
+- **M28:** section 3.19. **Migration 13** adds the table `device_links` and changes nothing else (`migrations.test.ts` compares every other table before and after). New package in the app: `qr` 4.0.1 (pure Dart, by a Dart team member), which only makes the pattern; the app draws it.
+- **Migration tried (2026-12-27):** on a copy of a fresh backup of the live database. Every row of every table was identical afterwards, and only the empty `device_links` was new.
+- **Checked on the Fedora laptop:** 1016 app tests pass, 7 are skipped. 451 shared tests pass, 11 are skipped. 564 server tests pass, 7 are skipped. The live test passes, with a device added through the real server. None fail. The analyzer is clean.
+- **Not checked:** two real devices with a real camera.
+- **Next:** M33, lists and semesters for Claude (two pull requests).
+
+### Earlier (2026-12-27, M32b location reminders)
 - **M32, second half:** section 3.22, location reminders. The app's own database goes to schema 11 (`once`, `rang_at`, `from_minutes`, `until_minutes` on reminders); no server migration and no new package. An app that is updated pulls everything once more.
 - **Checked on the Fedora laptop:** 996 app tests pass, 6 are skipped. 442 shared tests pass, 11 are skipped. 539 server tests pass, 7 are skipped. The 26 Kotlin and 29 Swift tests and the walk simulator pass. None fail. The analyzer is clean. On the Android emulator, with a simulated position, an "Only once" reminder rang, showed "Has rung" after the app was opened, and stayed silent at the next visit; the database of an installed 1.10.0 was upgraded. Pictures of the picker and the task page in all four designs, in English and Arabic, were looked at. **Not tried** on a real phone, or with a real iPhone Shortcut.
-- **Next:** M33, lists for Claude.
 
 ### Earlier (2026-12-27, M32a order, links and shortcuts)
 - **M32, first half:** section 3.22. The app's own database goes to schema 10 (`tasks.position`); no server migration and no new package. An app that is updated pulls everything once more.
@@ -654,6 +668,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M23 Import security fix | ✅ Done (v2.0.1, build 32) | 2026-12-11 | Backups and pulled records can only change the four shared settings (the server address and device id stay this device's own); radius clamped. |
 | M26 Safety fixes | ✅ Built, not released | 2026-12-26 | Edits are stamped after the version they change, for every record type (12 new tests, with one clock behind); nightly copies in the app's backup format, with `npm run nightly` and an import that opens sealed records; a rate limit on the setup secret; package updates and Dependabot; CI builds Windows and Linux. |
 | M27 Ask for an invite | ✅ Built, not released | 2026-12-26 | A form on the sign-in page emails the server's owner through Resend; nothing stored; limits per IP address and per day; the app explains servers that don't take requests. |
+| M28 Add a device | ✅ Built, not released | 2026-12-26 | A QR code or link on a signed-in device; the new one is signed in after a yes there, with the same number on both screens; migration 13 (`device_links`); in the contract fixture and the live test. |
 | M29 Faster adding and finding | ✅ Built, not released | 2026-12-26 | Dates and times typed in quick add, English and Arabic, shown before the task is added (all designs); search in subtasks and tags and in any Arabic spelling; the calendar's add gives the default reminder. |
 | M30 Reminders and assistants | ✅ Built, not released | 2026-12-27 | Connected assistants in Settings → Sync, with Disconnect; Android's background sync every 15 minutes; Done and Snooze on browser reminders; tasks Claude adds ring in the browser without a device syncing first. |
 | M31 Import | ✅ Built, not released | 2026-12-27 | Tasks from Todoist, Google Tasks and calendar files, with a preview and Undo; importing twice adds nothing twice. |

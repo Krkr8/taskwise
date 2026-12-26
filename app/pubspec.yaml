@@ -39,6 +39,8 @@ dependencies:
   taskwise_android:
     path: packages/taskwise_android
   image: 4.13.1
+  # The QR code of "Add a device".
+  qr: 4.0.1
 
 dev_dependencies:
   flutter_test:

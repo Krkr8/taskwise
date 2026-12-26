@@ -971,7 +971,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountLinkHint =>
-      'Did someone send you an invite or a password link?';
+      'Do you have a link from your other device, an invite or a password link?';
 
   @override
   String get accountLinkHave => 'I have a link';
@@ -980,11 +980,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountLinkPasteTitle => 'Paste your link';
 
   @override
-  String get accountLinkPasteLabel => 'Invite or password link';
+  String get accountLinkPasteLabel => 'Your link';
 
   @override
   String get accountLinkPasteError =>
-      'That isn\'t an invite or a password link. Copy the whole link and try again.';
+      'That isn\'t a Taskwise link. Copy the whole link and try again.';
 
   @override
   String get accountLinkOpen => 'Continue';
@@ -1384,7 +1384,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get devicesTitle => 'Devices';
 
   @override
-  String get devicesSubtitle => 'Rename or remove your devices';
+  String get devicesSubtitle => 'Add, rename or remove your devices';
 
   @override
   String get deviceThis => 'This device';
@@ -1405,8 +1405,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deviceRemoveConfirm(String name) {
-    return 'Remove $name? It stops syncing until it signs in again with your password.';
+    return 'Remove $name? It stops syncing until it signs in again.';
   }
+
+  @override
+  String get addDevice => 'Add a device';
+
+  @override
+  String get addDeviceIntro =>
+      'On the new device, scan this with the camera, or open the link.';
+
+  @override
+  String get addDeviceQr => 'QR code with the link for the new device';
+
+  @override
+  String get addDeviceForApp =>
+      'For the Windows, Linux or Android app: copy the link, then choose Connect and “I have a link” in the app.';
+
+  @override
+  String get addDeviceHint =>
+      'The link works once, for 10 minutes. Keep this page open: it asks you before the new device gets in.';
+
+  @override
+  String get addDeviceServerOld =>
+      'Your server is too old for this. Update it, or sign in on the new device with your password.';
+
+  @override
+  String get addDeviceAsk => 'Let this device in?';
+
+  @override
+  String get addDeviceNumber => 'The new device has to show this number:';
+
+  @override
+  String get addDeviceNumberHelp =>
+      'Another number, or not your device? Choose No.';
+
+  @override
+  String get addDeviceYes => 'Let it in';
+
+  @override
+  String get addDeviceNo => 'No';
+
+  @override
+  String addDeviceDone(String name) {
+    return '$name is signed in.';
+  }
+
+  @override
+  String get addDeviceDoneKey =>
+      'Enter your encryption key there to see your tasks.';
+
+  @override
+  String get addDeviceOver =>
+      'This link doesn\'t work any more. No device got in.';
+
+  @override
+  String get addDeviceAgain => 'Make a new link';
+
+  @override
+  String get joinTitle => 'Add this device';
+
+  @override
+  String joinIntro(String username, String server) {
+    return 'Sign in as $username on $server. Your other device asks you whether to let this one in.';
+  }
+
+  @override
+  String get joinWaiting => 'Look at your other device';
+
+  @override
+  String get joinWaitingText =>
+      'It shows the number below. Choose “Let it in” there.';
+
+  @override
+  String get joinOver =>
+      'This link doesn\'t work any more: it was used or refused, or it is too old. Make a new one on your other device.';
+
+  @override
+  String get joinSameDevice =>
+      'This device made the link. Open it on the new one.';
+
+  @override
+  String joinSignedIn(String username, String server) {
+    return 'This device is already signed in as $username on $server. To use the link, sign out first.';
+  }
+
+  @override
+  String get joinForAppHelp =>
+      'Is Taskwise installed on this device? Copy the link, then choose Connect and “I have a link” in the app.';
+
+  @override
+  String get joinForApp => 'Copy the link for the app';
 
   @override
   String get deviceActionFailed =>
@@ -2569,6 +2658,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeScreenInvitePaste =>
       'Open Taskwise from your Home Screen. Tap Connect, then “I have a link”, and paste your invite.';
+
+  @override
+  String get homeScreenLinkCopy =>
+      'Copy your link. You\'ll need it at the end, within 10 minutes.';
+
+  @override
+  String get homeScreenLinkPaste =>
+      'Open Taskwise from your Home Screen. Tap Connect, then “I have a link”, and paste it.';
 
   @override
   String get homeScreenGuideContinue => 'Continue in the browser anyway';
