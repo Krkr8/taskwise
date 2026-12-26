@@ -4,6 +4,10 @@ Someone sent you an invite link to Taskwise? This is for you. (بالعربية:
 
 Your account is your own. Nobody sees your tasks in their Taskwise, not even the person who invited you. (That person runs the server, so they could technically read its database, unless you [turn on encryption](#keep-your-tasks-to-yourself).)
 
+## No link yet?
+
+Open Taskwise, choose **Connect** and then **Ask for an invite**. Type the server's address (the person who runs it can tell you), your name and your email address. They get an email and can answer it with a link. Not every server takes requests; if yours doesn't, ask the person directly.
+
 ## Get started
 
 1. **Open the link.** It works once, within 7 days.
@@ -43,6 +47,8 @@ Sign out when you're done (**Settings → Sync → Sign out**). In a browser, le
 # ‏Taskwise على خادم شخص آخر
 
 حسابك لك وحدك، ولا يرى أحد مهامك في تطبيقه. (من يدير الخادم يستطيع تقنيًا قراءة قاعدة بياناته، إلا إذا شغّلت [التشفير](encryption.md#التشفير).)
+
+**ليس لديك رابط بعد؟** افتح Taskwise واختر **اتصال** ثم **اطلب دعوة**، واكتب عنوان الخادم واسمك وبريدك الإلكتروني. إن دعاك من يدير الخادم فستصلك رسالة فيها رابط.
 
 1. **افتح رابط الدعوة.** يعمل مرة واحدة خلال 7 أيام.
 2. اختر **اسم مستخدم** و**كلمة مرور** من 10 أحرف على الأقل.

@@ -260,6 +260,11 @@ Two types, a task can mix both:
 - 14 tools: 4 read (`get_overview`, `list_tasks`, `get_task`, `list_categories_and_tags`) and 10 that change. Completing a repeating task makes the same next copy, with the same ids, as the apps.
 - Packages: `@modelcontextprotocol/server` 2.4.0 (2.5 and 2.6 were under two weeks old) and `zod` 4.6.7.
 
+### 3.18 Asking for an invite (M27)
+- "Ask for an invite" on the sign-in page: the server's address, a name and an email address. The server emails the owner (`INVITE_REQUESTS_TO`), whose reply goes straight to the person; the owner makes the link in People as always.
+- Maintainer's choices (2026-12-26): email only, no list of requests in the app and nothing stored on the server; Resend sends the emails; the form is in the app, not on a web page of its own.
+- Off without `RESEND_API_KEY` and `INVITE_REQUESTS_TO`; the app then says to ask the person directly. The owner's address is never shown to anyone. 3 requests an hour per IP address, 20 a day in total.
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -428,6 +433,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 ### M26 to M35 — Improvements from the project review
 - Asked for on 2026-12-26 after a review of the whole project: one milestone and one pull request per stage, which the maintainer merges. The stages, what was decided and what was turned down: `docs/superpowers/plans/2026-12-26-m26-m35-review-improvements.md`.
 - **M26 Safety fixes, done when:** a test with one clock behind shows the lost edit and passes with the fix, for every kind of record; a nightly copy can be imported in the app, sealed or not; the setup secret has a rate limit; CI builds the Windows and Linux apps.
+- **M27 Ask for an invite, done when:** a request from the sign-in page arrives in the owner's mailbox and a reply goes to the person; a server without the settings, or an older one, says so in the app; the server stores and logs nothing about the person; the limits have tests.
 
 ---
 
@@ -445,13 +451,21 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-26, M26 safety fixes)
+### Where we left off (2026-12-26, M27 ask for an invite)
+- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26 and M27 are built and wait for the maintainer to merge them. M27's branch `m27-ask-for-an-invite` stands on M26's.
+- **M27:** section 3.18. No database migration and no new package. The limits of photo links and Claude's calls now use the same helper (`countRequest`).
+- **The maintainer still has to** set up Resend and put `RESEND_API_KEY` and `INVITE_REQUESTS_TO` in Vercel (`docs/self-hosting.md`, "Let people ask for an invite"). Until then the app says that the server doesn't take requests.
+- **Also fixed:** two tests of the encrypted reminder plan failed on a busy computer, because they took the plan sent before encryption was on for the one after.
+- **Checked on the same Windows PC as M26:** 906 app tests (897 before) and 488 server tests (476 before); the same four fail there because of Windows.
+- **Not checked:** a real email through Resend.
+- **Next:** M28, add a device. It needs migration 13: before its branch is pushed, the maintainer runs `cd server && npm run backup` on the Fedora machine and the migration is tried on that copy.
+
+### Earlier (2026-12-26, M26 safety fixes)
 - **Status for a new chat:** the maintainer approved a plan of ten stages, M26 to M35 (`docs/superpowers/plans/2026-12-26-m26-m35-review-improvements.md`). **Ask before adding any feature that isn't in it.** One pull request per stage; the maintainer merges, and the next stage starts without waiting. M26 is built, on the branch `m26-safety-fixes`.
 - **M26:** edits are stamped after the version they change (`RepositoryBase.edited`), so a device whose clock is behind doesn't lose them; `npm run nightly` saves a nightly copy as a file the app imports; a rate limit on `/auth/setup`; hono, @hono/node-server, vite, ws, cross-spawn and a nested zod updated; Dependabot; third-party GitHub Actions pinned to commits; CI builds Windows and Linux, and runs once per pull request.
 - **Left as it is:** `minimatch` 10 (through `@vercel/queue`) has two moderate warnings and no fixed version it accepts. It only compares our own file patterns.
 - **Checked on a Windows PC** (without a C++ compiler, so with the tray's native build left out): 897 app tests (883 before), 476 server tests (472 before), 244 shared; the analyzer and the type check. Four tests fail there with and without this change, because of Windows itself: `openssl_signature_test`, Settings → About in `app_test`, and two server tests that need `/tmp` or delete an open database file. CI on the pull request runs everything else.
 - **Not checked:** two real devices with different clocks, `npm run nightly` against the live database, and a real import of a nightly copy.
-- **Next:** M27, ask for an invite.
 
 ### Earlier (2026-12-19, M25 local AI bot)
 - **Status for a new chat:** M25 is built, and the connector is on in production. The apps are unchanged.
@@ -577,6 +591,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M22 Leaner and faster | ✅ Done (v2.0.0, build 31) | 2026-12-11 | The Lists tab builds only the cards on screen (opens in 22–47 ms instead of 148–211 with 400 titles); fonts cut to the characters the app needs (4.4 → 2.6 MB, screenshots identical) and loaded per design (the web downloads only the chosen design's); the map picker and photo code load when used on the web; shared location picker, reminder editor, places page and Lapis toolbar; dead code and 43 texts removed; first web visit on a slow phone 7.3 → 5.8 s. `docs/performance.md`. |
 | M23 Import security fix | ✅ Done (v2.0.1, build 32) | 2026-12-11 | Backups and pulled records can only change the four shared settings (the server address and device id stay this device's own); radius clamped. |
 | M26 Safety fixes | ✅ Built, not released | 2026-12-26 | Edits are stamped after the version they change, for every record type (12 new tests, with one clock behind); nightly copies in the app's backup format, with `npm run nightly` and an import that opens sealed records; a rate limit on the setup secret; package updates and Dependabot; CI builds Windows and Linux. |
+| M27 Ask for an invite | ✅ Built, not released | 2026-12-26 | A form on the sign-in page emails the server's owner through Resend; nothing stored; limits per IP address and per day; the app explains servers that don't take requests. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

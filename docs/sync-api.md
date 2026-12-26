@@ -12,7 +12,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 - Base path: `/api/v1` (`AppInfo.apiBasePath` in shared). Example: `https://<app>.vercel.app/api/v1/health`.
 - JSON in, JSON out. Send `Content-Type: application/json` with bodies. Request bodies are limited to 1 MiB.
 - Times are UTC ISO 8601 strings ending in `Z`, e.g. `2026-10-31T12:00:00.000Z`.
-- **Auth:** every endpoint except `/health`, `/cron/daily`, and `/auth/setup`, `/auth/login`, `/auth/link`, `/auth/invite`, `/auth/reset`, `/auth/owner-reset` and `/place/…` needs a device token:
+- **Auth:** every endpoint except `/health`, `/cron/daily`, and `/auth/setup`, `/auth/login`, `/auth/link`, `/auth/invite`, `/auth/invite-request`, `/auth/reset`, `/auth/owner-reset` and `/place/…` needs a device token:
   `Authorization: Bearer tw_…`
 - **Errors** always look like this, with one of the codes below:
   ```json
@@ -30,6 +30,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 403 | `account_limit` | The server has as many accounts as it allows |
 | 403 | `owner_only` | `/people/…` by someone who isn't the server's owner |
 | 404 | `link_invalid` | An invite or reset link that was used, cancelled, is too old or never existed |
+| 404 | `invite_requests_off` | `/auth/invite-request` when the server has no mail settings |
 | 404 | `not_found` | Unknown endpoint or device; a push plan for a device that isn't an active web device |
 | 404 | `push_not_configured` | Any `/push/…` endpoint when the server has no VAPID keys (see [Web reminders](#web-reminders-push)) |
 | 404 | `photos_not_configured` | Any `/photos…` endpoint when the server has no photo storage (see [Photos](#photos)) |
@@ -41,11 +42,12 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 410 | `resync_required` | `GET /sync` with a `since` older than purged deletions (see [Tombstones](#tombstones-and-purging)) |
 | 413 | `payload_too_large` | Body over 1 MiB |
 | 413 | `photo_too_large` | `POST /photos` with a `size` over `maxBytes` (1 MiB) |
-| 429 | `rate_limited` | Too many wrong passwords or setup secrets; the `Retry-After` header holds the seconds to wait |
+| 429 | `rate_limited` | Too many wrong passwords or setup secrets, or too many invite requests; the `Retry-After` header holds the seconds to wait |
 | 500 | `not_configured` | `DATABASE_URL` is not set on the server |
 | 500 | `internal` | Anything else (details only in the server log) |
 | 503 | `not_configured` | `/cron/daily` when `CRON_SECRET` is not set |
 | 503 | `setup_disabled` | `/auth/setup` and `/auth/owner-reset` when `SETUP_SECRET` is not set |
+| 502 | `email_failed` | `/auth/invite-request` when the email service didn't take the email |
 | 502 | `storage_failed` | `DELETE /photos/{id}` or `POST /photos/{id}/done` when the photo storage didn't answer; the photo stays counted, try again later |
 | 503 | `push_failed` | `/place/…` when no reminder could be sent |
 
@@ -89,6 +91,14 @@ Whoever has a link needs no device token:
 - `POST /auth/reset` with `{"token", "password", "signOutDevices": false}` sets the password: `{"username": "sam"}`. With `signOutDevices` it also signs out all of the person's devices.
 
 Any of them answers `404 link_invalid` for a link that doesn't work (any more).
+
+### Asking for an invite
+
+`POST /auth/invite-request` with `{"name": "Sam", "email": "sam@example.org"}` (up to 60 and 254 characters) emails the server's owner that someone would like an account. It needs no device token and answers `202 {}`. The owner replies with an ordinary invite link.
+
+- The server stores neither the name nor the address, and doesn't log them.
+- `404 invite_requests_off` when `RESEND_API_KEY` and `INVITE_REQUESTS_TO` aren't both set. Servers from before this endpoint answer `401 unauthorized`.
+- 3 requests an hour from one IP address and 20 a day in total, then `429 rate_limited`.
 
 ### Passwords
 

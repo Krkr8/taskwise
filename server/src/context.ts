@@ -3,6 +3,7 @@ import type { Context } from 'hono';
 
 import type { DeviceRow } from './devices.js';
 import { badRequest, encryptionKey } from './errors.js';
+import type { Mailer } from './mail.js';
 import type { PushSender } from './push/deliver.js';
 import type { PhotoStorage } from './photos/storage.js';
 import type { PushScheduler } from './push/schedule.js';
@@ -34,6 +35,13 @@ export interface McpDeps {
   callLimit?: number;
 }
 
+/** Invite requests by email (M27); set when the mail settings are. */
+export interface InviteRequestDeps {
+  mailer: Mailer;
+  /** The owner's address. */
+  to: string;
+}
+
 /** Everything [createApp] needs; tests pass their own. */
 export interface AppDeps {
   /** Returns the migrated database client. */
@@ -48,6 +56,8 @@ export interface AppDeps {
   readonly push?: PushDeps;
   /** Without it, /photos* answers 404 `photos_not_configured`. */
   readonly photos?: PhotoDeps;
+  /** Without it, /auth/invite-request answers 404 `invite_requests_off`. */
+  readonly inviteRequests?: InviteRequestDeps;
   /** Without it, /mcp and /oauth/* don't exist (404). */
   readonly mcp?: McpDeps;
 }

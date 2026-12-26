@@ -9,6 +9,7 @@ import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'account_form.dart';
 import 'account_link_page.dart';
+import 'request_invite_page.dart';
 import 'sign_in_errors.dart';
 
 /// Opens the sign-in screen. Returns true once signed in.
@@ -127,6 +128,10 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     if (signedIn && mounted) Navigator.of(context).pop(true);
   }
 
+  Future<void> _requestInvite() => Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => RequestInvitePage(server: _server.text)),
+  );
+
   Future<void> _forgotPassword() async {
     final l10n = context.l10n;
     final owner = await showDialog<bool>(
@@ -168,33 +173,15 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             label: Text(l10n.accountLinkHave),
             onPressed: _busy ? null : _openLink,
           ),
+          const SizedBox(height: Spacing.xs),
+          TextButton.icon(
+            icon: const Icon(Icons.mail_outline),
+            label: Text(l10n.inviteRequestTitle),
+            onPressed: _busy ? null : _requestInvite,
+          ),
           const SizedBox(height: Spacing.lg),
         ],
-        TextFormField(
-          controller: _server,
-          decoration: InputDecoration(
-            labelText: l10n.signInServer,
-            hintText: l10n.signInServerHint,
-            prefixIcon: const Icon(Icons.dns_outlined),
-          ),
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          textInputAction: TextInputAction.next,
-          validator: (value) {
-            if (required(value) case final error?) return error;
-            try {
-              final server = SyncApi.normalizeServerUrl(value!);
-              final origin = appTarget.isWeb ? pageOrigin() : null;
-              if (origin != null &&
-                  checkServerForWeb(server, pageOrigin: origin) != null) {
-                return l10n.signInErrorNeedsHttps;
-              }
-              return null;
-            } on FormatException {
-              return l10n.signInErrorBadAddress;
-            }
-          },
-        ),
+        ServerFormField(controller: _server),
         const SizedBox(height: Spacing.md),
         if (_mode != _Mode.signIn) ...[
           Text(

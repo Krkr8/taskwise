@@ -1026,6 +1026,49 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يعد هذا الرابط يعمل، فقد استُخدم من قبل أو انتهت مدته. اطلب رابطًا جديدًا.';
 
   @override
+  String get inviteRequestTitle => 'اطلب دعوة';
+
+  @override
+  String get inviteRequestIntro =>
+      'ليس لديك حساب بعد؟ اطلب من الشخص الذي يدير الخادم. إن دعاك فستصلك رسالة بريد فيها رابط.';
+
+  @override
+  String get inviteRequestName => 'اسمك';
+
+  @override
+  String get inviteRequestEmail => 'بريدك الإلكتروني';
+
+  @override
+  String get inviteRequestEmailError => 'لا يبدو هذا عنوان بريد إلكتروني.';
+
+  @override
+  String get inviteRequestPrivacy =>
+      'يصل اسمك وبريدك الإلكتروني إلى الشخص الذي يدير الخادم عبر البريد. ولا يحتفظ بهما الخادم.';
+
+  @override
+  String get inviteRequestSend => 'إرسال الطلب';
+
+  @override
+  String get inviteRequestSent => 'طلبك في الطريق';
+
+  @override
+  String inviteRequestSentText(String email) {
+    return 'سيصل الرد إلى $email. عندما يصلك الرابط افتحه، أو اختر «لدي رابط» هنا.';
+  }
+
+  @override
+  String get inviteRequestOff =>
+      'هذا الخادم لا يستقبل الطلبات. اطلب رابطًا من الشخص الذي يديره.';
+
+  @override
+  String get inviteRequestTooMany =>
+      'وصلت إلى هذا الخادم طلبات كثيرة. حاول مجددًا لاحقًا.';
+
+  @override
+  String get inviteRequestFailed =>
+      'تعذّر على الخادم إرسال طلبك. حاول لاحقًا، أو اطلب رابطًا من الشخص الذي يديره.';
+
+  @override
   String get inviteTitle => 'أهلًا بك في Taskwise';
 
   @override

@@ -6,6 +6,10 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+### Added
+
+- **Ask for an invite.** Someone without an account can ask for one on the sign-in page, with their name and email address. The person who runs the server gets an email and answers it with an invite link. The server needs [two settings](docs/self-hosting.md#let-people-ask-for-an-invite) for this, and doesn't keep the name or the address.
+
 ### Fixed
 
 - **Edits are no longer lost when your devices' clocks differ.** If one device's clock was behind, changing a task that another device had just changed could be dropped by the server, and the devices then showed different things. Update every device.

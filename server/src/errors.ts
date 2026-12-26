@@ -10,6 +10,8 @@ export type ErrorCode =
   | 'account_limit'
   | 'username_taken'
   | 'link_invalid'
+  | 'invite_requests_off'
+  | 'email_failed'
   | 'owner_only'
   | 'not_found'
   | 'conflict'

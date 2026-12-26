@@ -988,6 +988,50 @@ class AppLocalizationsEn extends AppLocalizations {
       'This link doesn\'t work any more. It was used already, or it\'s too old. Ask for a new one.';
 
   @override
+  String get inviteRequestTitle => 'Ask for an invite';
+
+  @override
+  String get inviteRequestIntro =>
+      'No account yet? Ask the person who runs the server. If they invite you, you get an email with a link.';
+
+  @override
+  String get inviteRequestName => 'Your name';
+
+  @override
+  String get inviteRequestEmail => 'Your email address';
+
+  @override
+  String get inviteRequestEmailError =>
+      'That doesn\'t look like an email address.';
+
+  @override
+  String get inviteRequestPrivacy =>
+      'Your name and email address go to the person who runs the server, by email. The server doesn\'t keep them.';
+
+  @override
+  String get inviteRequestSend => 'Send request';
+
+  @override
+  String get inviteRequestSent => 'Your request is on its way';
+
+  @override
+  String inviteRequestSentText(String email) {
+    return 'The answer comes to $email. When you have a link, open it, or choose “I have a link” here.';
+  }
+
+  @override
+  String get inviteRequestOff =>
+      'This server doesn\'t take requests. Ask the person who runs it for a link.';
+
+  @override
+  String get inviteRequestTooMany =>
+      'This server got too many requests. Try again later.';
+
+  @override
+  String get inviteRequestFailed =>
+      'The server couldn\'t send your request. Try again later, or ask the person who runs it for a link.';
+
+  @override
   String get inviteTitle => 'Welcome to Taskwise';
 
   @override

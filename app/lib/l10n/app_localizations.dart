@@ -1586,6 +1586,78 @@ abstract class AppLocalizations {
   /// **'This link doesn\'t work any more. It was used already, or it\'s too old. Ask for a new one.'**
   String get linkInvalid;
 
+  /// No description provided for @inviteRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for an invite'**
+  String get inviteRequestTitle;
+
+  /// No description provided for @inviteRequestIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'No account yet? Ask the person who runs the server. If they invite you, you get an email with a link.'**
+  String get inviteRequestIntro;
+
+  /// No description provided for @inviteRequestName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get inviteRequestName;
+
+  /// No description provided for @inviteRequestEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email address'**
+  String get inviteRequestEmail;
+
+  /// No description provided for @inviteRequestEmailError.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn\'t look like an email address.'**
+  String get inviteRequestEmailError;
+
+  /// No description provided for @inviteRequestPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and email address go to the person who runs the server, by email. The server doesn\'t keep them.'**
+  String get inviteRequestPrivacy;
+
+  /// No description provided for @inviteRequestSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get inviteRequestSend;
+
+  /// No description provided for @inviteRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request is on its way'**
+  String get inviteRequestSent;
+
+  /// No description provided for @inviteRequestSentText.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer comes to {email}. When you have a link, open it, or choose “I have a link” here.'**
+  String inviteRequestSentText(String email);
+
+  /// No description provided for @inviteRequestOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn\'t take requests. Ask the person who runs it for a link.'**
+  String get inviteRequestOff;
+
+  /// No description provided for @inviteRequestTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'This server got too many requests. Try again later.'**
+  String get inviteRequestTooMany;
+
+  /// No description provided for @inviteRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server couldn\'t send your request. Try again later, or ask the person who runs it for a link.'**
+  String get inviteRequestFailed;
+
   /// No description provided for @inviteTitle.
   ///
   /// In en, this message translates to:

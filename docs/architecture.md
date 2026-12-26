@@ -42,6 +42,7 @@ On the web only Brutal and Lapis are offered (any other stored design shows Brut
 A server holds several people's accounts (`server/src/accounts.ts`); account 1 is the owner's. Every table with people's data has an `account_id`, and the account of a request comes only from its device token (`auth/middleware.ts`). **A new table or query must be limited to the account** (and the table added to `accountTables`); `server/test/isolation.test.ts` has two people with the same ids everywhere.
 
 - Invite and reset links: `server/src/links.ts`, `routes/links.ts`; their form is `AccountLink` in `shared/`. The app's side is `ui/shared/settings/account_link_page.dart`.
+- Asking for an invite (M27): `server/src/routes/inviteRequests.ts` emails the owner through `mail.ts` (`Mailer`, with Resend behind it; off without its settings) and stores nothing. The app's page is `ui/shared/settings/request_invite_page.dart`. All counters of requests (logins, photo links, Claude's calls, these) share the `login_attempts` table; new ones use `countRequest` in `auth/requestLimit.ts`.
 - The owner's People page: `server/src/routes/people.ts` and `ui/shared/settings/people_page.dart`.
 - A device that held someone else's tasks asks before mixing them: `SyncController.signIn`.
 
