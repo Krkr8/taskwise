@@ -21,6 +21,7 @@ final class Task implements SyncRecord {
     this.completedAt,
     this.recurrenceRule,
     this.notifyAllDevices = true,
+    this.position,
     required this.createdAt,
     required this.updatedAt,
     this.deleted = false,
@@ -47,6 +48,7 @@ final class Task implements SyncRecord {
     completedAt: JsonFields.parseDateTime(json['completedAt']),
     recurrenceRule: json['recurrenceRule'] as String?,
     notifyAllDevices: json['notifyAllDevices'] as bool? ?? true,
+    position: (json['position'] as num?)?.toDouble(),
     createdAt: JsonFields.parseRequiredDateTime(json['createdAt']),
     updatedAt: JsonFields.parseRequiredDateTime(json['updatedAt']),
     deleted: json['deleted'] as bool? ?? false,
@@ -79,6 +81,10 @@ final class Task implements SyncRecord {
   /// True means "notify on all devices", including ones added later.
   /// When false, the explicit device list is used (from M6).
   final bool notifyAllDevices;
+
+  /// Its place in "My order" once it was moved there; see `orderOf`. Apps
+  /// before 2.1.0 don't know this field and drop it when they change a task.
+  final double? position;
   final DateTime createdAt;
   @override
   final DateTime updatedAt;
@@ -119,6 +125,7 @@ final class Task implements SyncRecord {
     DateTime? Function()? completedAt,
     String? Function()? recurrenceRule,
     bool? notifyAllDevices,
+    double? Function()? position,
     DateTime? updatedAt,
     bool? deleted,
     String? Function()? updatedByDevice,
@@ -139,6 +146,7 @@ final class Task implements SyncRecord {
         ? recurrenceRule()
         : this.recurrenceRule,
     notifyAllDevices: notifyAllDevices ?? this.notifyAllDevices,
+    position: position != null ? position() : this.position,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,
@@ -160,6 +168,7 @@ final class Task implements SyncRecord {
     'completedAt': JsonFields.dateTime(completedAt),
     'recurrenceRule': recurrenceRule,
     'notifyAllDevices': notifyAllDevices,
+    'position': position,
     'createdAt': JsonFields.dateTime(createdAt),
     'updatedAt': JsonFields.dateTime(updatedAt),
     'deleted': deleted,
@@ -181,6 +190,7 @@ final class Task implements SyncRecord {
       other.completedAt == completedAt &&
       other.recurrenceRule == recurrenceRule &&
       other.notifyAllDevices == notifyAllDevices &&
+      other.position == position &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt &&
       other.deleted == deleted &&
@@ -200,6 +210,7 @@ final class Task implements SyncRecord {
     completedAt,
     recurrenceRule,
     notifyAllDevices,
+    position,
     createdAt,
     updatedAt,
     deleted,

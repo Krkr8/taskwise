@@ -8,6 +8,7 @@ import '../../../../state/providers.dart';
 import '../calendar/calendar_page.dart';
 import '../lists/classic_lists_skin.dart';
 import '../settings/settings_page.dart';
+import '../../../shared/common/app_shortcuts.dart';
 import '../../../shared/common/lazy_indexed_stack.dart';
 import '../../../shared/lists/lists_skin.dart';
 import '../../../shared/lists/lists_tab.dart';
@@ -77,8 +78,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       (Icons.settings_outlined, Icons.settings, l10n.navSettings),
     ];
 
+    final Widget body;
     if (compact) {
-      return Scaffold(
+      body = Scaffold(
         body: page,
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,
@@ -93,39 +95,41 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           ],
         ),
       );
-    }
-    return Scaffold(
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: index,
-            onDestinationSelected: _selectIndex,
-            labelType: NavigationRailLabelType.all,
-            groupAlignment: -1,
-            trailing: Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: Spacing.md),
-                  child: SyncStatusIcon(
-                    onOpenSettings: () => _select(ShellTab.settings),
+    } else {
+      body = Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: index,
+              onDestinationSelected: _selectIndex,
+              labelType: NavigationRailLabelType.all,
+              groupAlignment: -1,
+              trailing: Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: Spacing.md),
+                    child: SyncStatusIcon(
+                      onOpenSettings: () => _select(ShellTab.settings),
+                    ),
                   ),
                 ),
               ),
+              destinations: [
+                for (final (icon, selected, label) in destinations)
+                  NavigationRailDestination(
+                    icon: Icon(icon),
+                    selectedIcon: Icon(selected),
+                    label: Text(label),
+                  ),
+              ],
             ),
-            destinations: [
-              for (final (icon, selected, label) in destinations)
-                NavigationRailDestination(
-                  icon: Icon(icon),
-                  selectedIcon: Icon(selected),
-                  label: Text(label),
-                ),
-            ],
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(child: page),
-        ],
-      ),
-    );
+            const VerticalDivider(width: 1),
+            Expanded(child: page),
+          ],
+        ),
+      );
+    }
+    return AppShortcuts(child: body);
   }
 }

@@ -71,6 +71,7 @@ Map<String, Object?> _sample(String type) {
       'completedAt': null,
       'recurrenceRule': 'FREQ=DAILY',
       'notifyAllDevices': false,
+      'position': 1.5,
       'createdAt': _t,
       ...sync,
     },

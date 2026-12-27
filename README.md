@@ -39,7 +39,7 @@ More screenshots (every screen, light, dark, phone and Arabic) are in [design/](
 - **Sync across devices** through your own free server. Each device keeps its own full copy, so the app works offline.
 - **JSON backup:** export all your data to a file and import it again (Settings → Backup).
 - **Updates inside the app** (Windows, Linux, Android): Taskwise tells you about a new version and installs it with one tap, after checking it's a genuine, signed release. [How it works](docs/updates.md).
-- **Keyboard shortcuts** on desktop (in Lapis and Brutal): `Ctrl+N` new task, `Ctrl+F` search, `Esc` closes the open task. Lapis also has `Ctrl+1`, `Ctrl+2` and `Ctrl+3` for the main tabs.
+- **Keyboard shortcuts** on desktop: `Ctrl+N` new task, `Ctrl+F` search, `Esc` closes the open task. Classic, Lapis and Slate also have `Ctrl+1` to `Ctrl+4` for the main tabs.
 
 ## Install
 

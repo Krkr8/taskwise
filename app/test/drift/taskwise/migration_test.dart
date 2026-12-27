@@ -225,4 +225,27 @@ void main() {
     expect(op.replaces, null);
     await db.close();
   });
+
+  test('v9 to v10 keeps tasks, without a place in "My order", and pulls '
+      'everything again', () async {
+    final schema = await verifier.schemaAt(9);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO tasks (id, title, created_at, updated_at) '
+        "VALUES ('t1', 'Buy milk', 1000, 1000)",
+      )
+      ..execute(
+        'INSERT INTO settings (id, value, synced, updated_at, deleted) '
+        "VALUES ('sync_seq', '412', 0, 1000, 0)",
+      );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 10);
+    final task = await db.select(db.tasks).getSingle();
+    expect((task.title, task.position), ('Buy milk', null));
+    final seq = await (db.select(
+      db.settings,
+    )..where((s) => s.id.equals('sync_seq'))).getSingle();
+    expect(seq.value, '0');
+    await db.close();
+  });
 }

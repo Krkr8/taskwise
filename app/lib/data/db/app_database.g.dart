@@ -175,6 +175,17 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<double> position = GeneratedColumn<double>(
+    'position',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
       GeneratedColumn<int>(
@@ -201,6 +212,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     completedAt,
     recurrenceRule,
     notifyAllDevices,
+    position,
     createdAt,
   ];
   @override
@@ -294,6 +306,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
         ),
       );
     }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
     return context;
   }
 
@@ -371,6 +389,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}notify_all_devices'],
       )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}position'],
+      ),
       createdAt: $TasksTable.$convertercreatedAt.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
@@ -419,6 +441,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
   final DateTime? completedAt;
   final String? recurrenceRule;
   final bool notifyAllDevices;
+
+  /// Its place in "My order" (schema v10).
+  final double? position;
   final DateTime createdAt;
   const TaskRow({
     required this.id,
@@ -436,6 +461,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     this.completedAt,
     this.recurrenceRule,
     required this.notifyAllDevices,
+    this.position,
     required this.createdAt,
   });
   @override
@@ -480,6 +506,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       map['recurrence_rule'] = Variable<String>(recurrenceRule);
     }
     map['notify_all_devices'] = Variable<bool>(notifyAllDevices);
+    if (!nullToAbsent || position != null) {
+      map['position'] = Variable<double>(position);
+    }
     {
       map['created_at'] = Variable<int>(
         $TasksTable.$convertercreatedAt.toSql(createdAt),
@@ -517,6 +546,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           ? const Value.absent()
           : Value(recurrenceRule),
       notifyAllDevices: Value(notifyAllDevices),
+      position: position == null && nullToAbsent
+          ? const Value.absent()
+          : Value(position),
       createdAt: Value(createdAt),
     );
   }
@@ -544,6 +576,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       recurrenceRule: serializer.fromJson<String?>(json['recurrenceRule']),
       notifyAllDevices: serializer.fromJson<bool>(json['notifyAllDevices']),
+      position: serializer.fromJson<double?>(json['position']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -568,6 +601,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'recurrenceRule': serializer.toJson<String?>(recurrenceRule),
       'notifyAllDevices': serializer.toJson<bool>(notifyAllDevices),
+      'position': serializer.toJson<double?>(position),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -588,6 +622,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     Value<DateTime?> completedAt = const Value.absent(),
     Value<String?> recurrenceRule = const Value.absent(),
     bool? notifyAllDevices,
+    Value<double?> position = const Value.absent(),
     DateTime? createdAt,
   }) => TaskRow(
     id: id ?? this.id,
@@ -611,6 +646,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
         ? recurrenceRule.value
         : this.recurrenceRule,
     notifyAllDevices: notifyAllDevices ?? this.notifyAllDevices,
+    position: position.present ? position.value : this.position,
     createdAt: createdAt ?? this.createdAt,
   );
   TaskRow copyWithCompanion(TasksCompanion data) {
@@ -642,6 +678,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       notifyAllDevices: data.notifyAllDevices.present
           ? data.notifyAllDevices.value
           : this.notifyAllDevices,
+      position: data.position.present ? data.position.value : this.position,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -664,6 +701,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           ..write('completedAt: $completedAt, ')
           ..write('recurrenceRule: $recurrenceRule, ')
           ..write('notifyAllDevices: $notifyAllDevices, ')
+          ..write('position: $position, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -686,6 +724,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     completedAt,
     recurrenceRule,
     notifyAllDevices,
+    position,
     createdAt,
   );
   @override
@@ -707,6 +746,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           other.completedAt == this.completedAt &&
           other.recurrenceRule == this.recurrenceRule &&
           other.notifyAllDevices == this.notifyAllDevices &&
+          other.position == this.position &&
           other.createdAt == this.createdAt);
 }
 
@@ -726,6 +766,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
   final Value<DateTime?> completedAt;
   final Value<String?> recurrenceRule;
   final Value<bool> notifyAllDevices;
+  final Value<double?> position;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const TasksCompanion({
@@ -744,6 +785,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     this.completedAt = const Value.absent(),
     this.recurrenceRule = const Value.absent(),
     this.notifyAllDevices = const Value.absent(),
+    this.position = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -763,6 +805,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     this.completedAt = const Value.absent(),
     this.recurrenceRule = const Value.absent(),
     this.notifyAllDevices = const Value.absent(),
+    this.position = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -785,6 +828,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Expression<int>? completedAt,
     Expression<String>? recurrenceRule,
     Expression<bool>? notifyAllDevices,
+    Expression<double>? position,
     Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -804,6 +848,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       if (completedAt != null) 'completed_at': completedAt,
       if (recurrenceRule != null) 'recurrence_rule': recurrenceRule,
       if (notifyAllDevices != null) 'notify_all_devices': notifyAllDevices,
+      if (position != null) 'position': position,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -825,6 +870,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Value<DateTime?>? completedAt,
     Value<String?>? recurrenceRule,
     Value<bool>? notifyAllDevices,
+    Value<double?>? position,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -844,6 +890,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       completedAt: completedAt ?? this.completedAt,
       recurrenceRule: recurrenceRule ?? this.recurrenceRule,
       notifyAllDevices: notifyAllDevices ?? this.notifyAllDevices,
+      position: position ?? this.position,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -905,6 +952,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     if (notifyAllDevices.present) {
       map['notify_all_devices'] = Variable<bool>(notifyAllDevices.value);
     }
+    if (position.present) {
+      map['position'] = Variable<double>(position.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(
         $TasksTable.$convertercreatedAt.toSql(createdAt.value),
@@ -934,6 +984,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
           ..write('completedAt: $completedAt, ')
           ..write('recurrenceRule: $recurrenceRule, ')
           ..write('notifyAllDevices: $notifyAllDevices, ')
+          ..write('position: $position, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -10186,6 +10237,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<DateTime?> completedAt,
   Value<String?> recurrenceRule,
   Value<bool> notifyAllDevices,
+  Value<double?> position,
   required DateTime createdAt,
   Value<int> rowid,
 });
@@ -10205,6 +10257,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<DateTime?> completedAt,
   Value<String?> recurrenceRule,
   Value<bool> notifyAllDevices,
+  Value<double?> position,
   Value<DateTime> createdAt,
   Value<int> rowid,
 });
@@ -10293,6 +10346,11 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<bool> get notifyAllDevices => $composableBuilder(
     column: $table.notifyAllDevices,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get position => $composableBuilder(
+    column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10387,6 +10445,11 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -10460,6 +10523,9 @@ class $$TasksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
@@ -10507,6 +10573,7 @@ class $$TasksTableTableManager
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<String?> recurrenceRule = const Value.absent(),
                 Value<bool> notifyAllDevices = const Value.absent(),
+                Value<double?> position = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion(
@@ -10525,6 +10592,7 @@ class $$TasksTableTableManager
                 completedAt: completedAt,
                 recurrenceRule: recurrenceRule,
                 notifyAllDevices: notifyAllDevices,
+                position: position,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -10545,6 +10613,7 @@ class $$TasksTableTableManager
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<String?> recurrenceRule = const Value.absent(),
                 Value<bool> notifyAllDevices = const Value.absent(),
+                Value<double?> position = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion.insert(
@@ -10563,6 +10632,7 @@ class $$TasksTableTableManager
                 completedAt: completedAt,
                 recurrenceRule: recurrenceRule,
                 notifyAllDevices: notifyAllDevices,
+                position: position,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

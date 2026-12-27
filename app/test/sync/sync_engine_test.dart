@@ -194,6 +194,25 @@ void main() {
     },
   );
 
+  test('a field the app did not know when it pulled arrives once it pulls '
+      'everything again', () async {
+    final task = await laptop.tasks.createTask(title: 'Buy milk');
+    await laptop.tasks.setPositions({task.id: 5});
+    await laptop.engine.sync();
+    await phone.engine.sync();
+    // As if the phone ran a version without the field.
+    await phone.db.customStatement('UPDATE tasks SET position = NULL');
+    await phone.db.delete(phone.db.syncOutbox).go();
+    expect((await phone.liveTasks()).single.position, isNull);
+
+    await phone.db.customStatement(
+      "UPDATE settings SET value = '0' WHERE id = 'sync_seq'",
+    );
+    await phone.engine.sync();
+    expect((await phone.liveTasks()).single.position, 5);
+    expect(await phone.outboxSize(), 0);
+  });
+
   test('pushes in batches and pulls in pages', () async {
     server = FakeSyncServer();
     final a = await _Device.signIn(server, 'A', pushBatch: 2);

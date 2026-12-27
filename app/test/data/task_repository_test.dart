@@ -541,6 +541,23 @@ void main() {
     });
   });
 
+  test('a repeating task keeps its place in "My order"', () async {
+    final repeating = await repo.createTask(
+      title: 'Water the plants',
+      dueDate: LocalDate(2026, 10, 20),
+    );
+    await repo.saveTask(
+      repeating.copyWith(recurrenceRule: () => 'DTSTART=20261020;FREQ=DAILY'),
+    );
+    final completion = await repo.setDone(repeating.id, done: true);
+    final next = (await repo.getTask(completion.nextTaskId!))!;
+    expect(orderOf(next), orderOf(repeating));
+
+    await repo.setPositions({next.id: 7});
+    final second = await repo.setDone(next.id, done: true);
+    expect((await repo.getTask(second.nextTaskId!))!.position, 7);
+  });
+
   group('tags', () {
     test('findOrCreateTag is case-insensitive', () async {
       final a = await repo.findOrCreateTag('Errand');

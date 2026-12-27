@@ -102,8 +102,8 @@ Each task has:
 - Created/updated timestamps, soft-delete (tombstone) for sync
 
 ### 3.2 Views
-- **List view:** groups: Overdue, Today, Tomorrow, This week, Later, No date, Completed (collapsible). Filter by category, priority, tag; search by text (title, notes, subtasks and tags, in any Arabic spelling; M29); sort options.
-- **Weekly calendar view:** 7 columns, week starts on the day chosen in settings (**default Sunday**). Timed tasks placed at their time, all-day tasks in a top row. Swipe/arrow to previous/next week, "Today" button. Tap a day to add a task on that day. Drag a task to another day/time (desktop) — nice to have.
+- **List view:** groups: Overdue, Today, Tomorrow, This week, Later, No date, Completed (collapsible). Filter by category, priority, tag; search by text (title, notes, subtasks and tags, in any Arabic spelling; M29); sort options, "My order" among them (M32, section 3.22).
+- **Weekly calendar view:** 7 columns, week starts on the day chosen in settings (**default Sunday**). Timed tasks placed at their time, all-day tasks in a top row. Swipe/arrow to previous/next week, "Today" button. Tap a day to add a task on that day. Drag a task to another day, with the mouse or by holding a finger on it (M32).
   - Same layout on every platform, phone included (maintainer's choice, 2026-10-30): header "Month Year · This week" and today's column outlined in the accent colour. **No hour timeline** (changed at the maintainer's request, 2026-10-30): each day column is a list of its tasks, all-day tasks first, then timed ones in time order, each chip showing its time above the title. Tap a day header or the empty part of a column to add a task that day. Upcoming repeats show faded.
 - **Monthly calendar view** (added in M3 at the maintainer's request, all platforms): 6-week grid from the week-start day; task chips per day (coloured dots on narrow screens) with "+N"; tapping a day opens its agenda (side panel on wide screens, bottom sheet on phones). The Calendar tab switches between week and month.
 - Quick add: a single input field on all views (title + Enter); details editable after. It reads dates typed in it (M29, section 3.20).
@@ -283,6 +283,13 @@ Two types, a task can mix both:
 - **Calendars:** to-dos and coming events become tasks with their time in this device's time zone, their repeats as far as ours can say them (3.4), and their reminders. Past and cancelled events, and single moved dates of a repeating event, are left out, and the page says how many.
 - A task with a time and no reminder in the file gets the default reminder (3.5).
 
+### 3.22 Order, links and shortcuts (M32)
+- **My order** is a sort option. Each open task has a handle to drag it by; screen readers get "Move up" and "Move down" instead. A task moves only within its section (Today, Tomorrow …): the sections still come from the dates. New tasks come last, and a repeating task's next copy keeps the place. Finished tasks stay in the order they were finished.
+- The order syncs (the task's `position`). Which sort option is on stays per device, as before. An app before 2.1.0 drops the place of a task it changes.
+- **Links:** web addresses in the notes of a task, a list item or a subject show as buttons under the text and open in the browser. Only http, https and `www.` addresses.
+- **Keyboard shortcuts** of Lapis work in Classic and Slate too: Ctrl+N, Ctrl+F, Ctrl+1 to 4, Esc.
+- **Calendar:** holding a finger on a task for half a second picks it up, to drop it on another day. A swipe still scrolls.
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -455,6 +462,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - **M29 Faster adding and finding, done when:** the lines in `shared/test/logic/quick_add_test.dart` (English and Arabic, also those that must stay titles) give the expected tasks; every design shows the date before the task is added; search finds a subtask, a tag and another Arabic spelling.
 - **M30 Reminders and assistants, done when** (two pull requests): **(a)** the app lists what is connected and ends one connection at once, nobody sees another account's, and Android asks for a background sync every 15 minutes; **(b)** a reminder in the browser has Done and Snooze, and a task that Claude adds or changes rings in the browser without a device syncing first.
 - **M31 Import, done when:** files of all three kinds give the expected tasks in `shared/test/logic/task_import_test.dart`; the page shows them before adding, can undo it, and adds nothing twice; what can't be read is counted and kept in the notes.
+- **M32 Order, links and shortcuts, done when** (two pull requests): **(a)** in every design a dragged task stays where it was dropped, also on another device; links in notes open; the shortcuts work in Classic and Slate; a finger moves a task to another day; **(b)** a location reminder can ring once, or only at certain hours, on Android and through the iPhone's Shortcut.
 
 ---
 
@@ -472,12 +480,17 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-27, M31 import)
-- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are merged (2026-12-27). M30 (two pull requests) and M31 are built and stand on each other; the maintainer merges them in order.
+### Where we left off (2026-12-27, M32a order, links and shortcuts)
+- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are merged (2026-12-27). M30 (two pull requests), M31 and the first half of M32 are built and stand on each other; the maintainer merges them in order.
 - **M28 (add a device) is built but not pushed:** its branch `m28-add-a-device` is only on the Windows PC. It has migration 13, so the backup comes first (`cd server && npm run backup` on the maintainer's Fedora machine, the migration on that copy, the row counts compared).
+- **M32, first half:** section 3.22. The app's own database goes to schema 10 (`tasks.position`); no server migration and no new package. An app that is updated pulls everything once more.
+- **Also fixed:** in Lapis the shortcuts stopped working after a click outside a text field.
+- **Checked on the Fedora laptop:** 978 app tests pass, 6 are skipped. 437 shared tests pass, 11 are skipped. 531 server tests pass, 7 are skipped. None fail. The analyzer is clean. Pictures of the list and the links in all four designs, in English and Arabic, were looked at. Not tried on a real phone or with two real devices.
+- **Next:** M32, second half: location reminders that ring once, or only at certain hours.
+
+### Earlier (2026-12-27, M31 import)
 - **M31:** section 3.21. No migration, no new package, and the server is unchanged. The readers are in `shared/lib/src/logic/task_import/`, adding and undoing in `app/lib/data/task_importer.dart`.
 - **Checked on the Windows PC:** 941 app tests pass, 6 are skipped, and `openssl_signature_test` fails as before. 428 shared tests pass, 11 are skipped. The analyzer is clean. Pictures of the page in all four designs, in English and Arabic, were looked at. **Not tried with files really exported** from Todoist, Google or a calendar: the tests' files follow the formats' descriptions.
-- **Next:** M32, order, links and shortcuts.
 
 ### Earlier (2026-12-27, M30b browser reminders)
 - **M30, second half:** section 3.10 (Done and Snooze, the server's own plan). No migration and no new package.
@@ -635,6 +648,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M29 Faster adding and finding | ✅ Built, not released | 2026-12-26 | Dates and times typed in quick add, English and Arabic, shown before the task is added (all designs); search in subtasks and tags and in any Arabic spelling; the calendar's add gives the default reminder. |
 | M30 Reminders and assistants | ✅ Built, not released | 2026-12-27 | Connected assistants in Settings → Sync, with Disconnect; Android's background sync every 15 minutes; Done and Snooze on browser reminders; tasks Claude adds ring in the browser without a device syncing first. |
 | M31 Import | ✅ Built, not released | 2026-12-27 | Tasks from Todoist, Google Tasks and calendar files, with a preview and Undo; importing twice adds nothing twice. |
+| M32 Order, links and shortcuts | 🔨 First half built | 2026-12-27 | "My order" by dragging, synced; links in notes open; keyboard shortcuts in Classic and Slate; dragging in the calendar with a finger. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

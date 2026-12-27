@@ -15,6 +15,10 @@ When a version is released, its section becomes the text of the draft GitHub rel
 - **Done and Snooze on browser reminders.** They work while Taskwise is closed. iPhones and Safari don't show buttons on notifications. On an encrypted account Done opens the task.
 - **Tasks Claude adds ring in the browser** without another device syncing first.
 - **Import from another app.** Settings → Backup → Import from another app reads the files of Todoist, Google Tasks and calendars (.ics), with due dates, repeats, reminders, subtasks, projects and labels. You see what will be added first, can undo it, and importing a file twice doesn't add its tasks twice.
+- **My order.** A new way to sort the task list: drag tasks by their handle into the order you want, within Today, Tomorrow and so on. The order is the same on all your devices. Update every device: an older app that changes a task forgets its place.
+- **Links in notes open.** The web links in a task's notes show as buttons under them. The same goes for lists and subjects.
+- **Drag tasks in the calendar with a finger.** Hold a task for a moment, then drag it to another day.
+- **Keyboard shortcuts in Classic and Slate,** the same as in Lapis: `Ctrl+N`, `Ctrl+F`, `Ctrl+1` to `Ctrl+4` and `Esc`.
 
 ### Changed
 
@@ -23,6 +27,7 @@ When a version is released, its section becomes the text of the draft GitHub rel
 ### Fixed
 
 - A task you add at an hour in the calendar now gets your default reminder, like other tasks with a time.
+- Lapis's keyboard shortcuts keep working after you click somewhere outside a text field.
 - **Edits are no longer lost when your devices' clocks differ.** If one device's clock was behind, changing a task that another device had just changed could be dropped by the server, and the devices then showed different things. Update every device.
 - **The server's nightly copy can be restored.** `npm run nightly` saves one as a file that **Settings → Backup → Import** reads, also for an encrypted account on a device that has its key. See [Backups](docs/self-hosting.md#backups).
 

@@ -37,6 +37,9 @@ class Tasks extends Table with SyncColumns {
   TextColumn get recurrenceRule => text().nullable()();
   BoolColumn get notifyAllDevices =>
       boolean().withDefault(const Constant(true))();
+
+  /// Its place in "My order" (schema v10).
+  RealColumn get position => real().nullable()();
   IntColumn get createdAt => integer().map(const UtcMillisConverter())();
 }
 

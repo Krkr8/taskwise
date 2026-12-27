@@ -176,6 +176,24 @@ abstract class AppLocalizations {
   /// **'Recently added'**
   String get sortCreated;
 
+  /// No description provided for @sortManual.
+  ///
+  /// In en, this message translates to:
+  /// **'My order'**
+  String get sortManual;
+
+  /// No description provided for @openLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get openLink;
+
+  /// No description provided for @linkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the link.'**
+  String get linkFailed;
+
   /// No description provided for @groupOverdue.
   ///
   /// In en, this message translates to:

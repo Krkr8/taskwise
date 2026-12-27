@@ -10,6 +10,7 @@ import '../../../data/repositories/list_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../state/providers.dart';
 import '../tasks/labels.dart';
+import '../tasks/note_links.dart';
 import '../tasks/repeat_editor.dart';
 import '../theme/tokens.dart';
 import 'item_photo.dart';
@@ -414,6 +415,7 @@ class _ItemPageState extends ConsumerState<ItemPage> {
         (i, t) => i.copyWith(notes: t),
         maxLines: 6,
       ),
+      TextLinks(item.notes),
     ];
   }
 }

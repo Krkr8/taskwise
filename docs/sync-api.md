@@ -196,7 +196,7 @@ The server stores records of these types and doesn't look inside them beyond the
 
 | `type` | Shared model | Notes |
 |---|---|---|
-| `task` | `Task` | |
+| `task` | `Task` | since 2.1.0 `position` (a number or null) is its place in "My order"; without one the task stands at its `createdAt` in ms. Older apps drop it when they change a task |
 | `subtask` | `Subtask` | has `taskId` |
 | `category` | `Category` | |
 | `tag` | `Tag` | |

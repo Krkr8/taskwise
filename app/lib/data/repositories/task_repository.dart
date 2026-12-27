@@ -139,6 +139,17 @@ class TaskRepository extends RepositoryBase {
     return getTask(task.id);
   }
 
+  /// Puts tasks elsewhere in "My order": [positions] by task id (see
+  /// [moveInOrder]).
+  Future<void> setPositions(Map<String, double> positions) =>
+      db.transaction(() async {
+        for (final MapEntry(key: id, value: position) in positions.entries) {
+          await (db.update(db.tasks)..where((t) => t.id.equals(id))).write(
+            edited(TasksCompanion(position: Value(position)), at: now()),
+          );
+        }
+      });
+
   /// Marks a task done (recording when) or not done. With [skipped], the
   /// task is finished as skipped rather than done; reopening clears that.
   ///
@@ -295,6 +306,7 @@ class TaskRepository extends RepositoryBase {
       categoryId: task.categoryId,
       recurrenceRule: task.recurrenceRule,
       notifyAllDevices: task.notifyAllDevices,
+      position: orderOf(task),
       createdAt: now(),
       updatedAt: at,
       updatedByDevice: deviceId,
@@ -660,6 +672,7 @@ class TaskRepository extends RepositoryBase {
     completedAt: row.completedAt,
     recurrenceRule: row.recurrenceRule,
     notifyAllDevices: row.notifyAllDevices,
+    position: row.position,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     deleted: row.deleted,
@@ -679,6 +692,7 @@ class TaskRepository extends RepositoryBase {
     completedAt: Value(task.completedAt),
     recurrenceRule: Value(task.recurrenceRule),
     notifyAllDevices: Value(task.notifyAllDevices),
+    position: Value(task.position),
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
     deleted: Value(task.deleted),

@@ -179,6 +179,15 @@ source is a new reader there and a case in `ImportSource`. `TaskImporter` derive
 from `ImportedTask.key`, so a file imported twice, or on two devices, adds nothing twice: keep the keys
 as they are. The page is `ui/shared/settings/import_tasks_page.dart`.
 
+**My order (M32).** `orderOf` (`shared/lib/src/logic/task_order.dart`) is a task's `position`, or the
+moment it was made; `moveInOrder` usually changes only the moved task. `TaskRowList` and
+`OrderHandle` (`ui/shared/tasks/task_order.dart`) draw every design's list and its handles. Another
+field like this needs a schema step that also sets `sync_seq` to 0: an app that was updated late pulls
+everything again and picks up the fields it dropped before (`RecordCodec.addsTo`).
+
+**Shortcuts.** `AppShortcuts` (`ui/shared/common/app_shortcuts.dart`) wraps the shells of Classic,
+Lapis and Slate; Brutal has its own in its task page.
+
 **Quick add (M29).** `readQuickAdd` (`shared/lib/src/logic/quick_add.dart`) reads a date and a time
 out of the typed line, in English and Arabic; its test file is the list of what it reads and what it
 must leave alone, so a new phrase starts there. `QuickAddEntry` in `ui/shared/tasks/add_task.dart`

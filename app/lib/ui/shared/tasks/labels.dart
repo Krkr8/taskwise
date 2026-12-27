@@ -30,6 +30,7 @@ extension TaskLabels on AppLocalizations {
     TaskSort.priority => sortPriority,
     TaskSort.title => sortTitle,
     TaskSort.created => sortCreated,
+    TaskSort.manual => sortManual,
   };
 
   String weekStartName(WeekStart weekStart) => switch (weekStart) {

@@ -246,6 +246,14 @@ class RecordCodec {
     );
   }
 
+  /// Whether [record], the same version as the stored row, has a value the
+  /// row lacks: a field this app didn't know when it stored it.
+  Future<bool> addsTo(String type, Map<String, Object?> record) async {
+    final stored = await read(type, record['id']! as String);
+    return stored != null &&
+        stored.entries.any((e) => e.value == null && record[e.key] != null);
+  }
+
   /// Stores a record, replacing the row with the same id.
   Future<void> write(String type, Map<String, Object?> record) {
     if (!accepts(type, record)) {
