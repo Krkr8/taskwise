@@ -51,6 +51,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sortCreated => 'المضافة حديثًا';
 
   @override
+  String get sortManual => 'ترتيبي';
+
+  @override
+  String get openLink => 'فتح الرابط';
+
+  @override
+  String get linkFailed => 'تعذّر فتح الرابط.';
+
+  @override
   String get groupOverdue => 'متأخرة';
 
   @override

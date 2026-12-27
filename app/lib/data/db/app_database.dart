@@ -47,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -108,6 +108,14 @@ class AppDatabase extends _$AppDatabase {
       },
       from8To9: (m, schema) async {
         await m.addColumn(schema.photoOps, schema.photoOps.replaces);
+      },
+      from9To10: (m, schema) async {
+        await m.addColumn(schema.tasks, schema.tasks.position);
+        // Pull everything again: another device may have put tasks in order
+        // already, and this one dropped the field it didn't know.
+        await customStatement(
+          "UPDATE settings SET value = '0' WHERE id = 'sync_seq'",
+        );
       },
     ),
   );

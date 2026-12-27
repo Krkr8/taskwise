@@ -298,7 +298,11 @@ class SyncEngine {
       updatedAt: JsonFields.parseRequiredDateTime(record['updatedAt']),
       updatedByDevice: record['updatedByDevice'] as String?,
     );
-    if (!winsOver(incoming, await _codec.stamp(type, id))) return false;
+    final stored = await _codec.stamp(type, id);
+    if (!winsOver(incoming, stored) &&
+        !(incoming == stored && await _codec.addsTo(type, record))) {
+      return false;
+    }
     await _codec.write(type, record);
     // The write queued it (triggers); the server already has it.
     await (db.delete(

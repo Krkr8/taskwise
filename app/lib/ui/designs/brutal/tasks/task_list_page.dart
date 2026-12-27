@@ -16,6 +16,7 @@ import '../theme/brutal.dart';
 import '../theme/tokens.dart';
 import '../../../shared/tasks/add_task.dart';
 import '../../../shared/tasks/labels.dart';
+import '../../../shared/tasks/task_order.dart';
 import '../../../shared/tasks/task_rows.dart';
 import 'task_detail.dart';
 import 'task_filters.dart';
@@ -388,16 +389,14 @@ class _Sections extends ConsumerWidget {
                         ),
                 );
         }
-        return ListView.builder(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        return TaskRowList(
           padding: EdgeInsets.fromLTRB(
             side,
             0,
             side + BrutalTheme.depth,
             Spacing.xxl + BrutalTheme.depth,
           ),
-          itemCount: rows.length,
-          findChildIndexCallback: rows.indexOf,
+          rows: rows,
           itemBuilder: (context, i) {
             final row = rows[i];
             if (row.isHeader) {
@@ -426,11 +425,15 @@ class _Sections extends ConsumerWidget {
               key: row.key,
               first: row.first,
               last: row.last,
-              child: TaskTile(
-                entry: entry,
-                divider: !row.first,
-                selected: entry.task.id == selectedId,
-                onOpen: () => onOpen(entry.task.id),
+              child: OrderHandle(
+                rows: rows,
+                index: i,
+                child: TaskTile(
+                  entry: entry,
+                  divider: !row.first,
+                  selected: entry.task.id == selectedId,
+                  onOpen: () => onOpen(entry.task.id),
+                ),
               ),
             );
           },

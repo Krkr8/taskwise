@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../state/providers.dart';
 import '../../tasks/labels.dart';
+import '../../tasks/note_links.dart';
 import '../../theme/tokens.dart';
 import '../lists_skin.dart';
 import 'lesson_item_editors.dart';
@@ -388,6 +389,7 @@ class _SubjectPageState extends ConsumerState<SubjectPage> {
             if (subject.notes.isNotEmpty) ...[
               skin.sectionHeader(context, l10n.lessonsNotes),
               SelectableText(subject.notes),
+              TextLinks(subject.notes),
             ],
           ],
         ),

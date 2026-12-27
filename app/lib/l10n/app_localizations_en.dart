@@ -51,6 +51,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortCreated => 'Recently added';
 
   @override
+  String get sortManual => 'My order';
+
+  @override
+  String get openLink => 'Open link';
+
+  @override
+  String get linkFailed => 'Couldn\'t open the link.';
+
+  @override
   String get groupOverdue => 'Overdue';
 
   @override

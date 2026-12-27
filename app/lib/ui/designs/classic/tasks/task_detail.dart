@@ -9,6 +9,7 @@ import '../../../../state/providers.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/tasks/device_targets_editor.dart';
 import '../../../shared/tasks/labels.dart';
+import '../../../shared/tasks/note_links.dart';
 import '../../../shared/tasks/reminder_editor.dart';
 import '../../../shared/tasks/repeat_editor.dart';
 import '../../../shared/tasks/subtask_list.dart';
@@ -432,6 +433,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                   alignLabelWithHint: true,
                 ),
               ),
+              NoteLinks(notes: _notes),
               const SizedBox(height: Spacing.xl),
               _Label(l10n.subtasks),
               SubtaskList(taskId: task.id),

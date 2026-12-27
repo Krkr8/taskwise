@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../desktop/desktop_shell.dart';
@@ -9,9 +8,9 @@ import '../../../../state/providers.dart';
 import '../../../../sync/sync_controller.dart';
 import '../calendar/calendar_page.dart';
 import '../common/brand_mark.dart';
-import '../common/shortcut_focus.dart';
 import '../lists/lapis_lists_skin.dart';
 import '../settings/settings_page.dart';
+import '../../../shared/common/app_shortcuts.dart';
 import '../../../shared/common/lazy_indexed_stack.dart';
 import '../../../shared/lists/lists_skin.dart';
 import '../../../shared/lists/lists_tab.dart';
@@ -51,46 +50,6 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
         MaterialPageRoute<void>(builder: (_) => TaskDetailPage(taskId: taskId)),
       );
     }
-  }
-
-  void _focusField(FocusNode node) {
-    _select(ShellTab.tasks);
-    // The Tasks page may only now be visible; focus after this frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) => node.requestFocus());
-  }
-
-  Map<ShortcutActivator, VoidCallback> _shortcuts() {
-    final map = <ShortcutActivator, VoidCallback>{};
-    void both(LogicalKeyboardKey key, VoidCallback action) {
-      map[SingleActivator(key, control: true)] = action;
-      map[SingleActivator(key, meta: true)] = action;
-    }
-
-    both(
-      LogicalKeyboardKey.keyN,
-      () => _focusField(ref.read(quickAddFocusProvider)),
-    );
-    both(
-      LogicalKeyboardKey.keyF,
-      () => _focusField(ref.read(searchFocusProvider)),
-    );
-    // Ctrl+1, 2, 3 (and 4 with Lists shown): the tabs in their order.
-    final tabs = ref.read(visibleShellTabsProvider);
-    const digits = [
-      LogicalKeyboardKey.digit1,
-      LogicalKeyboardKey.digit2,
-      LogicalKeyboardKey.digit3,
-      LogicalKeyboardKey.digit4,
-    ];
-    for (final (i, tab) in tabs.indexed) {
-      both(digits[i], () => _select(tab));
-    }
-    map[const SingleActivator(LogicalKeyboardKey.escape)] = () {
-      if (ref.read(selectedTaskIdProvider) != null) {
-        ref.read(selectedTaskIdProvider.notifier).select(null);
-      }
-    };
-    return map;
   }
 
   static const ListsSkin _listsSkin = LapisListsSkin();
@@ -162,10 +121,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
         ),
       );
     }
-    return CallbackShortcuts(
-      bindings: _shortcuts(),
-      child: Focus(autofocus: true, child: body),
-    );
+    return AppShortcuts(child: body);
   }
 }
 

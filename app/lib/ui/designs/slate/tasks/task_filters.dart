@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../../../../state/providers.dart';
+import '../../../shared/common/app_shortcuts.dart';
 import '../theme/tokens.dart';
 import '../../../shared/tasks/labels.dart';
 
@@ -40,6 +41,7 @@ class _TaskToolbarState extends ConsumerState<TaskToolbar> {
           child: SizedBox(
             height: 42,
             child: TextField(
+              focusNode: ref.read(searchFocusProvider),
               controller: _search,
               onChanged: ref.read(taskFilterProvider.notifier).setText,
               textInputAction: TextInputAction.search,

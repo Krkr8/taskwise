@@ -244,6 +244,7 @@ export const writeTools = [
             categoryId: category,
             done: false,
             skipped: false,
+            position: null,
             completedAt: null,
             recurrenceRule: rule,
             notifyAllDevices: true,

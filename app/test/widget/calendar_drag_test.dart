@@ -1,5 +1,5 @@
-// Dragging a task to another day in the calendar with the mouse, in every
-// design.
+// Dragging a task to another day in the calendar, with the mouse or a finger,
+// in every design.
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,12 +55,13 @@ Future<void> _drag(
   WidgetTester tester,
   LocalDate to, {
   PointerDeviceKind kind = PointerDeviceKind.mouse,
+  Duration hold = const Duration(milliseconds: 50),
 }) async {
   final gesture = await tester.startGesture(
     tester.getCenter(_chip().first),
     kind: kind,
   );
-  await tester.pump(const Duration(milliseconds: 50));
+  await tester.pump(hold);
   final end = tester.getCenter(_day(to));
   final start = tester.getCenter(_chip().first);
   for (var i = 1; i <= 8; i++) {
@@ -168,9 +169,31 @@ void main() {
     );
   });
 
-  appTest('fingers scroll instead', (tester, repo) async {
+  appTest('a finger that swipes scrolls instead', (tester, repo) async {
     final task = await _open(tester, repo);
     await _drag(tester, _thursday, kind: PointerDeviceKind.touch);
     expect((await repo.getTask(task.id))!.dueDate, _tuesday);
   });
+
+  for (final design in AppDesign.values) {
+    for (final month in [false, true]) {
+      appTest(
+        '${design.name} ${month ? 'month' : 'week'}: a finger moves a task '
+        'after holding it',
+        (tester, repo) async {
+          final task = await _open(tester, repo, month: month);
+          await _drag(
+            tester,
+            _thursday,
+            kind: PointerDeviceKind.touch,
+            hold: const Duration(milliseconds: 600),
+          );
+          final saved = (await repo.getTask(task.id))!;
+          expect((saved.dueDate, saved.dueTimeMinutes), (_thursday, 10 * 60));
+          expect(find.textContaining('Moved'), findsOneWidget);
+        },
+        design: design,
+      );
+    }
+  }
 }

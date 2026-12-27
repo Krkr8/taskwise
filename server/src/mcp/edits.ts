@@ -215,6 +215,8 @@ export async function nextCopy(
         done: false,
         skipped: false,
         completedAt: null,
+        // Its place in "My order" (`orderOf` in shared).
+        position: record['position'] ?? Date.parse(toTask(record).createdAt),
         createdAt: new Date(records.now()).toISOString(),
         deleted: false,
       },

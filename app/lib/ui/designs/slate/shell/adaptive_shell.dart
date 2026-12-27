@@ -7,6 +7,7 @@ import '../../../../desktop/desktop_shell.dart';
 import '../../../../state/providers.dart';
 import '../calendar/calendar_page.dart';
 import '../settings/settings_page.dart';
+import '../../../shared/common/app_shortcuts.dart';
 import '../../../shared/common/lazy_indexed_stack.dart';
 import '../../../shared/lists/lists_skin.dart';
 import '../../../shared/lists/lists_tab.dart';
@@ -79,8 +80,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       (Icons.tune_outlined, Icons.tune, l10n.navSettings),
     ];
 
+    final Widget body;
     if (compact) {
-      return Scaffold(
+      body = Scaffold(
         body: page,
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,
@@ -95,71 +97,72 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           ],
         ),
       );
-    }
+    } else {
+      final scheme = Theme.of(context).colorScheme;
 
-    final scheme = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: index,
-            onDestinationSelected: _selectIndex,
-            labelType: NavigationRailLabelType.all,
-            groupAlignment: -1,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Spacing.md),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [scheme.primary, const Color(0xFF6366F1)],
-                  ),
-                  borderRadius: BorderRadius.circular(Radii.sm + 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.primary.withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+      body = Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: index,
+              onDestinationSelected: _selectIndex,
+              labelType: NavigationRailLabelType.all,
+              groupAlignment: -1,
+              leading: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Spacing.md),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [scheme.primary, const Color(0xFF6366F1)],
                     ),
-                  ],
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.check_rounded,
-                    color: Colors.white,
-                    size: 20,
+                    borderRadius: BorderRadius.circular(Radii.sm + 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.primary.withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
                 ),
               ),
-            ),
-            trailing: Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: Spacing.md),
-                  child: SyncStatusIcon(
-                    onOpenSettings: () => _select(ShellTab.settings),
+              trailing: Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: Spacing.md),
+                    child: SyncStatusIcon(
+                      onOpenSettings: () => _select(ShellTab.settings),
+                    ),
                   ),
                 ),
               ),
+              destinations: [
+                for (final (icon, selected, label) in destinations)
+                  NavigationRailDestination(
+                    icon: Icon(icon),
+                    selectedIcon: Icon(selected),
+                    label: Text(label),
+                  ),
+              ],
             ),
-            destinations: [
-              for (final (icon, selected, label) in destinations)
-                NavigationRailDestination(
-                  icon: Icon(icon),
-                  selectedIcon: Icon(selected),
-                  label: Text(label),
-                ),
-            ],
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(child: page),
-        ],
-      ),
-    );
+            const VerticalDivider(width: 1),
+            Expanded(child: page),
+          ],
+        ),
+      );
+    }
+    return AppShortcuts(child: body);
   }
 }

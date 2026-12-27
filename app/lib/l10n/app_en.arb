@@ -15,6 +15,9 @@
   "sortPriority": "Priority",
   "sortTitle": "Title",
   "sortCreated": "Recently added",
+  "sortManual": "My order",
+  "openLink": "Open link",
+  "linkFailed": "Couldn't open the link.",
 
   "groupOverdue": "Overdue",
   "groupToday": "Today",

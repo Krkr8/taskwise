@@ -356,6 +356,30 @@ final taskSortProvider = NotifierProvider<TaskSortNotifier, TaskSort>(
   TaskSortNotifier.new,
 );
 
+/// Tasks just moved in "My order", so the list shows them in their new place
+/// before the database has them there: the version of the task that was moved
+/// (its `updatedAt`) and its new position. Once the task has a newer version
+/// the entry no longer counts.
+class MovedTasksNotifier extends Notifier<Map<String, (DateTime, double)>> {
+  @override
+  Map<String, (DateTime, double)> build() => const {};
+
+  /// Gives [tasks] their new [positions] (see `moveInOrder`).
+  Future<void> move(List<Task> tasks, Map<String, double> positions) {
+    state = {
+      for (final task in tasks)
+        if (positions[task.id] case final position?)
+          task.id: (task.updatedAt, position),
+    };
+    return ref.read(taskRepositoryProvider).setPositions(positions);
+  }
+}
+
+final movedTasksProvider =
+    NotifierProvider<MovedTasksNotifier, Map<String, (DateTime, double)>>(
+      MovedTasksNotifier.new,
+    );
+
 /// Which list sections are collapsed; remembered on this device. Completed
 /// starts collapsed.
 class CollapsedGroupsNotifier extends Notifier<Set<TaskGroup>> {
@@ -381,11 +405,25 @@ final taskSectionsProvider = Provider<AsyncValue<List<TaskSection>>>((ref) {
   final sort = ref.watch(taskSortProvider);
   final today = ref.watch(todayProvider);
   final weekStart = ref.watch(appSettingsProvider).weekStart;
+  final moved = sort == TaskSort.manual
+      ? ref.watch(movedTasksProvider)
+      : const <String, (DateTime, double)>{};
+  TaskEntry inPlace(TaskEntry entry) => switch (moved[entry.task.id]) {
+    (final version, final position) when version == entry.task.updatedAt =>
+      TaskEntry(
+        task: entry.task.copyWith(position: () => position),
+        tagIds: entry.tagIds,
+        subtaskCount: entry.subtaskCount,
+        subtasksDone: entry.subtasksDone,
+        searchText: entry.searchText,
+      ),
+    _ => entry,
+  };
   return ref
       .watch(taskEntriesProvider)
       .whenData(
         (entries) => buildTaskSections(
-          entries,
+          moved.isEmpty ? entries : entries.map(inPlace),
           today: today,
           weekStart: weekStart,
           filter: filter,

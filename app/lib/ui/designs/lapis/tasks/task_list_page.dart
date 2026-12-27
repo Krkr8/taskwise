@@ -9,7 +9,7 @@ import '../../../../state/providers.dart';
 import '../../../../sync/sync_controller.dart';
 import '../common/brand_mark.dart';
 import '../common/sheet_piece.dart';
-import '../common/shortcut_focus.dart';
+import '../../../shared/common/app_shortcuts.dart';
 import '../../../shared/tasks/today_extras.dart';
 import '../../../shared/tasks/week_classes.dart';
 import '../lists/lapis_lists_skin.dart';
@@ -19,6 +19,7 @@ import '../../../shared/settings/sync_section.dart';
 import '../theme/tokens.dart';
 import '../../../shared/tasks/add_task.dart';
 import '../../../shared/tasks/labels.dart';
+import '../../../shared/tasks/task_order.dart';
 import '../../../shared/tasks/task_rows.dart';
 import 'task_detail.dart';
 import '../../classic/tasks/task_filters.dart';
@@ -473,16 +474,14 @@ class _Sections extends ConsumerWidget {
                         ),
                 );
         }
-        return ListView.builder(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        return TaskRowList(
           padding: const EdgeInsets.fromLTRB(
             Spacing.lg,
             0,
             Spacing.lg,
             Spacing.xxl,
           ),
-          itemCount: rows.length,
-          findChildIndexCallback: rows.indexOf,
+          rows: rows,
           itemBuilder: (context, i) {
             final row = rows[i];
             if (row.isHeader) {
@@ -522,10 +521,14 @@ class _Sections extends ConsumerWidget {
               first: row.first,
               last: row.last,
               dividerIndent: 52,
-              child: TaskTile(
-                entry: entry,
-                selected: entry.task.id == selectedId,
-                onOpen: () => onOpen(entry.task.id),
+              child: OrderHandle(
+                rows: rows,
+                index: i,
+                child: TaskTile(
+                  entry: entry,
+                  selected: entry.task.id == selectedId,
+                  onOpen: () => onOpen(entry.task.id),
+                ),
               ),
             );
           },

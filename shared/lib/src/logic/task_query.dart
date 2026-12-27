@@ -2,6 +2,7 @@ import '../models/enums.dart';
 import '../models/local_date.dart';
 import 'task_entry.dart';
 import 'task_grouping.dart';
+import 'task_order.dart';
 import 'text_fold.dart';
 
 /// Filters for the task list. Facets combine with AND; values inside one
@@ -79,7 +80,10 @@ enum TaskSort {
   title,
 
   /// Newest first.
-  created;
+  created,
+
+  /// The person's own order ([orderOf]).
+  manual;
 
   static TaskSort fromName(String? name) =>
       values.asNameMap()[name] ?? TaskSort.dueDate;
@@ -95,9 +99,11 @@ int compareEntries(TaskEntry a, TaskEntry b, TaskSort sort) {
       b.task.title.toLowerCase(),
     ),
     TaskSort.created => b.task.createdAt.compareTo(a.task.createdAt),
+    TaskSort.manual => orderOf(a.task).compareTo(orderOf(b.task)),
   };
   if (result != 0) return result;
-  return a.task.createdAt.compareTo(b.task.createdAt);
+  final byAge = a.task.createdAt.compareTo(b.task.createdAt);
+  return byAge != 0 ? byAge : a.task.id.compareTo(b.task.id);
 }
 
 int _compareDue(TaskEntry a, TaskEntry b) {

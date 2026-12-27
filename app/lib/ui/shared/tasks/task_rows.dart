@@ -30,6 +30,9 @@ final class TaskListRow {
 
   TaskEntry get entry => section.entries[index];
 
+  /// Whether "My order" can move it: a task that isn't finished.
+  bool get movable => index >= 0 && section.group != TaskGroup.completed;
+
   /// The first and last task of the section (for cards drawn in slices).
   bool get first => index == 0;
   bool get last => index == section.entries.length - 1;

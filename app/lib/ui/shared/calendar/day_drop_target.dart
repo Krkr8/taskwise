@@ -1,12 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
 import '../tasks/task_actions.dart';
 
-/// A task chip in the calendar that the mouse can drag to another day (see
-/// [DayDropTarget]). Fingers keep scrolling.
+/// A task chip in the calendar that can be dragged to another day (see
+/// [DayDropTarget]): with the mouse at once, with a finger after holding it
+/// for a moment, so that swiping still scrolls.
 class DraggableTask extends StatelessWidget {
   const DraggableTask({
     super.key,
@@ -18,7 +20,7 @@ class DraggableTask extends StatelessWidget {
   final CalendarItem item;
 
   /// What clicking [child] does: a click that slips by a few pixels counts
-  /// as one too, not as a drag.
+  /// as one too, not as a drag. So does holding a finger on it.
   final VoidCallback onTap;
 
   final Widget child;
@@ -36,9 +38,13 @@ class DraggableTask extends StatelessWidget {
         Offset origin() => (context.findRenderObject()! as RenderBox)
             .localToGlobal(Offset.zero);
         var start = Offset.zero;
-        return _MouseDraggable(
+        Widget draggable(Widget child, {required bool touch}) => _Draggable(
+          touch: touch,
           data: item,
-          onDragStarted: () => start = origin(),
+          onDragStarted: () {
+            start = origin();
+            if (touch) HapticFeedback.selectionClick();
+          },
           onDragEnd: (drag) {
             if (!drag.wasAccepted && (drag.offset - start).distance < _slip) {
               onTap();
@@ -48,19 +54,21 @@ class DraggableTask extends StatelessWidget {
             context,
             SizedBox(
               width: constraints.maxWidth,
-              child: Opacity(opacity: 0.9, child: child),
+              child: Opacity(opacity: 0.9, child: this.child),
             ),
           ),
-          childWhenDragging: Opacity(opacity: 0.35, child: child),
+          childWhenDragging: Opacity(opacity: 0.35, child: this.child),
           child: child,
         );
+        return draggable(draggable(child, touch: false), touch: true);
       },
     );
   }
 }
 
-class _MouseDraggable extends Draggable<CalendarItem> {
-  const _MouseDraggable({
+class _Draggable extends Draggable<CalendarItem> {
+  const _Draggable({
+    required this.touch,
     required super.child,
     required super.feedback,
     required super.childWhenDragging,
@@ -69,13 +77,26 @@ class _MouseDraggable extends Draggable<CalendarItem> {
     required super.onDragEnd,
   }) : super(maxSimultaneousDrags: 1);
 
+  /// Dragged by a finger (or a pen) after holding it; otherwise by a mouse.
+  final bool touch;
+
   @override
   MultiDragGestureRecognizer createRecognizer(
     GestureMultiDragStartCallback onStart,
-  ) => ImmediateMultiDragGestureRecognizer(
-    supportedDevices: const {PointerDeviceKind.mouse},
-    allowedButtonsFilter: (buttons) => buttons == kPrimaryButton,
-  )..onStart = onStart;
+  ) =>
+      (touch
+            ? DelayedMultiDragGestureRecognizer(
+                supportedDevices: const {
+                  PointerDeviceKind.touch,
+                  PointerDeviceKind.stylus,
+                  PointerDeviceKind.invertedStylus,
+                },
+              )
+            : ImmediateMultiDragGestureRecognizer(
+                supportedDevices: const {PointerDeviceKind.mouse},
+                allowedButtonsFilter: (buttons) => buttons == kPrimaryButton,
+              ))
+        ..onStart = onStart;
 }
 
 /// A day in the calendar: tasks dropped on it move there.
