@@ -1,0 +1,535 @@
+{
+  "plans": [
+    {
+      "name": "a time, 30 minutes and a day before",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-22",
+        "dueTimeMinutes": 1020
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 30,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        },
+        {
+          "id": "r2",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 1440,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": [
+        {
+          "key": "118867908",
+          "fireAt": "2026-10-21T17:00",
+          "occurrence": "2026-10-22"
+        },
+        {
+          "key": "1264819727",
+          "fireAt": "2026-10-22T16:30",
+          "occurrence": "2026-10-22"
+        }
+      ]
+    },
+    {
+      "name": "all day",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-22"
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 0,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        },
+        {
+          "id": "r2",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 60,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": [
+        {
+          "key": "118867908",
+          "fireAt": "2026-10-22T08:00",
+          "occurrence": "2026-10-22"
+        },
+        {
+          "key": "1264819727",
+          "fireAt": "2026-10-22T09:00",
+          "occurrence": "2026-10-22"
+        }
+      ]
+    },
+    {
+      "name": "no date: only the fixed time counts",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 0,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        },
+        {
+          "id": "r2",
+          "taskId": "t",
+          "kind": "time",
+          "absoluteAt": "2026-10-21T07:15",
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": [
+        {
+          "key": "594805985",
+          "fireAt": "2026-10-21T07:15",
+          "occurrence": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "name": "every week, due later",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-23",
+        "dueTimeMinutes": 480,
+        "recurrenceRule": "DTSTART=20261023;FREQ=WEEKLY;BYDAY=FR"
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 15,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": [
+        {
+          "key": "1248042108",
+          "fireAt": "2026-10-23T07:45",
+          "occurrence": "2026-10-23"
+        },
+        {
+          "key": "1197562156",
+          "fireAt": "2026-10-30T07:45",
+          "occurrence": "2026-10-30"
+        },
+        {
+          "key": "1808483632",
+          "fireAt": "2026-11-06T07:45",
+          "occurrence": "2026-11-06"
+        },
+        {
+          "key": "2026739774",
+          "fireAt": "2026-11-13T07:45",
+          "occurrence": "2026-11-13"
+        },
+        {
+          "key": "1707523728",
+          "fireAt": "2026-11-20T07:45",
+          "occurrence": "2026-11-20"
+        },
+        {
+          "key": "1824967061",
+          "fireAt": "2026-11-27T07:45",
+          "occurrence": "2026-11-27"
+        },
+        {
+          "key": "752803773",
+          "fireAt": "2026-12-04T07:45",
+          "occurrence": "2026-12-04"
+        },
+        {
+          "key": "601658107",
+          "fireAt": "2026-12-11T07:45",
+          "occurrence": "2026-12-11"
+        },
+        {
+          "key": "450659536",
+          "fireAt": "2026-12-18T07:45",
+          "occurrence": "2026-12-18"
+        }
+      ]
+    },
+    {
+      "name": "every ten days, overdue, reminders days before",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-01",
+        "recurrenceRule": "DTSTART=20261001;FREQ=DAILY;INTERVAL=10"
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 4320,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": [
+        {
+          "key": "1214339775",
+          "fireAt": "2026-10-28T09:00",
+          "occurrence": "2026-10-31"
+        },
+        {
+          "key": "2009962155",
+          "fireAt": "2026-11-07T09:00",
+          "occurrence": "2026-11-10"
+        },
+        {
+          "key": "1707523728",
+          "fireAt": "2026-11-17T09:00",
+          "occurrence": "2026-11-20"
+        },
+        {
+          "key": "1808336537",
+          "fireAt": "2026-11-27T09:00",
+          "occurrence": "2026-11-30"
+        },
+        {
+          "key": "584880488",
+          "fireAt": "2026-12-07T09:00",
+          "occurrence": "2026-12-10"
+        },
+        {
+          "key": "350486691",
+          "fireAt": "2026-12-17T09:00",
+          "occurrence": "2026-12-20"
+        }
+      ]
+    },
+    {
+      "name": "a rule nobody can read",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-22",
+        "recurrenceRule": "FREQ=SOMETIMES"
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 0,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": [
+        {
+          "key": "1264819727",
+          "fireAt": "2026-10-22T09:00",
+          "occurrence": "2026-10-22"
+        }
+      ]
+    },
+    {
+      "name": "5 minutes ago stays, over an hour ago goes",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-20",
+        "dueTimeMinutes": 475
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 0,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        },
+        {
+          "id": "r2",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 60,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": [
+        {
+          "key": "1298374965",
+          "fireAt": "2026-10-20T07:55",
+          "occurrence": "2026-10-20"
+        }
+      ]
+    },
+    {
+      "name": "after 60 days",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-12-25"
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 0,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": []
+    },
+    {
+      "name": "done",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": true,
+        "dueDate": "2026-10-22"
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 0,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": []
+    },
+    {
+      "name": "deleted reminders and ones at a place",
+      "now": "2026-10-20T08:00",
+      "allDayMinutes": 540,
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-22"
+      },
+      "reminders": [
+        {
+          "id": "r1",
+          "taskId": "t",
+          "kind": "time",
+          "minutesBeforeDue": 0,
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": true
+        },
+        {
+          "id": "r2",
+          "taskId": "t",
+          "kind": "location",
+          "placeId": "p",
+          "trigger": "arrive",
+          "updatedAt": "2026-10-01T00:00:00.000Z",
+          "deleted": false
+        }
+      ],
+      "plan": []
+    }
+  ],
+  "texts": [
+    {
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-22",
+        "dueTimeMinutes": 1020
+      },
+      "occurrence": "2026-10-22",
+      "fireAt": "2026-10-22T16:30",
+      "text": {
+        "en h12": "Due: Today, 5:00 PM",
+        "en h24": "Due: Today, 17:00",
+        "ar h12": "الموعد: اليوم, 5:00 م",
+        "ar h24": "الموعد: اليوم, 17:00"
+      }
+    },
+    {
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-22",
+        "dueTimeMinutes": 5
+      },
+      "occurrence": "2026-10-22",
+      "fireAt": "2026-10-21T23:50",
+      "text": {
+        "en h12": "Due: Tomorrow, 12:05 AM",
+        "en h24": "Due: Tomorrow, 00:05",
+        "ar h12": "الموعد: غدًا, 12:05 ص",
+        "ar h24": "الموعد: غدًا, 00:05"
+      }
+    },
+    {
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-22",
+        "dueTimeMinutes": 720
+      },
+      "occurrence": "2026-10-21",
+      "fireAt": "2026-10-22T09:00",
+      "text": {
+        "en h12": "Due: Yesterday, 12:00 PM",
+        "en h24": "Due: Yesterday, 12:00",
+        "ar h12": "الموعد: أمس, 12:00 م",
+        "ar h24": "الموعد: أمس, 12:00"
+      }
+    },
+    {
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2026-10-22"
+      },
+      "occurrence": "2026-10-25",
+      "fireAt": "2026-10-22T09:00",
+      "text": {
+        "en h12": "Due: Sun, Oct 25",
+        "en h24": "Due: Sun, Oct 25",
+        "ar h12": "الموعد: الأحد، 25 أكتوبر",
+        "ar h24": "الموعد: الأحد، 25 أكتوبر"
+      }
+    },
+    {
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false,
+        "dueDate": "2027-01-02"
+      },
+      "occurrence": "2027-01-02",
+      "fireAt": "2026-12-30T09:00",
+      "text": {
+        "en h12": "Due: Sat, Jan 2, 2027",
+        "en h24": "Due: Sat, Jan 2, 2027",
+        "ar h12": "الموعد: السبت، 2 يناير 2027",
+        "ar h24": "الموعد: السبت، 2 يناير 2027"
+      }
+    },
+    {
+      "task": {
+        "id": "t",
+        "title": "Pay rent",
+        "createdAt": "2026-10-01T00:00:00.000Z",
+        "updatedAt": "2026-10-01T00:00:00.000Z",
+        "deleted": false,
+        "done": false
+      },
+      "occurrence": "2026-10-22",
+      "fireAt": "2026-10-22T09:00",
+      "text": {
+        "en h12": "Reminder",
+        "en h24": "Reminder",
+        "ar h12": "تذكير",
+        "ar h24": "تذكير"
+      }
+    }
+  ]
+}

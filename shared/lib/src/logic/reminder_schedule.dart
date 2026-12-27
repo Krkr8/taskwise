@@ -112,6 +112,10 @@ final class PlannedNotification {
 /// - Only notifications after [after] (default [now]) and before
 ///   `now + horizon` are returned, at most [limit] (iOS allows 64 pending).
 /// - Occurrences [skip] names are left out (a cancelled class).
+///
+/// The server repeats these rules for tasks it changes itself
+/// (server/src/push/plan.ts): change them together, with
+/// test/fixtures/push_plan.json.
 List<PlannedNotification> planNotifications({
   required Iterable<Task> tasks,
   required Iterable<Reminder> reminders,

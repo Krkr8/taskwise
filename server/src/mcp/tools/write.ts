@@ -4,11 +4,11 @@ import { ToolError, type AccountRecords, type RecordChange } from '../account_re
 import { minutesOf, weekdayNames, weekdayOf } from '../dates.js';
 import {
   cleanName,
+  completion,
   defaultReminders,
   findOrCreateTags,
   latestCopy,
   newSubtasks,
-  nextCopy,
   reminderChanges,
   tagLinkChanges,
   tombstone,
@@ -149,7 +149,7 @@ async function changed(
   const note = [
     ...notes,
     reminded
-      ? 'A device rings for this once Taskwise on it has synced. A reminder that is due very soon can be late or missed, above all on an iPhone.'
+      ? 'A browser with Taskwise notifications on rings for this by itself, also on an iPhone. The Windows, Linux and Android apps ring once Taskwise on them has synced, so there a reminder that is due very soon can be late or missed.'
       : undefined,
   ]
     .filter((text) => text !== undefined)
@@ -366,25 +366,11 @@ export const writeTools = [
       const record = await taskRecord(records, id);
       const task = toTask(record);
       if (task.done && task.skipped === skipped) return changed(records, id);
-      // A rule that can't be read stays, without a next copy, as in the app.
-      const rule = parseRule(task.recurrenceRule);
-      const next = rule && (await nextCopy(records, record, rule));
-      await records.write([
-        {
-          type: 'task',
-          record: {
-            ...record,
-            done: true,
-            skipped,
-            completedAt: new Date(records.now()).toISOString(),
-            ...(rule ? { recurrenceRule: null } : {}),
-          },
-        },
-        ...(next?.changes ?? []),
-      ]);
-      if (!rule) return changed(records, id);
+      const { changes, repeats, next } = await completion(records, record, { skipped });
+      await records.write(changes);
+      if (!repeats) return changed(records, id);
       return changed(records, id, {
-        more: { next_copy: next ? copyLine(next.copy) : null },
+        more: { next_copy: next ? copyLine(next) : null },
         notes: [
           next
             ? 'The repeat went on to next_copy, so this finished one shows none.'

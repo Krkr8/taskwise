@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/data/db/app_database.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/notifications/push_plan_uploader.dart';
@@ -18,6 +19,7 @@ final _calls = <String>[];
 class _FakeClient implements WebPushClient {
   String currentPermission = 'granted';
   WebPushSubscription? subscription;
+  final actions = <WebPushActions?>[];
 
   @override
   Future<WebPushSupport> support() async => WebPushSupport.supported;
@@ -43,6 +45,10 @@ class _FakeClient implements WebPushClient {
 
   @override
   Future<void> setPushKey(List<int>? key) async {}
+
+  @override
+  Future<void> setPushActions(WebPushActions? actions) async =>
+      this.actions.add(actions);
 
   @override
   Future<void> unsubscribe() async {
@@ -88,6 +94,8 @@ class _FakeSync extends SyncController {
   @override
   SyncState build() => const SyncState(loaded: true, serverUrl: 'https://x');
 
+  void signOutHere() => state = state.copyWith(serverUrl: () => null);
+
   void list(List<Device>? devices) =>
       state = state.copyWith(serverDevices: () => devices);
 
@@ -131,6 +139,9 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         deviceIdProvider.overrideWithValue('me'),
+        initialSettingsProvider.overrideWithValue(
+          const AppSettings(language: AppLanguage.en),
+        ),
         webPushClientProvider.overrideWithValue(client),
         pushPlanUploaderProvider.overrideWith(_FakeUploader.new),
         syncControllerProvider.overrideWith(() => _FakeSync(api)),
@@ -209,11 +220,40 @@ void main() {
     expect(_calls, isNot(contains('uploadNow')));
   });
 
+  test('the buttons follow the language and the snooze lengths, and go when '
+      'signing out', () async {
+    final settings = SettingsRepository(db, deviceId: 'me');
+    await settings.setLanguage(AppLanguage.en);
+    // As the app's root does: only read, its listeners would be paused.
+    container.listen(webPushRenewerProvider, (_, _) {});
+    await settle();
+    expect(
+      client.actions.last,
+      const WebPushActions(
+        url: 'https://x/api/v1/push/act',
+        done: 'Done',
+        snooze: 'Snooze 5 min',
+        minutes: 5,
+      ),
+    );
+
+    await settings.setSnoozeMinutes([60, 30]);
+    await settings.setLanguage(AppLanguage.ar);
+    await settle();
+    expect(client.actions.last?.minutes, 30);
+    expect(client.actions.last?.done, 'تمت');
+
+    sync().signOutHere();
+    await settle();
+    expect(client.actions.last, isNull);
+  });
+
   test('outside the browser it does nothing at start', () async {
     debugAppTargetOverride = AppTarget.linux;
     container.read(webPushRenewerProvider);
     sync().list(_lost);
     await settle();
     expect(_calls, isEmpty);
+    expect(client.actions, isEmpty);
   });
 }

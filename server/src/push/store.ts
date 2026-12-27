@@ -133,14 +133,18 @@ export async function subscriptionsOf(
  * - Sent items stay until the cron removes them, so uploading them again
  *   doesn't send them twice.
  *
+ * - Snoozed reminders (push/actions.ts) aren't in a plan, and stay.
+ *
  * Adds nothing unless [device] is an active web device and its account still
- * seals with [keyId] (null: not encrypted).
+ * seals with [keyId] (null: not encrypted). With [taskIds], [items] is only
+ * the plan of those tasks, and the others keep theirs.
  */
 export async function replacePlan(
   db: Client,
   device: DeviceRef,
   keyId: string | null,
   items: readonly PushPlanItem[],
+  taskIds?: readonly string[],
 ): Promise<void> {
   const json = JSON.stringify(items);
   const isActiveWeb = `EXISTS (SELECT 1 FROM devices
@@ -151,8 +155,15 @@ export async function replacePlan(
       {
         sql: `DELETE FROM push_items
               WHERE account_id = ? AND device_id = ? AND sent_at IS NULL
-                AND key NOT IN (SELECT json_extract(value, '$.key') FROM json_each(?))`,
-        args: [device.accountId, device.id, json],
+                AND key NOT LIKE 'snooze:%'
+                AND key NOT IN (SELECT json_extract(value, '$.key') FROM json_each(?))
+                ${taskIds ? 'AND task_id IN (SELECT value FROM json_each(?))' : ''}`,
+        args: [
+          device.accountId,
+          device.id,
+          json,
+          ...(taskIds ? [JSON.stringify(taskIds)] : []),
+        ],
       },
       {
         // `WHERE` before `ON CONFLICT` is required by SQLite's parser here.
@@ -182,6 +193,16 @@ export async function replacePlan(
     ],
     'write',
   );
+}
+
+/** The texts of the reminders planned for [device], the latest first. */
+export async function plannedBodies(db: Client, device: DeviceRef): Promise<string[]> {
+  const result = await db.execute({
+    sql: `SELECT body FROM push_items WHERE account_id = ? AND device_id = ? AND body <> ''
+          ORDER BY fire_at DESC LIMIT 50`,
+    args: [device.accountId, device.id],
+  });
+  return result.rows.map((row) => String(row['body']));
 }
 
 /**

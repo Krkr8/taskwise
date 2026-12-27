@@ -89,7 +89,7 @@ export function connectorRoutes(deps: AppDeps, mcp: McpDeps) {
       }
       // Loaded only here, so that syncing doesn't wait for it on a cold start.
       const { handleMcp } = await import('./server.js');
-      return handleMcp(c.req.raw, db, access, deps.now);
+      return handleMcp(c.req.raw, db, access, deps.now, deps.push?.scheduler);
     })
     .on(['GET', 'DELETE'], '/mcp', (c) =>
       c.json({ error: 'method_not_allowed' }, 405, { Allow: 'POST' }),

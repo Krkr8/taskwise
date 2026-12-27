@@ -71,16 +71,24 @@ class _BrowserWebPushClient implements WebPushClient {
   }
 
   @override
-  Future<void> setPushKey(List<int>? key) async {
-    // sw.js reads it there.
-    const cacheName = 'taskwise-keys';
-    final caches = web.window.caches;
-    if (key == null) {
-      await caches.delete(cacheName).toDart;
+  Future<void> setPushKey(List<int>? key) => _leaveForWorker(
+    '/push-key',
+    key == null ? null : Uint8List.fromList(key).toJS,
+  );
+
+  @override
+  Future<void> setPushActions(WebPushActions? actions) => _leaveForWorker(
+    '/push-actions',
+    actions == null ? null : jsonEncode(actions).toJS,
+  );
+
+  /// Stores [body] where sw.js reads it; null deletes it.
+  Future<void> _leaveForWorker(String name, web.BodyInit? body) async {
+    final cache = await web.window.caches.open('taskwise-keys').toDart;
+    if (body == null) {
+      await cache.delete(name.toJS).toDart;
     } else {
-      final cache = await caches.open(cacheName).toDart;
-      final bytes = Uint8List.fromList(key).toJS;
-      await cache.put('/push-key'.toJS, web.Response(bytes)).toDart;
+      await cache.put(name.toJS, web.Response(body)).toDart;
     }
   }
 

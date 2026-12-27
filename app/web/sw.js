@@ -3,7 +3,7 @@
 // and tells the page when a new version is waiting. See app/web_README.md.
 //
 // It also shows the reminders the sync server sends as Web Push, in dev
-// builds too, and opens the task when one is tapped.
+// builds too, with Done and Snooze, and opens the task when one is tapped.
 //
 // The site build replaces the placeholder below with the version, so every
 // release has a new cache (and a changed sw.js, which makes browsers install
@@ -219,10 +219,11 @@ self.addEventListener('fetch', (event) => {
 // ------------------------------------------------------------- reminders
 
 // The server's push payload (docs/sync-api.md):
-// {"title": "Pay rent", "body": "Today at 09:00", "taskId": "…", "key": "…"}.
-// Every push shows a notification (iOS stops sending to a site that shows
-// none), so anything unreadable still shows a plain one. No buttons: iOS
-// shows none, and tapping opens the task.
+// {"title": "Pay rent", "body": "Today at 09:00", "taskId": "…", "key": "…",
+// "act": "…"}. Every push shows a notification (iOS stops sending to a site
+// that shows none), so anything unreadable still shows a plain one. Tapping
+// opens the task. Done and Snooze need `act`, which lets this one reminder be
+// answered without signing in; iOS shows no buttons.
 //
 // On an encrypted account the title is `enc1:<base64>`: {title, body} sealed
 // on the person's device (docs/encryption.md). The page leaves the key here
@@ -254,6 +255,18 @@ async function openSealed(text) {
   }
 }
 
+// What the page leaves for the buttons: {url, done, snooze, minutes}, the
+// server's address and the texts in the app's language
+// (lib/platform/web_push_web.dart). Null when signed out.
+async function pushActions() {
+  try {
+    const stored = await caches.match('/push-actions', { cacheName: 'taskwise-keys' });
+    return stored ? await stored.json() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function reminderFrom(data) {
   let payload = null;
   try {
@@ -274,6 +287,14 @@ async function reminderFrom(data) {
     data: { taskId: payload && text(payload.taskId) ? payload.taskId : null },
   };
   if (payload && text(payload.key)) options.tag = payload.key;
+  const actions = payload && text(payload.act) ? await pushActions() : null;
+  if (actions) {
+    options.data.act = payload.act;
+    options.actions = [
+      { action: 'done', title: actions.done },
+      { action: 'snooze', title: actions.snooze },
+    ];
+  }
   return {
     title: title || (arabic ? 'تذكير من Taskwise' : 'Taskwise reminder'),
     options,
@@ -312,8 +333,42 @@ async function openTask(taskId) {
   await self.clients.openWindow(taskUrl(taskId));
 }
 
+// Browsers let a click open a window for about 10 seconds, so a server that
+// takes longer counts as not reachable.
+const ACT_TIMEOUT_MS = 8000;
+
+// Tells the server which button was pressed. Its answer is 'done', 'snoozed',
+// or 'open' when only the app can do it; null: no answer.
+async function act(token, action) {
+  try {
+    const { url, minutes } = await pushActions();
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ act: token, action, minutes }),
+      signal: AbortSignal.timeout(ACT_TIMEOUT_MS),
+    });
+    return response.ok ? (await response.json()).result : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function clicked(action, notification) {
+  const data = notification.data || {};
+  const taskId = typeof data.taskId === 'string' ? data.taskId : null;
+  if (!data.act || (action !== 'done' && action !== 'snooze')) return openTask(taskId);
+  const result = await act(data.act, action);
+  if (result === 'done' || result === 'snoozed') return undefined;
+  if (result === null && action === 'snooze') {
+    // Offline: it stays, instead of never ringing again.
+    const { title, body, icon, tag, actions } = notification;
+    return self.registration.showNotification(title, { body, icon, tag, data, actions });
+  }
+  return openTask(taskId);
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const data = event.notification.data || {};
-  event.waitUntil(openTask(typeof data.taskId === 'string' ? data.taskId : null));
+  event.waitUntil(clicked(event.action, event.notification));
 });

@@ -37,7 +37,7 @@ To change that choice later, disconnect and connect again.
 Good to know:
 
 - **Deleted tasks** can be brought back for 90 days: ask Claude to restore the task.
-- **Reminders ring from your devices**, not from the server. A reminder Claude adds works once Taskwise on a device has synced. One that is due in a few minutes can be late or missed, above all on an iPhone.
+- **Reminders:** a browser (also the iPhone's Home Screen app) with [notifications on](web-app.md#reminders-in-the-browser) rings for the tasks Claude adds or changes by itself. The Windows, Linux and Android apps ring once Taskwise on them has synced, so there a reminder that is due in a few minutes can be late or missed.
 - **"Today"** is in the time zone of the device you used last.
 - At most 300 calls in 10 minutes per account. Claude and the local AI share them.
 

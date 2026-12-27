@@ -83,14 +83,26 @@ export function localTime(ms: number, zone: string): { date: string; minutes: nu
  * from before it, so a time that is skipped moves on by an hour and of one
  * that comes twice it is the first.
  */
-export function shiftDays(ms: number, days: number, zone: string): number {
-  const onClock = (at: number) => {
-    const { date, minutes } = localTime(at, zone);
-    return utc(date) + minutes * 60_000;
-  };
-  const wanted = onClock(ms) + days * dayMs;
-  const atOffsetOf = (at: number) => wanted - (onClock(at) - Math.floor(at / 60_000) * 60_000);
+export const shiftDays = (ms: number, days: number, zone: string): number =>
+  whenClocksShow(onClock(ms, zone) + days * dayMs, zone);
+
+/**
+ * When clocks in [zone] show [minutes] after midnight on [date]; fewer than 0
+ * or more than a day's are on another date, like `DateTime` in Dart does it.
+ */
+export const atLocalTime = (date: string, minutes: number, zone: string): number =>
+  whenClocksShow(utc(date) + minutes * 60_000, zone);
+
+/** What clocks in [zone] show at [ms], to the minute, as if it were UTC. */
+function onClock(ms: number, zone: string): number {
+  const { date, minutes } = localTime(ms, zone);
+  return utc(date) + minutes * 60_000;
+}
+
+/** The reverse of [onClock]; [shiftDays] says what happens around a clock change. */
+function whenClocksShow(wanted: number, zone: string): number {
+  const atOffsetOf = (at: number) => wanted - (onClock(at, zone) - Math.floor(at / 60_000) * 60_000);
   const before = atOffsetOf(wanted - dayMs);
   const after = atOffsetOf(wanted + dayMs);
-  return onClock(before) !== wanted && onClock(after) === wanted ? after : before;
+  return onClock(before, zone) !== wanted && onClock(after, zone) === wanted ? after : before;
 }

@@ -2,7 +2,7 @@ import type { SyncRecord } from '../sync/records.js';
 import { ToolError, type AccountRecords, type RecordChange } from './account_records.js';
 import { daysBetween, shiftDays } from './dates.js';
 import { derivedId, newId } from './ids.js';
-import { nextCopyDate, type Rule } from './recurrence.js';
+import { nextCopyDate, parseRule, type Rule } from './recurrence.js';
 import { toTask, todayOf, type Task } from './tasks.js';
 
 /**
@@ -144,6 +144,34 @@ export function tagLinkChanges(
     });
   }
   return changes;
+}
+
+/**
+ * What completing a task writes: the finished task, and the next copy if it
+ * repeats. A rule that can't be read stays, without a next copy, as in the app.
+ */
+export async function completion(
+  records: AccountRecords,
+  record: SyncRecord,
+  { skipped = false } = {},
+): Promise<{ changes: RecordChange[]; repeats: boolean; next: Task | undefined }> {
+  const rule = parseRule(toTask(record).recurrenceRule);
+  const next = rule && (await nextCopy(records, record, rule));
+  const done: RecordChange = {
+    type: 'task',
+    record: {
+      ...record,
+      done: true,
+      skipped,
+      completedAt: new Date(records.now()).toISOString(),
+      ...(rule ? { recurrenceRule: null } : {}),
+    },
+  };
+  return {
+    changes: [done, ...(next?.changes ?? [])],
+    repeats: rule !== undefined,
+    next: next?.copy,
+  };
 }
 
 /**

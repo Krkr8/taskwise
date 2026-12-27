@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 import { createApp } from '../src/api.js';
-import type { McpDeps } from '../src/context.js';
+import type { McpDeps, PushDeps } from '../src/context.js';
 import { claudeCallback, claudeClientId } from '../src/oauth/clients.js';
 import { password, testApp } from './helpers.js';
 
@@ -12,8 +12,8 @@ export const challengeOf = (verifier: string) =>
   createHash('sha256').update(verifier).digest('base64url');
 
 /** The usual test app (`t.request` goes to it, connector off) and, on the same database, one with the connector on. */
-export async function connectorApp(mcp: Partial<McpDeps> = {}) {
-  const t = await testApp();
+export async function connectorApp(mcp: Partial<McpDeps> = {}, push?: PushDeps) {
+  const t = await testApp(undefined, push ? { push } : {});
   await t.setup();
   const on = createApp({
     db: async () => t.db,
@@ -21,6 +21,7 @@ export async function connectorApp(mcp: Partial<McpDeps> = {}) {
     cronSecret: undefined,
     now: () => t.clock.now,
     mcp: { publicUrl, ...mcp },
+    ...(push ? { push } : {}),
   });
 
   const form = (path: string, fields: Record<string, string>) =>

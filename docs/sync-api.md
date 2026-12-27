@@ -331,8 +331,18 @@ The server queues one message per item due within 7 days minus an hour (on Verce
 
 The push's JSON payload, which the web app's service worker shows:
 ```json
-{ "title": "Pay rent", "body": "Today at 09:00", "taskId": "0199…", "key": "1234" }
+{ "title": "Pay rent", "body": "Today at 09:00", "taskId": "0199…", "key": "1234", "act": "WzEs…" }
 ```
+
+`act` (since M30, not on reminders at a place) lets the notification's buttons answer this one reminder. The server signs it; it says nothing about the task.
+
+- `POST /push/act` with `{"act": "WzEs…", "action": "done"}` or `{"act": "WzEs…", "action": "snooze", "minutes": 5}` (1 to 1440). **No device token**: the service worker has none. It answers `{"result": "…"}`:
+  - `done`: the task is completed, as in the apps (a repeating one goes on to its next date), or was done already.
+  - `snoozed`: the same reminder comes again after that many minutes, unless the task is done or deleted by then. Uploading a plan doesn't remove it.
+  - `open`: the server can't do it, so the person should open the task: it's gone, the reminder is for a later date of a repeating task, the account is encrypted (only Done), or the device was signed out.
+  - An `act` this server didn't sign gets `403 forbidden`.
+
+The server also plans reminders itself, for tasks it changed (Claude's, and Done above) on accounts without encryption. It follows the apps' rules (`shared/test/fixtures/push_plan.json`), with the same keys, so the next upload from an app replaces them.
 
 ## Location reminders on the iPhone (place links)
 

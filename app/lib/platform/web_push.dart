@@ -32,6 +32,44 @@ final class WebPushSubscription {
   final String? applicationServerKey;
 }
 
+/// What the service worker needs for a reminder's Done and Snooze buttons.
+final class WebPushActions {
+  const WebPushActions({
+    required this.url,
+    required this.done,
+    required this.snooze,
+    required this.minutes,
+  });
+
+  /// The server's `POST /push/act`.
+  final String url;
+
+  /// The buttons' texts, in the app's language.
+  final String done;
+  final String snooze;
+
+  /// How long Snooze waits.
+  final int minutes;
+
+  Map<String, Object?> toJson() => {
+    'url': url,
+    'done': done,
+    'snooze': snooze,
+    'minutes': minutes,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is WebPushActions &&
+      other.url == url &&
+      other.done == done &&
+      other.snooze == snooze &&
+      other.minutes == minutes;
+
+  @override
+  int get hashCode => Object.hash(url, done, snooze, minutes);
+}
+
 /// The browser's notifications and Web Push (the service worker shows the
 /// pushes, app/web/sw.js). [NoWebPushClient] outside the browser.
 abstract class WebPushClient {
@@ -56,6 +94,10 @@ abstract class WebPushClient {
   /// Leaves the service worker the key to open an encrypted account's
   /// reminders with (`Vault.pushKey`); null takes it away again.
   Future<void> setPushKey(List<int>? key);
+
+  /// Leaves the service worker what a reminder's buttons need; null (signed
+  /// out) takes it away again, and reminders have no buttons.
+  Future<void> setPushActions(WebPushActions? actions);
 
   /// Drops the browser's subscription (no more pushes reach this browser).
   Future<void> unsubscribe();
@@ -82,6 +124,9 @@ class NoWebPushClient implements WebPushClient {
 
   @override
   Future<void> setPushKey(List<int>? key) async {}
+
+  @override
+  Future<void> setPushActions(WebPushActions? actions) async {}
 
   @override
   Future<void> unsubscribe() async {}
