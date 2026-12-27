@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../platform/app_target.dart';
+import '../../../platform/web_launch_params.dart';
+import '../../../sync/sync_api.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 
@@ -39,6 +42,43 @@ class AccountFormPage extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The server's address. In the browser it has to be one the page may call.
+class ServerFormField extends StatelessWidget {
+  const ServerFormField({super.key, required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: l10n.signInServer,
+        hintText: l10n.signInServerHint,
+        prefixIcon: const Icon(Icons.dns_outlined),
+      ),
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      textInputAction: TextInputAction.next,
+      validator: (value) {
+        if ((value ?? '').trim().isEmpty) return l10n.fieldRequired;
+        try {
+          final server = SyncApi.normalizeServerUrl(value!);
+          final origin = appTarget.isWeb ? pageOrigin() : null;
+          if (origin != null &&
+              checkServerForWeb(server, pageOrigin: origin) != null) {
+            return l10n.signInErrorNeedsHttps;
+          }
+          return null;
+        } on FormatException {
+          return l10n.signInErrorBadAddress;
+        }
+      },
+    );
+  }
 }
 
 /// The shortest encryption key.

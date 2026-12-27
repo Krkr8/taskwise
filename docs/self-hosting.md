@@ -26,6 +26,7 @@ The server reads these settings from environment variables:
 | `SETUP_SECRET` | Yes | A long random secret you type when you create your account. Without it, anyone who finds the address could claim the account first. It also sets a new password for your account if you forget it, so keep it, and keep it private. |
 | `CRON_SECRET` | Yes, for the daily job | A long random secret that lets only you (or Vercel) run the daily clean-up and backup. |
 | `MAX_ACCOUNTS` | No | How many accounts the server may have, yours included. Default `20`. |
+| `RESEND_API_KEY`, `INVITE_REQUESTS_TO` | No | Lets people without an account ask you for an invite by email. See [below](#let-people-ask-for-an-invite). |
 | `PHOTOS_S3_…` | No | Photo storage for list items (2.0.0). See [photos.md](photos.md). |
 | `MCP_PUBLIC_URL`, `MCP_ACCOUNTS` | No | The connector for Claude and a local AI bot. See [claude-connector.md](claude-connector.md). |
 | `PORT` | No | The port of the plain Node server. Default `8787`. Not used on Vercel. |
@@ -236,6 +237,27 @@ On the same page:
 People need a Taskwise that knows invites: the web app, or the apps from 1.6.0 on. All accounts share your server's free plan ([what it allows](server-setup-vercel.md)), and you decide how many there can be with `MAX_ACCOUNTS`.
 
 As the owner of the database you could read what's in it, so people who use your server have to trust you.
+
+### Let people ask for an invite
+
+The app's sign-in page has **Ask for an invite**: someone types your server's address, their name and their email address, and you get an email. To invite them, reply to it with an invite link. If you don't know them, do nothing.
+
+It's off until you set it up. The server sends the emails with [Resend](https://resend.com), whose free plan is far more than this needs (100 emails a day when checked on 2026-12-26).
+
+1. Make a free Resend account **with the email address that should get the requests**. Without a domain of your own, Resend delivers only to that address.
+2. There, open **API Keys → Create API Key**, and choose **Sending access**. Copy the key: Resend shows it once.
+3. Set these environment variables:
+
+   | Name | What it is |
+   |---|---|
+   | `RESEND_API_KEY` | The key from step 2. Keep it secret. |
+   | `INVITE_REQUESTS_TO` | The address from step 1. The app and the server never show it to anyone. |
+   | `INVITE_REQUESTS_FROM` | Only if you added your own domain in Resend: the sender, for example `Taskwise <invites@example.com>`. |
+
+   **On Vercel (A):** in the server project under **Settings → Environment Variables**, then redeploy. **With Docker or Node (B):** in the env file, then restart.
+4. Try it: sign-in page → **Ask for an invite**, with any name and your own address. Look in the spam folder too.
+
+The name and address go through Resend to your mailbox, and the server doesn't keep them. Nobody can flood you: it takes 3 requests an hour from one internet address and 20 a day in total.
 
 ## The web app
 

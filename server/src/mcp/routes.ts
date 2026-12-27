@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { createMiddleware } from 'hono/factory';
 import type { Client } from '@libsql/client';
 
+import { countRequest } from '../auth/requestLimit.js';
 import { bearerToken } from '../auth/tokens.js';
 import type { AppDeps, AppEnv, McpDeps } from '../context.js';
 import { ApiError } from '../errors.js';
@@ -109,21 +110,7 @@ export function connectorRoutes(deps: AppDeps, mcp: McpDeps) {
 
 /**
  * Counts one call for [accountId]; returns the milliseconds to wait once it
- * has made more than [max] in this window, else 0. Like the photo links
- * (photos/linkLimit.ts) it shares the login counters' table, which the daily
- * job clears; its keys are `mcp:a<account id>`.
+ * has made more than [max] in this window, else 0.
  */
-async function countCall(db: Client, accountId: number, now: number, max: number): Promise<number> {
-  const result = await db.execute({
-    sql: `INSERT INTO login_attempts (key, window_start, count) VALUES (?, ?, 1)
-          ON CONFLICT (key) DO UPDATE SET
-            count = CASE WHEN window_start <= ? THEN 1 ELSE count + 1 END,
-            window_start = CASE WHEN window_start <= ? THEN excluded.window_start
-                                ELSE window_start END
-          RETURNING window_start, count`,
-    args: [`mcp:a${accountId}`, now, now - callWindowMs, now - callWindowMs],
-  });
-  const row = result.rows[0];
-  if (!row || Number(row['count']) <= max) return 0;
-  return Math.max(1, Number(row['window_start']) + callWindowMs - now);
-}
+const countCall = (db: Client, accountId: number, now: number, max: number): Promise<number> =>
+  countRequest(db, `mcp:a${accountId}`, now, max, callWindowMs);

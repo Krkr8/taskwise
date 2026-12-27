@@ -4,6 +4,7 @@ import { createApp } from './api.js';
 import type { Config } from './config.js';
 import type { AppDeps, AppEnv } from './context.js';
 import type { Database } from './db/client.js';
+import { ResendMailer } from './mail.js';
 import type { PushScheduler } from './push/schedule.js';
 import { vercelPath } from './vercel_path.js';
 import { WebPushSender } from './push/web_push_sender.js';
@@ -39,6 +40,17 @@ export function appFromConfig(
           photos: {
             storage: new S3PhotoStorage(config.photos),
             quotaBytes: config.photos.quotaBytes,
+          },
+        }
+      : {}),
+    ...(config.inviteRequests
+      ? {
+          inviteRequests: {
+            mailer: new ResendMailer(
+              config.inviteRequests.resendApiKey,
+              config.inviteRequests.from,
+            ),
+            to: config.inviteRequests.to,
           },
         }
       : {}),

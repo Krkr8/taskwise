@@ -270,6 +270,17 @@ class SyncApi {
           ))['username']!
           as String;
 
+  /// Asks the person who runs the server for an invite; the server emails
+  /// them. `invite_requests_off` when it isn't set up for that (servers
+  /// from before M27 answer `unauthorized`), `email_failed` when the email
+  /// couldn't be sent.
+  Future<void> requestInvite({required String name, required String email}) =>
+      _send(
+        'POST',
+        '/auth/invite-request',
+        body: {'name': name, 'email': email},
+      );
+
   /// Sets the owner's password with the server's setup secret; returns the
   /// owner's username.
   Future<String> ownerReset({

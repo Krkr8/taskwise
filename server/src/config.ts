@@ -17,6 +17,16 @@ export interface Config {
   readonly photos: PhotoConfig | undefined;
   /** The Claude connector; set only when MCP_PUBLIC_URL is a usable address. */
   readonly mcp: McpConfig | undefined;
+  /** Invite requests by email; set only when RESEND_API_KEY and INVITE_REQUESTS_TO are. */
+  readonly inviteRequests: InviteRequestConfig | undefined;
+}
+
+export interface InviteRequestConfig {
+  readonly resendApiKey: string;
+  /** The owner's email address, which gets the requests. */
+  readonly to: string;
+  /** INVITE_REQUESTS_FROM: the sender, for a domain of one's own. */
+  readonly from: string | undefined;
 }
 
 export interface McpConfig {
@@ -57,7 +67,13 @@ export function configFromEnv(
   const quotaMb = value('PHOTO_QUOTA_MB');
   const mcpUrl = mcpOrigin(value('MCP_PUBLIC_URL'));
   const mcpAccounts = value('MCP_ACCOUNTS');
+  const resendApiKey = value('RESEND_API_KEY');
+  const requestsTo = value('INVITE_REQUESTS_TO');
   return {
+    inviteRequests:
+      resendApiKey && requestsTo
+        ? { resendApiKey, to: requestsTo, from: value('INVITE_REQUESTS_FROM') }
+        : undefined,
     mcp: mcpUrl
       ? {
           publicUrl: mcpUrl,

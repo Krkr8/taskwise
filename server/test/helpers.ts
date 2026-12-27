@@ -3,7 +3,7 @@ import { createClient, type Client } from '@libsql/client';
 import { usernameKey } from '../src/accounts.js';
 import { createApp } from '../src/api.js';
 import { hashPassword } from '../src/auth/password.js';
-import type { PhotoDeps, PushDeps } from '../src/context.js';
+import type { InviteRequestDeps, PhotoDeps, PushDeps } from '../src/context.js';
 import { migrate } from '../src/db/migrations.js';
 
 export const setupSecret = 'test-setup-secret-0123456789';
@@ -17,7 +17,13 @@ export async function testApp(
     push,
     maxAccounts,
     photos,
-  }: { push?: PushDeps; maxAccounts?: number; photos?: PhotoDeps } = {},
+    inviteRequests,
+  }: {
+    push?: PushDeps;
+    maxAccounts?: number;
+    photos?: PhotoDeps;
+    inviteRequests?: InviteRequestDeps;
+  } = {},
 ) {
   const db: Client = createClient({ url: ':memory:' });
   await migrate(db);
@@ -29,6 +35,7 @@ export async function testApp(
     now: () => clock.now,
     ...(push ? { push } : {}),
     ...(photos ? { photos } : {}),
+    ...(inviteRequests ? { inviteRequests } : {}),
     ...(maxAccounts === undefined ? {} : { maxAccounts }),
   });
 

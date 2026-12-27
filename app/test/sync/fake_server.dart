@@ -46,6 +46,14 @@ class FakeSyncServer {
   /// `include=account`, invites or people.
   bool beforeAccounts = false;
 
+  /// Whether the server emails invite requests to its owner; null is a
+  /// server from before M27.
+  bool? takesInviteRequests = true;
+
+  /// What a request fails with (status and code), and the ones that arrived.
+  (int, String)? inviteRequestError;
+  final List<Map<String, Object?>> inviteRequests = [];
+
   /// True: the owner paused this account.
   bool paused = false;
 
@@ -546,6 +554,13 @@ class FakeSyncServer {
           }
         }
         return _json({'username': username});
+      case '/auth/invite-request' when takesInviteRequests != null:
+        if (!takesInviteRequests!) return _error(404, 'invite_requests_off');
+        if (inviteRequestError case (final status, final code)?) {
+          return _error(status, code);
+        }
+        inviteRequests.add(body!);
+        return _json({}, 202);
       case '/auth/owner-reset':
         if (body!['setupSecret'] != setupSecret) {
           return _error(403, 'forbidden');
