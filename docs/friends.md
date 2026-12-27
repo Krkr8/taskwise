@@ -24,6 +24,10 @@ Open Taskwise, choose **Connect** and then **Ask for an invite**. Type the serve
 
 Open Taskwise there, choose **Connect**, and enter the server address, your username and your password. You find the address on your first device in **Settings → Sync**, under the sync status.
 
+## Coming from another app?
+
+**Settings → Backup → Import from another app** brings your tasks from Todoist, Google Tasks or a calendar file. It explains how to get the file, and shows you the tasks before it adds them.
+
 ## Reminders in the browser
 
 Open **Settings → Notifications** and choose **Turn on notifications in this browser**. On an iPhone this works in the Home Screen app. Reminders at a place (when you arrive or leave) need a shortcut there: see [Location reminders on an iPhone](iphone-location-reminders.md).
@@ -57,6 +61,8 @@ Sign out when you're done (**Settings → Sync → Sign out**). In a browser, le
 1. افتح الرابط في Safari واضغط **انسخ دعوتي**.
 2. اضغط زر المشاركة، ثم **إضافة إلى الشاشة الرئيسية**.
 3. افتح Taskwise من الشاشة الرئيسية، واضغط **اتصال** ثم **لدي رابط**، والصق الدعوة.
+
+**هل تأتي من تطبيق آخر؟** من **الإعدادات ← النسخ الاحتياطي ← استيراد من تطبيق آخر** يمكنك جلب مهامك من Todoist أو Google Tasks أو من ملف تقويم.
 
 **هل نسيت كلمة المرور؟** اطلب من الشخص الذي دعاك رابط كلمة مرور جديدة.
 

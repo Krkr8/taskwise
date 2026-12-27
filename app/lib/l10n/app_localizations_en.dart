@@ -2190,6 +2190,144 @@ class AppLocalizationsEn extends AppLocalizations {
       'This backup is from a newer Taskwise. Update Taskwise first.';
 
   @override
+  String get importTitle => 'Import from another app';
+
+  @override
+  String get importSubtitle => 'Todoist, Google Tasks or a calendar file';
+
+  @override
+  String get importIntro =>
+      'Bring your tasks from another app. You see what\'s in the file before anything is added, and importing the same file twice doesn\'t add its tasks twice.';
+
+  @override
+  String get importHowTodoist =>
+      'On todoist.com, open a project, open its menu (⋯) and choose Export as CSV. Do this for each project. You can pick several files at once. A backup from Todoist works too, once you unzip it.\n\nProjects become categories. Labels and sections become tags.';
+
+  @override
+  String get importHowGoogle =>
+      'Go to takeout.google.com, select only Tasks and create the export. Unzip the file you get and pick Tasks.json.\n\nLists become categories. Google saves only the day a task is due, not the time.';
+
+  @override
+  String get importCalendarFile => 'Calendar file (.ics)';
+
+  @override
+  String get importHowCalendar =>
+      'Google Calendar, Apple Calendar, Outlook and others can save a calendar as an .ics file. If you get a .zip, unzip it first.\n\nTo-dos and coming events become tasks, with their repeats and reminders.';
+
+  @override
+  String get importChoose => 'Choose files';
+
+  @override
+  String get importChooseOther => 'Choose other files';
+
+  @override
+  String importRefused(String name) {
+    return '$name isn\'t from Todoist, Google Tasks or a calendar.';
+  }
+
+  @override
+  String importFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks',
+      one: '1 task',
+      zero: 'No tasks to add',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count dates or repeats couldn\'t be read. They\'re in the tasks\' notes.',
+      one: '1 date or repeat couldn\'t be read. It\'s in the task\'s notes.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count past, cancelled or moved events are left out.',
+      one: '1 past, cancelled or moved event is left out.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importWithDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Also add $count finished tasks',
+      one: 'Also add 1 finished task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count tasks',
+      one: 'Add 1 task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'and $count more',
+      one: 'and 1 more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSubtasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subtasks',
+      one: '1 subtask',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count tasks.',
+      one: 'Added 1 task.',
+      zero: 'Nothing new to add.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count were already here.',
+      one: '1 was already here.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get actionFailed =>
       'Something went wrong. Details are in Settings → About → View logs.';
 

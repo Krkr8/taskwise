@@ -20,6 +20,8 @@ export 'src/logic/push_plan.dart';
 export 'src/logic/quick_add.dart';
 export 'src/logic/recurrence.dart';
 export 'src/logic/reminder_schedule.dart';
+export 'src/logic/task_import/task_import.dart';
+export 'src/logic/task_import/todoist_import.dart' show readTodoistDate;
 export 'src/logic/task_query.dart';
 export 'src/logic/text_fold.dart';
 export 'src/models/category.dart';

@@ -275,6 +275,14 @@ Two types, a task can mix both:
 - A task that gets its time this way, or by adding it at an hour in the calendar, gets the default reminder (3.5), as one that gets its time in the details always did.
 - **Search** ignores how Arabic is spelled (أ/ا, ة/ه, ى/ي, vowel marks, digits), for tasks and in the Lists tab, and looks in the names of subtasks and tags too.
 
+### 3.21 Import from other apps (M31)
+- Settings → Backup → **Import from another app** reads files of **Todoist** (a project's CSV), **Google Tasks** (Takeout's Tasks.json) and **calendars** (.ics), several at once. The app tells by the content which it is. Everything happens on the device; nothing is sent anywhere. Unzipping is left to the person.
+- A preview shows the tasks before anything is added. Finished tasks come only if a switch is on. After adding there is Undo. Importing the same file again adds nothing twice, also from another device: each task's id comes from the file.
+- **Todoist:** the project (the file's name) becomes the category; labels and sections become tags; indented tasks become subtasks; the description, comments and deadline go into the notes. Dates are words ("every other Monday at 9:00"); one that can't be read stays in the notes, and the page says how many.
+- **Google Tasks:** lists become categories. The export has only the day, not the time, and no repeats.
+- **Calendars:** to-dos and coming events become tasks with their time in this device's time zone, their repeats as far as ours can say them (3.4), and their reminders. Past and cancelled events, and single moved dates of a repeating event, are left out, and the page says how many.
+- A task with a time and no reminder in the file gets the default reminder (3.5).
+
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
 - Material 3 base, rounded corners, generous spacing, good typography. Use a font that supports Arabic well (e.g., Noto Sans + Noto Sans Arabic, or IBM Plex Sans Arabic).
@@ -446,6 +454,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - **M27 Ask for an invite, done when:** a request from the sign-in page arrives in the owner's mailbox and a reply goes to the person; a server without the settings, or an older one, says so in the app; the server stores and logs nothing about the person; the limits have tests.
 - **M29 Faster adding and finding, done when:** the lines in `shared/test/logic/quick_add_test.dart` (English and Arabic, also those that must stay titles) give the expected tasks; every design shows the date before the task is added; search finds a subtask, a tag and another Arabic spelling.
 - **M30 Reminders and assistants, done when** (two pull requests): **(a)** the app lists what is connected and ends one connection at once, nobody sees another account's, and Android asks for a background sync every 15 minutes; **(b)** a reminder in the browser has Done and Snooze, and a task that Claude adds or changes rings in the browser without a device syncing first.
+- **M31 Import, done when:** files of all three kinds give the expected tasks in `shared/test/logic/task_import_test.dart`; the page shows them before adding, can undo it, and adds nothing twice; what can't be read is counted and kept in the notes.
 
 ---
 
@@ -463,12 +472,16 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-27, M30b browser reminders)
-- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are merged (2026-12-27). M30 is built in two pull requests, which wait for the maintainer to merge them in order.
+### Where we left off (2026-12-27, M31 import)
+- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are merged (2026-12-27). M30 (two pull requests) and M31 are built and stand on each other; the maintainer merges them in order.
 - **M28 (add a device) is built but not pushed:** its branch `m28-add-a-device` is only on the Windows PC. It has migration 13, so the backup comes first (`cd server && npm run backup` on the maintainer's Fedora machine, the migration on that copy, the row counts compared).
+- **M31:** section 3.21. No migration, no new package, and the server is unchanged. The readers are in `shared/lib/src/logic/task_import/`, adding and undoing in `app/lib/data/task_importer.dart`.
+- **Checked on the Windows PC:** 941 app tests pass, 6 are skipped, and `openssl_signature_test` fails as before. 428 shared tests pass, 11 are skipped. The analyzer is clean. Pictures of the page in all four designs, in English and Arabic, were looked at. **Not tried with files really exported** from Todoist, Google or a calendar: the tests' files follow the formats' descriptions.
+- **Next:** M32, order, links and shortcuts.
+
+### Earlier (2026-12-27, M30b browser reminders)
 - **M30, second half:** section 3.10 (Done and Snooze, the server's own plan). No migration and no new package.
 - **Checked on the Windows PC:** 930 app tests pass, 6 are skipped, and the same 2 as below fail. 378 shared tests pass, 11 are skipped. 529 server tests pass, 7 are skipped, and the 2 that need Linux fail. The analyzer is clean. Not tried in a real browser, where the buttons come from the operating system.
-- **Next:** M31, import from Todoist, Google Tasks and .ics files.
 
 ### Earlier (2026-12-26, M30a connected assistants)
 - **M30, first half:** `GET` and `DELETE /assistants`, the page Settings → Sync → Connected assistants (3.17), and Android's background sync every 15 minutes instead of 30. No migration and no new package.
@@ -621,6 +634,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M27 Ask for an invite | ✅ Built, not released | 2026-12-26 | A form on the sign-in page emails the server's owner through Resend; nothing stored; limits per IP address and per day; the app explains servers that don't take requests. |
 | M29 Faster adding and finding | ✅ Built, not released | 2026-12-26 | Dates and times typed in quick add, English and Arabic, shown before the task is added (all designs); search in subtasks and tags and in any Arabic spelling; the calendar's add gives the default reminder. |
 | M30 Reminders and assistants | ✅ Built, not released | 2026-12-27 | Connected assistants in Settings → Sync, with Disconnect; Android's background sync every 15 minutes; Done and Snooze on browser reminders; tasks Claude adds ring in the browser without a device syncing first. |
+| M31 Import | ✅ Built, not released | 2026-12-27 | Tasks from Todoist, Google Tasks and calendar files, with a preview and Undo; importing twice adds nothing twice. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

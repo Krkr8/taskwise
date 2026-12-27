@@ -18,7 +18,7 @@ Taskwise is three projects in one repository:
 | Folder | What lives there |
 |---|---|
 | `main.dart`, `bootstrap.dart`, `app.dart` | Start-up (database, device id, settings) and the app root. `app.dart` picks the theme and the first screen from the chosen design. |
-| `data/` | The drift database (`db/`), repositories that read and write it (`repositories/`), `app_settings.dart` (all user settings, including the design) and `backup.dart` (JSON export/import, merged like a sync). |
+| `data/` | The drift database (`db/`), repositories that read and write it (`repositories/`), `app_settings.dart` (all user settings, including the design) `backup.dart` (JSON export/import, merged like a sync) and `task_importer.dart` (adds the tasks of other apps' files; M31). |
 | `logging/` | `appLog`: the app's log (memory + a rotating file in the app support folder), and the hooks that log uncaught errors. Never log task titles, notes, places or tokens. |
 | `state/` | Riverpod providers shared by everything: the database, repositories, today's date, the open task, the selected tab, which tasks have their subtasks unfolded. `missed_repeats.dart` gives repeating tasks that weren't done in time their next copy (at start, at midnight, on resume and when tasks change). |
 | `sync/` | Talking to the sync server: the API client, the sync engine and controller, the token store. |
@@ -172,6 +172,12 @@ Skip button and skipped look. The mockups each design follows are in `design/m13
 (the list page's "open task"), and the calendar's add opens the task too; both ask
 `opensNewTaskDetails` in `ui/shared/tasks/task_actions.dart`, which reads the "Open details of a
 new task" setting.
+
+**Import from other apps (M31).** `readTaskFile` (`shared/lib/src/logic/task_import/`) tells by the
+content whether a file is from Todoist, Google Tasks or a calendar, and gives `ImportedTask`s. A new
+source is a new reader there and a case in `ImportSource`. `TaskImporter` derives the records' ids
+from `ImportedTask.key`, so a file imported twice, or on two devices, adds nothing twice: keep the keys
+as they are. The page is `ui/shared/settings/import_tasks_page.dart`.
 
 **Quick add (M29).** `readQuickAdd` (`shared/lib/src/logic/quick_add.dart`) reads a date and a time
 out of the typed line, in English and Arabic; its test file is the list of what it reads and what it

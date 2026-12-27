@@ -2226,6 +2226,160 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذه النسخة من إصدار أحدث من Taskwise. حدّث Taskwise أولًا.';
 
   @override
+  String get importTitle => 'استيراد من تطبيق آخر';
+
+  @override
+  String get importSubtitle => 'Todoist أو Google Tasks أو ملف تقويم';
+
+  @override
+  String get importIntro =>
+      'انقل مهامك من تطبيق آخر. ترى ما في الملف قبل إضافة أي شيء، واستيراد الملف نفسه مرتين لا يكرر مهامه.';
+
+  @override
+  String get importHowTodoist =>
+      'في موقع todoist.com افتح مشروعًا، ثم افتح قائمته (⋯) واختر Export as CSV. كرر ذلك لكل مشروع. يمكنك اختيار عدة ملفات معًا. تصلح أيضًا النسخة الاحتياطية من Todoist بعد فك ضغطها.\n\nتصبح المشاريع فئات، وتصبح التصنيفات (labels) والأقسام وسومًا.';
+
+  @override
+  String get importHowGoogle =>
+      'افتح takeout.google.com واختر Tasks فقط ثم أنشئ عملية التصدير. فك ضغط الملف الذي يصلك واختر Tasks.json.\n\nتصبح القوائم فئات. يحفظ Google يوم الاستحقاق فقط، دون الوقت.';
+
+  @override
+  String get importCalendarFile => 'ملف تقويم (ICS)';
+
+  @override
+  String get importHowCalendar =>
+      'يمكن لتقويم Google وتقويم Apple وOutlook وغيرها حفظ التقويم في ملف ICS. إذا حصلت على ملف ZIP ففك ضغطه أولًا.\n\nتصبح المهام والأحداث القادمة مهامًا، مع تكرارها وتذكيراتها.';
+
+  @override
+  String get importChoose => 'اختيار ملفات';
+
+  @override
+  String get importChooseOther => 'اختيار ملفات أخرى';
+
+  @override
+  String importRefused(String name) {
+    return 'الملف $name ليس من Todoist أو Google Tasks أو تقويم.';
+  }
+
+  @override
+  String importFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة',
+      few: '$count مهام',
+      two: 'مهمتان',
+      one: 'مهمة واحدة',
+      zero: 'لا توجد مهام لإضافتها',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تعذرت قراءة $count موعدًا أو تكرارًا. تجدها في ملاحظات المهام.',
+      few: 'تعذرت قراءة $count مواعيد أو تكرارات. تجدها في ملاحظات المهام.',
+      two: 'تعذرت قراءة موعدين أو تكرارين. تجدهما في ملاحظات المهام.',
+      one: 'تعذرت قراءة موعد أو تكرار واحد. تجده في ملاحظات المهمة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لن يُضاف $count حدثًا لأنها انتهت أو أُلغيت أو نُقلت.',
+      few: 'لن تُضاف $count أحداث لأنها انتهت أو أُلغيت أو نُقلت.',
+      two: 'لن يُضاف حدثان لأنهما انتهيا أو أُلغيا أو نُقلا.',
+      one: 'لن يُضاف حدث واحد لأنه انتهى أو أُلغي أو نُقل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importWithDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'إضافة $count مهمة منجزة أيضًا',
+      few: 'إضافة $count مهام منجزة أيضًا',
+      two: 'إضافة مهمتين منجزتين أيضًا',
+      one: 'إضافة مهمة منجزة واحدة أيضًا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'إضافة $count مهمة',
+      few: 'إضافة $count مهام',
+      two: 'إضافة مهمتين',
+      one: 'إضافة مهمة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'و$count مهمة أخرى',
+      few: 'و$count مهام أخرى',
+      two: 'ومهمتان أخريان',
+      one: 'ومهمة أخرى',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSubtasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة فرعية',
+      few: '$count مهام فرعية',
+      two: 'مهمتان فرعيتان',
+      one: 'مهمة فرعية واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'أُضيفت $count مهمة.',
+      few: 'أُضيفت $count مهام.',
+      two: 'أُضيفت مهمتان.',
+      one: 'أُضيفت مهمة واحدة.',
+      zero: 'لا جديد لإضافته.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count موجودة من قبل.',
+      two: 'اثنتان موجودتان من قبل.',
+      one: 'واحدة موجودة من قبل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get actionFailed =>
       'حدث خطأ. التفاصيل في الإعدادات ← حول ← عرض السجلات.';
 

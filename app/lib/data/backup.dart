@@ -141,11 +141,12 @@ class Backup {
           } else if (current['deleted'] == true) {
             // Deleted here since the backup: bring it back, newer than the
             // deletion so the other devices get it back too.
-            await _codec.write(type, {
-              ...record,
-              'updatedAt': JsonFields.dateTime(_newerThan(current)),
-              'updatedByDevice': deviceId,
-            });
+            await _codec.writeEdit(
+              type,
+              record,
+              at: _clock().toUtc(),
+              deviceId: deviceId,
+            );
             updated++;
           } else if (winsOver(incoming, await _codec.stamp(type, id))) {
             await _codec.write(type, record);
@@ -177,14 +178,6 @@ class Backup {
       }
     }
     return item;
-  }
-
-  DateTime _newerThan(Map<String, Object?> current) {
-    final now = _clock().toUtc();
-    final stored = JsonFields.parseRequiredDateTime(current['updatedAt']);
-    return now.isAfter(stored)
-        ? now
-        : stored.add(const Duration(milliseconds: 1));
   }
 
   static List<Object?> _parse(String json) {
