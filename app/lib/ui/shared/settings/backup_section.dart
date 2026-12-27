@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/backup.dart';
+import '../../../encryption/vault.dart';
 import '../../../logging/app_log.dart';
 import '../../../state/providers.dart';
 import '../../../sync/sync_controller.dart';
@@ -47,9 +48,10 @@ class BackupSection extends ConsumerWidget {
   }
 }
 
-Backup _backup(WidgetRef ref) => Backup(
+Backup _backup(WidgetRef ref, {Vault? vault}) => Backup(
   ref.read(databaseProvider),
   deviceId: ref.read(deviceIdProvider),
+  vault: vault,
   clock: ref.read(clockProvider),
 );
 
@@ -82,7 +84,13 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
     if (file == null) return;
     String message;
     try {
-      final report = await _backup(ref).import(await file.readAsString());
+      final vault = Vault.decode(
+        await ref.read(tokenStoreProvider).readVault() ?? '',
+      );
+      final report = await _backup(
+        ref,
+        vault: vault,
+      ).import(await file.readAsString());
       appLog.info('backup', 'Imported: $report');
       message = l10n.backupImported(
         report.added + report.updated,

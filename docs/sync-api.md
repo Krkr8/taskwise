@@ -200,7 +200,7 @@ Every record has the envelope fields from SPEC.md §4:
 | Field | |
 |---|---|
 | `id` | string, 1–128 characters (UUID v7 for records made by Taskwise); unique per account and type |
-| `updatedAt` | UTC ISO time of the last change, set by the device that made it |
+| `updatedAt` | UTC ISO time of the last change, set by the device that made it: its clock's time, or 1 ms after the version it changes if that is later |
 | `deleted` | `true` for a tombstone (a deleted record) |
 | `updatedByDevice` | set by the **server** to the pushing device's id; whatever the client sends is ignored |
 
@@ -221,7 +221,8 @@ The reply has one result per change, in order, and the server's latest sequence 
                { "type": "category", "id": "…", "status": "stale" } ],
   "seq": 11 }
 ```
-- `stale` means the server already has a newer (or the same) version. The client gets the winning version in its next pull.
+- `stale` means the server already has a newer (or the same) version. If the client hasn't seen that version yet, it comes with its next pull.
+- A client must stamp an edit **later than the version it changes**, even if its own clock says otherwise. Clocks differ: stamped with the time of a clock that is behind, the edit would lose to the version it changes. The client has already pulled that version, so it wouldn't come again, and the devices would stay different. (Apps up to 2.0.1 did this.)
 - Re-sending a push (for example after a timeout) is safe: the repeated changes come back `stale`.
 
 ### Pull: `GET /sync?since=<seq>&limit=<n>&include=account`

@@ -14,16 +14,17 @@
     "test": "vitest run",
     "dev": "tsx watch --env-file-if-exists=.env src/node.ts",
     "start": "node dist/node.js",
-    "backup": "tsx scripts/backup.ts"
+    "backup": "tsx scripts/backup.ts",
+    "nightly": "tsx scripts/nightly.ts"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.5",
+    "@hono/node-server": "2.1.13",
     "@libsql/client": "0.18.0",
     "@modelcontextprotocol/server": "2.4.0",
     "@node-rs/argon2": "2.2.2",
     "@vercel/queue": "0.11.0",
     "aws4fetch": "1.0.20",
-    "hono": "4.13.14",
+    "hono": "4.13.28",
     "web-push": "4.0.0",
     "zod": "4.6.7"
   },
@@ -33,5 +34,10 @@
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.0.5"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   }
 }

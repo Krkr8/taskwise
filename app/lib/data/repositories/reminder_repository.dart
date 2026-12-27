@@ -88,22 +88,22 @@ class ReminderRepository extends RepositoryBase {
     final row = await (db.select(
       db.reminders,
     )..where((r) => r.id.equals(id))).getSingle();
-    await db
-        .into(db.reminders)
-        .insertOnConflictUpdate(
-          toCompanion(
-            _location(
-              id: id,
-              taskId: row.taskId,
-              placeId: placeId,
-              latitude: latitude,
-              longitude: longitude,
-              label: label,
-              radiusMeters: radiusMeters,
-              trigger: trigger,
-            ),
+    await (db.update(db.reminders)..where((r) => r.id.equals(id))).write(
+      edited(
+        toCompanion(
+          _location(
+            id: id,
+            taskId: row.taskId,
+            placeId: placeId,
+            latitude: latitude,
+            longitude: longitude,
+            label: label,
+            radiusMeters: radiusMeters,
+            trigger: trigger,
           ),
-        );
+        ),
+      ),
+    );
   }
 
   Reminder _location({
@@ -174,11 +174,7 @@ class ReminderRepository extends RepositoryBase {
   /// Tombstones a reminder.
   Future<void> delete(String id) =>
       (db.update(db.reminders)..where((r) => r.id.equals(id))).write(
-        RemindersCompanion(
-          deleted: const Value(true),
-          updatedAt: Value(now()),
-          updatedByDevice: Value(deviceId),
-        ),
+        edited(const RemindersCompanion(deleted: Value(true))),
       );
 
   /// Whether a task has any live reminder.

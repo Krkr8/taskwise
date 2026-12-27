@@ -1,7 +1,12 @@
 import { Hono } from 'hono';
 
 import { AccountStore, accountToJson } from '../accounts.js';
-import { checkRateLimit, loginKeys } from '../auth/confirm.js';
+import {
+  checkRateLimit,
+  confirmSetupSecret,
+  loginKeys,
+  setupDisabled,
+} from '../auth/confirm.js';
 import {
   hashPassword,
   passwordField,
@@ -33,21 +38,12 @@ import { maxIdLength } from '../sync/records.js';
 export function authRoutes(deps: AppDeps) {
   return new Hono<AppEnv>()
     .post('/auth/setup', async (c) => {
-      if (!deps.setupSecret) {
-        throw new ApiError(
-          503,
-          'setup_disabled',
-          'Account setup is disabled: SETUP_SECRET is not set on the server.',
-        );
-      }
+      if (!deps.setupSecret) throw setupDisabled();
       const body = await readJson(c);
       const secret = stringField(body, 'setupSecret', { max: 1024 });
       const username = stringField(body, 'username', { max: 100 });
       const password = stringField(body, 'password', passwordField);
-      if (!secretsEqual(secret, deps.setupSecret)) {
-        log('warn', 'setup_wrong_secret', { ip: clientIp(c) });
-        throw new ApiError(403, 'forbidden', 'Wrong setup secret.');
-      }
+      await confirmSetupSecret(c, deps, secret);
       const accounts = new AccountStore(c.get('db'), deps.now);
       if (!(await accounts.createOwner(username, await hashPassword(password)))) {
         throw new ApiError(409, 'conflict', 'The account already exists.');

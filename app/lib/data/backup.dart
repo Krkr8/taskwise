@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:taskwise_shared/taskwise_shared.dart';
 
+import '../encryption/vault.dart';
 import '../sync/record_codec.dart';
 import '../version.dart';
 import 'db/app_database.dart';
@@ -38,10 +39,18 @@ final class BackupException implements Exception {
 /// record deleted here but alive in the backup comes back (that's what
 /// restoring a backup is for). Everything an import changes is synced to
 /// the other devices.
+///
+/// The server's nightly copies have the same format (`npm run nightly` in
+/// `server/`, docs/self-hosting.md). An encrypted account's are sealed: they
+/// open with [vault].
 class Backup {
-  Backup(this.db, {required this.deviceId, DateTime Function()? clock})
-    : _codec = RecordCodec(db),
-      _clock = clock ?? DateTime.now;
+  Backup(
+    this.db, {
+    required this.deviceId,
+    this.vault,
+    DateTime Function()? clock,
+  }) : _codec = RecordCodec(db),
+       _clock = clock ?? DateTime.now;
 
   static const format = 'taskwise-backup';
   static const version = 1;
@@ -70,6 +79,10 @@ class Backup {
 
   final AppDatabase db;
   final String deviceId;
+
+  /// This account's key; null: the account isn't encrypted.
+  final Vault? vault;
+
   final RecordCodec _codec;
   final DateTime Function() _clock;
 
@@ -92,9 +105,10 @@ class Backup {
     });
   }
 
-  /// Merges a backup made by [export] into this device's data.
+  /// Merges a backup made by [export], or a nightly copy of the server's,
+  /// into this device's data.
   Future<ImportReport> import(String json) async {
-    final records = _parse(json);
+    final records = [for (final item in _parse(json)) await _open(item)];
     var added = 0, updated = 0, kept = 0, skipped = 0;
     await db.transaction(() async {
       for (final item in records) {
@@ -146,6 +160,23 @@ class Backup {
       }
     });
     return (added: added, updated: updated, kept: kept, skipped: skipped);
+  }
+
+  /// [item] with its record readable. One sealed with a key this device
+  /// doesn't have stays sealed, and is then skipped like a damaged one.
+  Future<Object?> _open(Object? item) async {
+    if (item case {
+      'type': final String type,
+      'record': {'enc': _} && final Map<Object?, Object?> record,
+    }) {
+      try {
+        final open = await vault?.open(type, record.cast<String, Object?>());
+        return {'type': type, 'record': open ?? record};
+      } on Object {
+        return item;
+      }
+    }
+    return item;
   }
 
   DateTime _newerThan(Map<String, Object?> current) {

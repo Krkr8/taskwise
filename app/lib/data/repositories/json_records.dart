@@ -10,7 +10,8 @@ import 'repository_base.dart';
 mixin JsonRecords on RepositoryBase {
   /// Stores [json] in [table], keeping fields the stored row has and this
   /// version doesn't know (from a newer app). [parentColumn] is filled from
-  /// the record's [parentField].
+  /// the record's [parentField]. A stored row's new version is always
+  /// stamped after the old one (see [edited]).
   Future<void> putJson(
     TableInfo<Table, Object?> table,
     Map<String, Object?> json, {
@@ -44,7 +45,7 @@ mixin JsonRecords on RepositoryBase {
       'INSERT INTO $name (${columns.join(', ')}) '
       'VALUES (${List.filled(columns.length, '?').join(', ')}) '
       'ON CONFLICT(id) DO UPDATE SET '
-      '${columns.skip(1).map((c) => '$c = excluded.$c').join(', ')}',
+      '${columns.skip(1).map((c) => c == 'updated_at' ? '$c = MAX(excluded.$c, $name.$c + 1)' : '$c = excluded.$c').join(', ')}',
       variables: [
         Variable.withString(id),
         if (parentColumn != null)
@@ -66,15 +67,17 @@ mixin JsonRecords on RepositoryBase {
   }
 
   /// Tombstones the live rows of [table] that [where] (SQL, with
-  /// [variables]) picks, at [at].
+  /// [variables]) picks, at [at] (from [deleteTime] when there's an Undo) or
+  /// just after a row's own change time if that is later.
   Future<void> tombstoneWhere(
     TableInfo<Table, Object?> table,
     String where,
     List<Variable> variables,
     DateTime at,
   ) => db.customUpdate(
-    'UPDATE ${table.actualTableName} SET deleted = 1, updated_at = ?, '
-    'updated_by_device = ? WHERE deleted = 0 AND ($where)',
+    'UPDATE ${table.actualTableName} SET deleted = 1, '
+    'updated_at = MAX(?, updated_at + 1), updated_by_device = ? '
+    'WHERE deleted = 0 AND ($where)',
     variables: [
       Variable.withInt(at.millisecondsSinceEpoch),
       Variable.withString(deviceId),

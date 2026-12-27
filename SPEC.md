@@ -425,6 +425,10 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - Asked for on 2026-12-19: an AI bot running on the person's own computer should be able to read and change tasks through the connector. A fixed client `taskwise-local-ai` with `http://127.0.0.1:<any port>/callback`, its own words on the sign-in page, and a disconnect page that ends Claude's or the bot's connections alone. No migration, no new setting, no app release. Guide: "Connect a local AI bot" in `docs/claude-connector.md`.
 - **Done when:** the old server tests pass unedited, Claude's sign-in page is unchanged, and a local AI bot has read and changed a task while Claude stays connected.
 
+### M26 to M35 — Improvements from the project review
+- Asked for on 2026-12-26 after a review of the whole project: one milestone and one pull request per stage, which the maintainer merges. The stages, what was decided and what was turned down: `docs/superpowers/plans/2026-12-26-m26-m35-review-improvements.md`.
+- **M26 Safety fixes, done when:** a test with one clock behind shows the lost edit and passes with the fix, for every kind of record; a nightly copy can be imported in the app, sealed or not; the setup secret has a rate limit; CI builds the Windows and Linux apps.
+
 ---
 
 ## 6. Maintainer's preferences (summary)
@@ -441,7 +445,15 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-19, M25 local AI bot)
+### Where we left off (2026-12-26, M26 safety fixes)
+- **Status for a new chat:** the maintainer approved a plan of ten stages, M26 to M35 (`docs/superpowers/plans/2026-12-26-m26-m35-review-improvements.md`). **Ask before adding any feature that isn't in it.** One pull request per stage; the maintainer merges, and the next stage starts without waiting. M26 is built, on the branch `m26-safety-fixes`.
+- **M26:** edits are stamped after the version they change (`RepositoryBase.edited`), so a device whose clock is behind doesn't lose them; `npm run nightly` saves a nightly copy as a file the app imports; a rate limit on `/auth/setup`; hono, @hono/node-server, vite, ws, cross-spawn and a nested zod updated; Dependabot; third-party GitHub Actions pinned to commits; CI builds Windows and Linux, and runs once per pull request.
+- **Left as it is:** `minimatch` 10 (through `@vercel/queue`) has two moderate warnings and no fixed version it accepts. It only compares our own file patterns.
+- **Checked on a Windows PC** (without a C++ compiler, so with the tray's native build left out): 897 app tests (883 before), 476 server tests (472 before), 244 shared; the analyzer and the type check. Four tests fail there with and without this change, because of Windows itself: `openssl_signature_test`, Settings → About in `app_test`, and two server tests that need `/tmp` or delete an open database file. CI on the pull request runs everything else.
+- **Not checked:** two real devices with different clocks, `npm run nightly` against the live database, and a real import of a nightly copy.
+- **Next:** M27, ask for an invite.
+
+### Earlier (2026-12-19, M25 local AI bot)
 - **Status for a new chat:** M25 is built, and the connector is on in production. The apps are unchanged.
 - **Checked:** 474 server tests (+7 live storage tests skipped), the old ones unedited, and the type check. With the built server on a throwaway local database: a real sign-in in Chrome back to `127.0.0.1`, `list_tasks`, and disconnecting the bot alone while a connection with Claude Code's client id went on working (made by a script, not by Claude Code itself). On the live server: both sign-in pages, and Claude still connected after the deployment. Reviewed by its author only.
 - **Not checked:** a real bot signing in to the live server, and the app's tests (the app is unchanged).
@@ -564,6 +576,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M21 Photos | ✅ Done (v2.0.0) | 2026-12-10 | One photo per list item (posters, covers) on S3-compatible storage (Cloudflare R2), 250 MB per account, shrunk on the device, sealed when encryption is on and re-sealed when the key changes, a thumbnail in lists in every design; migration 10 (the `photos` table), schema 8 in the app (photo cache and outbox). Photos stay off on a server without S3 settings. |
 | M22 Leaner and faster | ✅ Done (v2.0.0, build 31) | 2026-12-11 | The Lists tab builds only the cards on screen (opens in 22–47 ms instead of 148–211 with 400 titles); fonts cut to the characters the app needs (4.4 → 2.6 MB, screenshots identical) and loaded per design (the web downloads only the chosen design's); the map picker and photo code load when used on the web; shared location picker, reminder editor, places page and Lapis toolbar; dead code and 43 texts removed; first web visit on a slow phone 7.3 → 5.8 s. `docs/performance.md`. |
 | M23 Import security fix | ✅ Done (v2.0.1, build 32) | 2026-12-11 | Backups and pulled records can only change the four shared settings (the server address and device id stay this device's own); radius clamped. |
+| M26 Safety fixes | ✅ Built, not released | 2026-12-26 | Edits are stamped after the version they change, for every record type (12 new tests, with one clock behind); nightly copies in the app's backup format, with `npm run nightly` and an import that opens sealed records; a rate limit on the setup secret; package updates and Dependabot; CI builds Windows and Linux. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

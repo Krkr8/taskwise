@@ -42,13 +42,13 @@ class CategoryRepository extends RepositoryBase {
 
   Future<void> updateCategory(String id, {String? name, int? colorValue}) =>
       (db.update(db.categories)..where((c) => c.id.equals(id))).write(
-        CategoriesCompanion(
-          name: name == null
-              ? const Value.absent()
-              : Value(Task.validateTitle(name)),
-          colorValue: Value.absentIfNull(colorValue),
-          updatedAt: Value(now()),
-          updatedByDevice: Value(deviceId),
+        edited(
+          CategoriesCompanion(
+            name: name == null
+                ? const Value.absent()
+                : Value(Task.validateTitle(name)),
+            colorValue: Value.absentIfNull(colorValue),
+          ),
         ),
       );
 
@@ -56,18 +56,10 @@ class CategoryRepository extends RepositoryBase {
   Future<void> deleteCategory(String id) => db.transaction(() async {
     final at = now();
     await (db.update(db.categories)..where((c) => c.id.equals(id))).write(
-      CategoriesCompanion(
-        deleted: const Value(true),
-        updatedAt: Value(at),
-        updatedByDevice: Value(deviceId),
-      ),
+      edited(const CategoriesCompanion(deleted: Value(true)), at: at),
     );
     await (db.update(db.tasks)..where((t) => t.categoryId.equals(id))).write(
-      TasksCompanion(
-        categoryId: const Value(null),
-        updatedAt: Value(at),
-        updatedByDevice: Value(deviceId),
-      ),
+      edited(const TasksCompanion(categoryId: Value(null)), at: at),
     );
   });
 

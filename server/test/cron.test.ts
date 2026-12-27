@@ -104,6 +104,8 @@ describe('daily cron', () => {
     expect(rows).toHaveLength(7);
     const latest = JSON.parse(String(rows.at(-1)?.['data']));
     expect(latest).toMatchObject({
+      format: 'taskwise-backup',
+      version: 1,
       createdAt: iso(clock.now - day),
       seq: 2,
       records: [

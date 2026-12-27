@@ -175,7 +175,14 @@ The server runs fine without it, but its database grows slowly and the nightly c
 You have several safety nets. Use more than one.
 
 - **Your devices.** Every device keeps a full copy of your data, because Taskwise is local-first. If the server is lost, sign in to a new server from a device and the data is uploaded again.
-- **The nightly copy.** The daily job (above) saves all records in the `backups` table of the same database.
+- **The nightly copy.** The daily job (above) saves everyone's records in the `backups` table of the same database, and keeps the last 7 of each account. To bring something back from one, use Node.js 24 with your `DATABASE_URL` and `DATABASE_AUTH_TOKEN` (or `DATABASE_URL=file:/path/to/taskwise.db`), here in a file called `taskwise-server.env`:
+  ```bash
+  cd server
+  npm ci
+  (set -a; . ~/taskwise-server.env; set +a; npm run nightly)        # lists the copies, each with a number
+  (set -a; . ~/taskwise-server.env; set +a; npm run nightly -- 12)  # saves copy 12 as a file
+  ```
+  Then open that file in the app, signed in to the same account, with **Settings → Backup → Import**. It works like any import: what was deleted since comes back, and what you changed since stays as it is now. The file holds the person's tasks, so delete it afterwards. A copy of an [encrypted](encryption.md) account can't be read, but it can be imported on a device that has the account's key.
 - **A copy of the database.** This is the one that survives losing the machine. For the Docker setup, stop the server for a moment, copy the files, and start it again:
   ```bash
   docker stop taskwise

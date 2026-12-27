@@ -1,13 +1,11 @@
 import { Hono } from 'hono';
 
 import { AccountStore, ownerId } from '../accounts.js';
-import { checkRateLimit, loginKeys } from '../auth/confirm.js';
+import { confirmSetupSecret, loginKeys, setupDisabled } from '../auth/confirm.js';
 import { hashPassword, passwordField } from '../auth/password.js';
 import { LoginRateLimit } from '../auth/rateLimit.js';
-import { secretsEqual } from '../auth/tokens.js';
 import {
   booleanField,
-  clientIp,
   readJson,
   stringField,
   type AppDeps,
@@ -106,30 +104,17 @@ export function linkRoutes(deps: AppDeps) {
       return c.json({ username: account.username });
     })
     .post('/auth/owner-reset', async (c) => {
-      if (!deps.setupSecret) {
-        throw new ApiError(
-          503,
-          'setup_disabled',
-          'SETUP_SECRET is not set on the server.',
-        );
-      }
+      if (!deps.setupSecret) throw setupDisabled();
       const body = await readJson(c);
       const secret = stringField(body, 'setupSecret', { max: 1024 });
       const password = stringField(body, 'password', passwordField);
       const db = c.get('db');
-      const limit = new LoginRateLimit(db, deps.now);
-      const keys = [`ip:${clientIp(c)}`, 'setup-secret'];
-      await checkRateLimit(limit, keys);
-      if (!secretsEqual(secret, deps.setupSecret)) {
-        await limit.recordFailure(keys);
-        log('warn', 'setup_wrong_secret', { ip: clientIp(c) });
-        throw new ApiError(403, 'forbidden', 'Wrong setup secret.');
-      }
+      await confirmSetupSecret(c, deps, secret);
       const accounts = new AccountStore(db, deps.now);
       const owner = await accounts.get(ownerId);
       if (!owner) throw new ApiError(404, 'not_found', 'There is no account yet.');
       await accounts.setPassword(ownerId, await hashPassword(password));
-      await limit.reset([...keys, ...loginKeys(c, owner.username)]);
+      await new LoginRateLimit(db, deps.now).reset(loginKeys(c, owner.username));
       log('info', 'owner_password_reset');
       return c.json({ username: owner.username });
     });
