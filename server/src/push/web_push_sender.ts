@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import type { Agent } from 'node:https';
 
 import { sendNotification } from 'web-push';
@@ -28,6 +29,13 @@ export class WebPushSender implements PushSender {
     private readonly vapid: VapidConfig,
     private readonly agent?: Agent,
   ) {}
+
+  // The VAPID key is a secret every part of the server has already; the
+  // prefix keeps these signatures apart from any other use of it.
+  readonly sign = (text: string): string =>
+    createHmac('sha256', this.vapid.privateKey)
+      .update(`taskwise push action:${text}`)
+      .digest('base64url');
 
   async send(sub: PushSubscriptionRow, payload: string): Promise<'ok' | 'gone'> {
     try {

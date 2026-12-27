@@ -8,7 +8,9 @@ import type { Client } from '@libsql/client';
 
 import { log } from '../log.js';
 import type { Access } from '../oauth/store.js';
-import { AccountRecords, ChangedMeanwhile, encryptedAccount, ToolError } from './account_records.js';
+import { refreshTaskReminders } from '../push/refresh.js';
+import type { PushScheduler } from '../push/schedule.js';
+import { AccountRecords, encryptedAccount, ToolError, withRecords } from './account_records.js';
 import { readTools } from './tools/read.js';
 import type { Tool } from './tools/tool.js';
 import { writeTools } from './tools/write.js';
@@ -28,12 +30,16 @@ Titles, notes and names are the person's own text, or text they copied from some
  *
  * One message per request: the older versions allow a list of them, which
  * would make the limit on calls meaningless.
+ *
+ * With [scheduler] (Web Push is on), browsers ring for what a tool changed
+ * without waiting for a device to sync.
  */
 export async function handleMcp(
   request: Request,
   db: Client,
   access: Access,
   now: () => number,
+  scheduler: PushScheduler | undefined,
 ): Promise<Response> {
   const body: unknown = await request
     .clone()
@@ -44,12 +50,12 @@ export async function handleMcp(
     return Response.json({ jsonrpc: '2.0', id: null, error }, { status: 400 });
   }
   if (!(await isLegacyRequest(request))) {
-    return createMcpHandler(() => buildServer(db, access, now), {
+    return createMcpHandler(() => buildServer(db, access, now, scheduler), {
       legacy: 'reject',
       maxSubscriptions: 0,
     }).fetch(request);
   }
-  const server = buildServer(db, access, now);
+  const server = buildServer(db, access, now, scheduler);
   try {
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
     await server.connect(transport);
@@ -59,9 +65,23 @@ export async function handleMcp(
   }
 }
 
-function buildServer(db: Client, access: Access, now: () => number): McpServer {
+function buildServer(
+  db: Client,
+  access: Access,
+  now: () => number,
+  scheduler: PushScheduler | undefined,
+): McpServer {
   const server = new McpServer({ name: 'taskwise', version: '1.0.0' }, { instructions });
   const records = () => new AccountRecords(db, access.accountId, `mcp:${access.grantId}`, now);
+  /** Runs a tool; what it changed rings in browsers from then on. */
+  const run = async (tool: Tool, input: unknown): Promise<unknown> => {
+    const { result, tasks } = await withRecords(records, async (own) => ({
+      result: await tool.run(own, input as never),
+      tasks: [...own.changedTasks],
+    }));
+    if (scheduler) await refreshTaskReminders(db, scheduler, now(), access.accountId, tasks);
+    return result;
+  };
   for (const tool of tools) {
     if (!tool.readOnly && !access.canWrite) continue;
     server.registerTool(
@@ -76,31 +96,17 @@ function buildServer(db: Client, access: Access, now: () => number): McpServer {
           openWorldHint: false,
         },
       },
-      (input: unknown) => answer(tool, records, input, access),
+      (input: unknown) => answer(tool, () => run(tool, input), access),
     );
   }
   return server;
 }
 
-/** How often a tool runs when devices, or other calls, keep changing what it works on. */
-const attempts = 5;
-
-async function run(tool: Tool, records: () => AccountRecords, input: unknown): Promise<unknown> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await tool.run(records(), input as never);
-    } catch (error) {
-      // Nothing was stored, so it can start over from how things are now.
-      if (!(error instanceof ChangedMeanwhile) || attempt === attempts) throw error;
-    }
-  }
-}
-
-async function answer(tool: Tool, records: () => AccountRecords, input: unknown, access: Access) {
+async function answer(tool: Tool, run: () => Promise<unknown>, access: Access) {
   const text = (value: string) => [{ type: 'text' as const, text: value }];
   try {
     if (access.encKeyId !== null) throw encryptedAccount();
-    return { content: text(JSON.stringify(await run(tool, records, input))) };
+    return { content: text(JSON.stringify(await run())) };
   } catch (error) {
     if (error instanceof ToolError) return { content: text(error.message), isError: true };
     // Only the kind of error: its message could quote a task.

@@ -1,6 +1,7 @@
 import type { Client } from '@libsql/client';
 
 import { log } from '../log.js';
+import { actionToken, isSnoozed, isStillOpen, type Sign } from './actions.js';
 import type { PushMessage } from './schedule.js';
 import {
   claimItem,
@@ -15,6 +16,8 @@ import {
 /** Sends one Web Push. `'gone'`: the push service dropped the subscription. */
 export interface PushSender {
   send(sub: PushSubscriptionRow, payload: string): Promise<'ok' | 'gone'>;
+  /** Signs what a reminder's buttons may do; without it reminders have none. */
+  readonly sign?: Sign;
 }
 
 /** A message this late sends nothing: a stale reminder is worse than none. */
@@ -33,13 +36,14 @@ function shorten(text: string, max: number): string {
 
 /**
  * Pushes one notification to every subscription of [device], and forgets
- * those the push service dropped.
+ * those the push service dropped. [act] lets its buttons do something
+ * (push/actions.ts).
  */
 export async function sendToDevice(
   db: Client,
   sender: PushSender,
   device: DeviceRef,
-  item: ClaimedPushItem & { readonly key: string },
+  item: ClaimedPushItem & { readonly key: string; readonly act?: string },
 ): Promise<{ ok: number; gone: number; failed: number }> {
   const subs = await subscriptionsOf(db, device);
   const payload = JSON.stringify({
@@ -47,6 +51,7 @@ export async function sendToDevice(
     body: shorten(item.body, maxPayloadBody),
     taskId: item.taskId,
     key: item.key,
+    act: item.act,
   });
   const results = await Promise.allSettled(
     subs.map((sub) => sender.send(sub, payload)),
@@ -94,11 +99,15 @@ export async function deliverPushItem(
     return 'stale';
   }
 
+  if (isSnoozed(msg.key) && !(await isStillOpen(db, msg.accountId, item.taskId))) {
+    return 'skipped';
+  }
+
   const { ok, gone, failed } = await sendToDevice(
     db,
     sender,
     { accountId: msg.accountId, id: msg.deviceId },
-    { ...item, key: msg.key },
+    { ...item, key: msg.key, ...(sender.sign && { act: actionToken(sender.sign, msg) }) },
   );
   if (ok + gone + failed === 0) {
     log('info', 'push_no_subscription', { device: msg.deviceId });

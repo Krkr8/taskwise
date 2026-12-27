@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:taskwise_shared/taskwise_shared.dart';
 
+import '../data/app_settings.dart';
+import '../l10n/app_localizations.dart';
 import '../logging/app_log.dart';
 import '../platform/app_target.dart';
 import '../platform/web_push.dart';
@@ -9,6 +12,7 @@ import '../state/providers.dart';
 import '../sync/sync_api.dart';
 import '../sync/sync_controller.dart';
 import 'push_plan_uploader.dart';
+import 'reminder_scheduler.dart' show snoozeLabel;
 
 /// Web Push in this browser, as [WebPushRenewer.check] found it.
 enum WebPushStatus {
@@ -30,7 +34,25 @@ enum WebPushStatus {
   failed,
 }
 
-/// Keeps this browser's Web Push subscription alive. Read it once (the app
+/// What Done and Snooze on a reminder in this browser need; null when signed
+/// out. Snooze is the shortest of the chosen lengths: browsers show two
+/// buttons at most.
+final _webPushActionsProvider = Provider<WebPushActions?>((ref) {
+  final server = ref.watch(syncControllerProvider.select((s) => s.serverUrl));
+  if (server == null) return null;
+  final settings = ref.watch(appSettingsProvider);
+  final l10n = lookupAppLocalizations(resolvedLocale(settings));
+  final minutes = settings.snoozeMinutes.first;
+  return WebPushActions(
+    url: '${SyncApi.normalizeServerUrl(server)}${AppInfo.apiBasePath}/push/act',
+    done: l10n.notifDone,
+    snooze: snoozeLabel(l10n, minutes),
+    minutes: minutes,
+  );
+});
+
+/// Keeps this browser's Web Push subscription alive, and what the reminders'
+/// buttons need up to date. Read it once (the app
 /// root does) to start it: after the first device list of each sign-in it
 /// runs [check], and Settings → Notifications runs it when it opens.
 final webPushRenewerProvider = Provider<WebPushRenewer>((ref) {
@@ -45,6 +67,7 @@ class WebPushRenewer {
 
   final Ref _ref;
   ProviderSubscription<bool>? _listed;
+  ProviderSubscription<WebPushActions?>? _actions;
   Future<WebPushStatus>? _running;
   bool _checked = false;
 
@@ -63,6 +86,20 @@ class WebPushRenewer {
       },
       fireImmediately: true,
     );
+    _actions = _ref.listen(
+      _webPushActionsProvider,
+      (_, actions) => unawaited(_shareActions(actions)),
+      fireImmediately: true,
+    );
+  }
+
+  Future<void> _shareActions(WebPushActions? actions) async {
+    try {
+      await _ref.read(webPushClientProvider).setPushActions(actions);
+    } on Object catch (e) {
+      // Reminders then have no buttons, or the ones from before.
+      appLog.warning('push', 'Could not store the buttons: ${e.runtimeType}');
+    }
   }
 
   /// Finds out whether this browser gets reminders. When notifications are
@@ -160,5 +197,8 @@ class WebPushRenewer {
     return devices.where((d) => d.id == me).firstOrNull?.pushEnabled ?? false;
   }
 
-  void dispose() => _listed?.close();
+  void dispose() {
+    _listed?.close();
+    _actions?.close();
+  }
 }

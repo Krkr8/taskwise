@@ -128,6 +128,9 @@ How a reminder reaches a browser that is closed:
 3. **Queue.** `server/src/push/schedule.ts` queues one Vercel Queues message per item with a delay (`vercel_queue.ts`, topic `taskwise-push`, up to about 7 days ahead; the daily cron queues the rest). On Docker or Node a 30-second timer (`due.ts`) takes its place.
 4. **Delivery.** `server/api/push-delivery.ts` (the queue consumer, `consumer.ts`) calls `deliver.ts`, which re-checks the item (messages can't be cancelled) and sends it with `web_push_sender.ts` (`web-push`, VAPID keys from the environment).
 5. **Notification.** The service worker `app/web/sw.js` shows it; a tap opens the app on that task.
+6. **Done and Snooze (M30).** The push carries a token for this one reminder, signed with a key made from the VAPID private key (`server/src/push/actions.ts`). The service worker sends it to `POST /push/act` (`routes/pushActions.ts`), so the buttons work while the app is closed. `WebPushRenewer` leaves the server's address and the buttons' texts for it in the `taskwise-keys` cache. Snoozed items have a key that starts with `snooze:`, and `replacePlan` leaves them alone.
+
+**Tasks the server changes itself** (Claude's, and Done) ring without a device syncing first: `push/refresh.ts` plans them with `push/plan.ts`, a copy of `planNotifications` and `buildPushPlan` in `shared/`. Both sides are tested against `shared/test/fixtures/push_plan.json`: **change them together**, or a reminder rings twice.
 
 The browser side (permission, subscription, status) is `app/lib/ui/shared/settings/web_notifications_section.dart`; `app/lib/notifications/web_push_renewer.dart` checks the subscription at start and when that section opens, and subscribes again when the server lost it. Time zones are matched by `app/lib/notifications/time_zones.dart` (the same clock over the plan's 60 days), and each web device's all-day reminder time comes from the device list (`allDayMinutes`).
 

@@ -20,6 +20,7 @@ import { passwordRoutes, peopleRoutes } from './routes/people.js';
 import { photoRoutes } from './routes/photos.js';
 import { placeCallRoutes, placeRoutes } from './routes/places.js';
 import { pushRoutes } from './routes/push.js';
+import { pushActionRoutes } from './routes/pushActions.js';
 import { syncRoutes } from './routes/sync.js';
 import { apiBasePath } from './version.js';
 
@@ -59,6 +60,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     .route('/', inviteRequestRoutes(deps))
     .route('/', cronRoutes(deps))
     .route('/', placeCallRoutes(deps))
+    .route('/', pushActionRoutes(deps))
     .use(requireDevice(deps))
     .route('/', deviceRoutes(deps))
     .route('/', passwordRoutes(deps))

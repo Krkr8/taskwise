@@ -34,14 +34,19 @@ The web app can show your reminders as notifications, sent by your sync server a
 2. In the web app, open **Settings → Notifications** and tap **Turn on notifications in this browser**. Allow notifications when the browser asks.
 3. It then says "Notifications are on in this browser." and until when reminders are planned (the next 60 days, up to 500 reminders). **Turn off** stops them for this browser. If the server can't plan them (for example, a Vercel server without Queues), it says "Reminders couldn't be planned on the server. They'll be retried." instead.
 
-Tapping a notification opens Taskwise on that task. Reminders reach this browser when the task notifies on it: in a task's **Notify on**, a browser without notifications shows "(notifications off)".
+Tapping a notification opens Taskwise on that task. On a computer and on Android it also has two buttons, which work while Taskwise is closed:
+
+- **Done** completes the task. If your account is encrypted, or the reminder is for a later date of a repeating task, it opens the task instead.
+- **Snooze** shows the reminder again after the shortest of your snooze times (**Settings → Notifications**).
+
+Reminders reach this browser when the task notifies on it: in a task's **Notify on**, a browser without notifications shows "(notifications off)".
 
 **iPhone and iPad:** notifications only work in the **Home Screen app** (iOS 16.4 or newer), not in a Safari tab. Add Taskwise to the Home Screen first (see above), open it from there and turn notifications on in its Settings. A Safari tab says so and shows the steps.
 
 If the browser says notifications are blocked, allow them for the site in the browser's settings (on an iPhone: **Settings → Notifications → Taskwise**), then open Settings in Taskwise again.
 
 Limits:
-- **No buttons** on the notification (iPhones show none): tap it and tick the task off in the app. There is no snooze from a web notification.
+- **No buttons on an iPhone, iPad or in Safari:** they don't show any. Tap the notification and tick the task off in the app. Elsewhere the buttons come once your server is up to date and you have opened Taskwise in this browser.
 - **Taskwise 1.4.0 on your other devices:** they plan the browser's reminders, so they need 1.4.0 or newer. Older ones sync as before but plan nothing for the browser.
 - **One time zone:** your other devices plan the browser's reminders only when their time zone shows the same clock as the browser's (for example Riyadh and Baghdad) over the next 60 days. Otherwise the browser plans its own whenever it is open. All-day tasks remind at the browser's own **all-day reminder time**.
 - **Location reminders** don't fire in the browser. An iPhone can get them with a shortcut: see [Location reminders on an iPhone](iphone-location-reminders.md).

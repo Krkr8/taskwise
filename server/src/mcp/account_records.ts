@@ -43,6 +43,8 @@ export interface RecordChange {
 export class AccountRecords {
   /** The sequence number each record had when it was read first, by type and id; 0: it wasn't there. */
   private readonly read = new Map<string, number>();
+  /** The tasks that [write] changed, or whose reminders or devices it did. */
+  readonly changedTasks = new Set<string>();
   /** The highest sequence number in a list of all records of a type. */
   private readonly listed = new Map<RecordType, number>();
 
@@ -174,6 +176,12 @@ export class AccountRecords {
     }
     // Can't happen: each change is newer than what it replaces, which is what was read.
     if (result.results.some((r) => r.status === 'stale')) throw new Error('stale');
+    for (const { type, record } of changes) {
+      if (type === 'task') this.changedTasks.add(record.id);
+      if (type === 'reminder' || type === 'taskTargetDevice') {
+        this.changedTasks.add(String(record['taskId']));
+      }
+    }
   }
 
   /**
@@ -202,6 +210,27 @@ export class AccountRecords {
               ) THEN 'changed' ELSE 'true' END)`,
       args: [JSON.stringify(expected), this.accountId, JSON.stringify(named), this.accountId],
     };
+  }
+}
+
+/** How often [withRecords] tries. */
+const attempts = 5;
+
+/**
+ * Runs [work], which writes once and at its end. While devices, or other
+ * calls, keep changing what it works on, it starts over from how things are
+ * then: nothing was stored.
+ */
+export async function withRecords<T>(
+  records: () => AccountRecords,
+  work: (records: AccountRecords) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await work(records());
+    } catch (error) {
+      if (!(error instanceof ChangedMeanwhile) || attempt === attempts) throw error;
+    }
   }
 }
 

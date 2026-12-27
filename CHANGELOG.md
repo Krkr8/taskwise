@@ -12,6 +12,8 @@ When a version is released, its section becomes the text of the draft GitHub rel
 - **Type the date with the task.** "Math homework tomorrow 5pm" in the quick-add field adds "Math homework", due tomorrow at 5 PM. It works in English and Arabic: today, Friday, next week, in 3 days, 26 December, at 5, 17:30 and more. The date shows under the field before you press Enter. Tap its × to keep the words in the title.
 - **Search finds more.** It also looks in subtasks and tags, and finds Arabic words however they are spelled ("أحمد" and "احمد", "مدرسة" and "مدرسه"), in your tasks and in the Lists tab.
 - **Connected assistants.** Settings → Sync shows which assistants (Claude, a local AI) can use your tasks, what each may do and when it was last used, and disconnects one with a tap. It's there when your server has [the connector](docs/claude-connector.md) on.
+- **Done and Snooze on browser reminders.** They work while Taskwise is closed. iPhones and Safari don't show buttons on notifications. On an encrypted account Done opens the task.
+- **Tasks Claude adds ring in the browser** without another device syncing first.
 
 ### Changed
 
