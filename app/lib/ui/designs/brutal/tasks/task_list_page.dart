@@ -14,8 +14,8 @@ import '../../../shared/settings/sign_in_page.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../theme/brutal.dart';
 import '../theme/tokens.dart';
+import '../../../shared/tasks/add_task.dart';
 import '../../../shared/tasks/labels.dart';
-import '../../../shared/tasks/task_actions.dart';
 import '../../../shared/tasks/task_rows.dart';
 import 'task_detail.dart';
 import 'task_filters.dart';
@@ -268,47 +268,32 @@ class QuickAddField extends ConsumerStatefulWidget {
   ConsumerState<QuickAddField> createState() => _QuickAddFieldState();
 }
 
-class _QuickAddFieldState extends ConsumerState<QuickAddField> {
-  final _controller = TextEditingController();
+class _QuickAddFieldState extends ConsumerState<QuickAddField>
+    with QuickAddEntry {
   FocusNode? _ownFocus;
-  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  @override
+  FocusNode get focusNode => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
   @override
   void dispose() {
-    _controller.dispose();
     _ownFocus?.dispose();
     super.dispose();
   }
 
-  Future<void> _submit(String value) async {
-    if (value.trim().isEmpty) return;
-    final onCreated = widget.onCreated;
-    final open = onCreated != null && opensNewTaskDetails(ref);
-    _controller.clear();
-    // Keep the focus for rapid entry, unless the details take over.
-    if (open) {
-      _focus.unfocus();
-    } else {
-      _focus.requestFocus();
-    }
-    final task = await ref
-        .read(taskRepositoryProvider)
-        .createTask(title: value);
-    if (open && mounted) onCreated(task.id);
-  }
+  @override
+  ValueChanged<String>? get onCreated => widget.onCreated;
 
   @override
-  Widget build(BuildContext context) {
-    // Android's "New task" shortcut.
-    ref.listen(quickAddRequestProvider, (_, _) => _focus.requestFocus());
+  Widget buildField(BuildContext context) {
     final b = BrutalTheme.of(context);
     final wideDesktop =
         _isDesktop && MediaQuery.sizeOf(context).width >= Breakpoints.compact;
     return ShadowBehind(
       child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        onSubmitted: _submit,
+        controller: controller,
+        focusNode: focusNode,
+        onSubmitted: (_) => submit(),
         textInputAction: TextInputAction.done,
         style: Theme.of(context).textTheme.bodyLarge
             ?.copyWith(fontWeight: FontWeight.w500),

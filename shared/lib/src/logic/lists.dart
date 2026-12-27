@@ -4,6 +4,7 @@ import '../models/local_date.dart';
 import '../models/reminder.dart';
 import '../models/task.dart';
 import 'recurrence.dart';
+import 'text_fold.dart';
 
 const _listTaskPrefix = 'list:';
 
@@ -127,14 +128,14 @@ ListTarget? parseListTarget(String taskId) {
   return (tasks: tasks, reminders: reminders);
 }
 
-/// The [items] whose title contains [query], ignoring case and the spaces
-/// around it; none for an empty query. The Lists tab's search, over the
+/// The [items] whose title contains [query], ignoring case, Arabic spelling
+/// variants and the spaces around it; none for an empty query. The Lists tab's search, over the
 /// items it already has.
 List<ListItem> searchListItems(Iterable<ListItem> items, String query) {
-  final needle = query.trim().toLowerCase();
+  final needle = foldText(query.trim());
   if (needle.isEmpty) return const [];
   return [
     for (final item in items)
-      if (item.title.toLowerCase().contains(needle)) item,
+      if (foldText(item.title).contains(needle)) item,
   ];
 }

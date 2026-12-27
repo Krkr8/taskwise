@@ -174,6 +174,15 @@ void main() {
       expect(searchListItems(items, 'dune').map((i) => i.id), ['c']);
     });
 
+    test('takes any Arabic spelling', () {
+      final items = [
+        _item('a', title: 'أهل الكهف'),
+        _item('b', title: 'مدينة'),
+      ];
+      expect(searchListItems(items, 'اهل').map((i) => i.id), ['a']);
+      expect(searchListItems(items, 'مدينه').map((i) => i.id), ['b']);
+    });
+
     test('an empty search finds nothing', () {
       expect(searchListItems([_item('a', title: 'Frieren')], '  '), isEmpty);
     });

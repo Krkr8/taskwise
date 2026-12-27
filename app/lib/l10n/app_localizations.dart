@@ -3350,6 +3350,12 @@ abstract class AppLocalizations {
   /// **'Add task (Enter)'**
   String get quickAddSubmitTooltip;
 
+  /// No description provided for @quickAddNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a date: keep the words in the title'**
+  String get quickAddNoDate;
+
   /// No description provided for @todayOverview.
   ///
   /// In en, this message translates to:

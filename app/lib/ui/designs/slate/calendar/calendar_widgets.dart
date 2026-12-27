@@ -5,7 +5,6 @@ import 'package:taskwise_shared/taskwise_shared.dart';
 import '../../../../data/app_settings.dart';
 import '../../../../state/providers.dart';
 import '../../../shared/common/whole_words_text.dart';
-import '../../../shared/common/dialogs.dart';
 import '../../../shared/tasks/labels.dart';
 import '../theme/tokens.dart';
 
@@ -222,34 +221,6 @@ class CalendarChip extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Asks for a title and creates a task on [date] (at [timeMinutes], or
-/// all-day when null). Returns the new task's id, or null if cancelled.
-Future<String?> addTaskOnDate(
-  BuildContext context,
-  WidgetRef ref,
-  LocalDate date, {
-  int? timeMinutes,
-}) async {
-  final l10n = context.l10n;
-  final today = ref.read(todayProvider);
-  final timeFormat = ref.read(appSettingsProvider).timeFormat;
-  final when = timeMinutes == null
-      ? l10n.relativeDate(date, today)
-      : '${l10n.relativeDate(date, today)}, '
-            '${l10n.clockTime(timeMinutes, timeFormat)}';
-  final title = await showTextInputDialog(
-    context,
-    title: l10n.addTaskOn(when),
-    label: l10n.newTaskHint,
-    confirmLabel: l10n.add,
-  );
-  if (title == null) return null;
-  final task = await ref
-      .read(taskRepositoryProvider)
-      .createTask(title: title, dueDate: date, dueTimeMinutes: timeMinutes);
-  return task.id;
 }
 
 /// The small button under an unfolded calendar chip that opens the task's

@@ -23,7 +23,8 @@ class TaskRepository extends RepositoryBase {
 
   // ---------------------------------------------------------------- tasks
 
-  /// All non-deleted tasks with their tag ids and subtask counts.
+  /// All non-deleted tasks with their tag ids, their subtask counts and
+  /// what the search looks through beside the task itself.
   Stream<List<TaskEntry>> watchEntries() {
     final query = db.customSelect(
       '''
@@ -36,7 +37,13 @@ class TaskRepository extends RepositoryBase {
         (SELECT group_concat(tt.tag_id, ',') FROM task_tags tt
           JOIN tags g ON g.id = tt.tag_id
           WHERE tt.task_id = t.id AND tt.deleted = 0 AND g.deleted = 0)
-          AS tag_ids
+          AS tag_ids,
+        (SELECT group_concat(s.title, char(10)) FROM subtasks s
+          WHERE s.task_id = t.id AND s.deleted = 0) AS subtask_titles,
+        (SELECT group_concat(g.name, char(10)) FROM task_tags tt
+          JOIN tags g ON g.id = tt.tag_id
+          WHERE tt.task_id = t.id AND tt.deleted = 0 AND g.deleted = 0)
+          AS tag_names
       FROM tasks t
       WHERE t.deleted = 0
       ''',
@@ -53,6 +60,10 @@ class TaskRepository extends RepositoryBase {
               final String ids => ids.split(',').toSet(),
               null => const <String>{},
             },
+            searchText: [
+              ?row.readNullable<String>('subtask_titles'),
+              ?row.readNullable<String>('tag_names'),
+            ].join('\n'),
           ),
       ],
     );

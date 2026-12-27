@@ -2047,6 +2047,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickAddSubmitTooltip => 'Add task (Enter)';
 
   @override
+  String get quickAddNoDate => 'Not a date: keep the words in the title';
+
+  @override
   String get todayOverview => 'Today\'s Focus';
 
   @override

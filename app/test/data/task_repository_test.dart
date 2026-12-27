@@ -113,6 +113,17 @@ void main() {
       expect(restored.single.subtaskCount, 1);
     });
 
+    test('watchEntries has the names of subtasks and tags to search', () async {
+      final task = await repo.createTask(title: 'Trip');
+      expect((await entries()).single.searchText, '');
+      await repo.addSubtask(task.id, 'Pack bags');
+      final gone = await repo.addSubtask(task.id, 'Book hotel');
+      await repo.deleteSubtask(gone.id);
+      final tag = await repo.findOrCreateTag('holiday');
+      await repo.setTaskTags(task.id, {tag.id});
+      expect((await entries()).single.searchText, 'Pack bags\nholiday');
+    });
+
     test('watchEntries emits again after a change', () async {
       final counts = repo
           .watchEntries()

@@ -12,6 +12,7 @@ TaskEntry _entry(
   Priority priority = Priority.none,
   String? categoryId,
   Set<String> tags = const {},
+  String searchText = '',
   bool done = false,
   DateTime? completedAt,
   int createdMinute = 0,
@@ -32,6 +33,7 @@ TaskEntry _entry(
     deleted: deleted,
   ),
   tagIds: tags,
+  searchText: searchText,
 );
 
 List<String> _ids(Iterable<TaskEntry> entries) => [
@@ -62,6 +64,26 @@ void main() {
     test('text search is case-insensitive over title and notes', () {
       expect(run(const TaskFilter(text: ' milk ')), ['a', 'b']);
       expect(run(const TaskFilter(text: 'خبز')), ['d']);
+    });
+
+    test('text search looks through subtasks and tags too', () {
+      final trip = _entry('t', title: 'Trip', searchText: 'Pack Bags\nholiday');
+      expect(const TaskFilter(text: 'bags').matches(trip), isTrue);
+      expect(const TaskFilter(text: 'HOLIDAY').matches(trip), isTrue);
+      expect(const TaskFilter(text: 'work').matches(trip), isFalse);
+    });
+
+    test('text search takes any Arabic spelling', () {
+      final entries = [
+        _entry('a', title: 'واجب المدرسة'),
+        _entry('b', title: 'اتصل', notes: 'رقم أحمد ٥٥٠'),
+      ];
+      List<String> find(String text) =>
+          _ids(entries.where(TaskFilter(text: text).matches));
+      expect(find('المدرسه'), ['a']);
+      expect(find('مَدرسة'), ['a']);
+      expect(find('احمد'), ['b']);
+      expect(find('550'), ['b']);
     });
 
     test('values in one facet are ORed, facets are ANDed', () {

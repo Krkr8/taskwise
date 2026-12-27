@@ -7,6 +7,7 @@ final class TaskEntry {
     this.tagIds = const {},
     this.subtaskCount = 0,
     this.subtasksDone = 0,
+    this.searchText = '',
   });
 
   final Task task;
@@ -14,12 +15,16 @@ final class TaskEntry {
   final int subtaskCount;
   final int subtasksDone;
 
+  /// The names of the subtasks and tags, a line each, for the search.
+  final String searchText;
+
   @override
   bool operator ==(Object other) =>
       other is TaskEntry &&
       other.task == task &&
       other.subtaskCount == subtaskCount &&
       other.subtasksDone == subtasksDone &&
+      other.searchText == searchText &&
       other.tagIds.length == tagIds.length &&
       other.tagIds.containsAll(tagIds);
 
@@ -28,6 +33,7 @@ final class TaskEntry {
     task,
     subtaskCount,
     subtasksDone,
+    searchText,
     Object.hashAllUnordered(tagIds),
   );
 }

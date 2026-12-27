@@ -17,8 +17,8 @@ import '../../../shared/location/location_permission.dart';
 import '../../../shared/settings/sign_in_page.dart';
 import '../../../shared/settings/sync_section.dart';
 import '../theme/tokens.dart';
+import '../../../shared/tasks/add_task.dart';
 import '../../../shared/tasks/labels.dart';
-import '../../../shared/tasks/task_actions.dart';
 import '../../../shared/tasks/task_rows.dart';
 import 'task_detail.dart';
 import '../../classic/tasks/task_filters.dart';
@@ -350,48 +350,32 @@ class QuickAddField extends ConsumerStatefulWidget {
   ConsumerState<QuickAddField> createState() => _QuickAddFieldState();
 }
 
-class _QuickAddFieldState extends ConsumerState<QuickAddField> {
-  final _controller = TextEditingController();
-  late final FocusNode _focus = ref.read(quickAddFocusProvider);
+class _QuickAddFieldState extends ConsumerState<QuickAddField>
+    with QuickAddEntry {
+  @override
+  late final FocusNode focusNode = ref.read(quickAddFocusProvider);
 
   @override
   void initState() {
     super.initState();
-    _focus.addListener(_refresh);
+    focusNode.addListener(_refresh);
   }
 
   void _refresh() => setState(() {});
 
   @override
   void dispose() {
-    _focus.removeListener(_refresh);
-    _controller.dispose();
+    focusNode.removeListener(_refresh);
     super.dispose();
   }
 
-  Future<void> _submit(String value) async {
-    if (value.trim().isEmpty) return;
-    final onCreated = widget.onCreated;
-    final open = onCreated != null && opensNewTaskDetails(ref);
-    _controller.clear();
-    // Keep the focus for rapid entry, unless the details take over.
-    if (open) {
-      _focus.unfocus();
-    } else {
-      _focus.requestFocus();
-    }
-    final task = await ref
-        .read(taskRepositoryProvider)
-        .createTask(title: value);
-    if (open && mounted) onCreated(task.id);
-  }
+  @override
+  ValueChanged<String>? get onCreated => widget.onCreated;
 
   @override
-  Widget build(BuildContext context) {
-    // Android's "New task" shortcut.
-    ref.listen(quickAddRequestProvider, (_, _) => _focus.requestFocus());
+  Widget buildField(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final focused = _focus.hasFocus;
+    final focused = focusNode.hasFocus;
     return AnimatedContainer(
       duration: Motion.of(context, Motion.fast),
       decoration: BoxDecoration(
@@ -407,9 +391,9 @@ class _QuickAddFieldState extends ConsumerState<QuickAddField> {
         ],
       ),
       child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        onSubmitted: _submit,
+        controller: controller,
+        focusNode: focusNode,
+        onSubmitted: (_) => submit(),
         textInputAction: TextInputAction.done,
         style: Theme.of(context).textTheme.bodyLarge,
         decoration: InputDecoration(

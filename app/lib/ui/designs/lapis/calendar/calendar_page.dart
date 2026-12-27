@@ -8,6 +8,7 @@ import '../../../../state/providers.dart';
 import '../../../shared/calendar/calendar_filter_button.dart';
 import '../../../shared/lists/lessons/lesson_labels.dart';
 import '../../../shared/lists/lists_tab.dart';
+import '../../../shared/tasks/add_task.dart';
 import '../../../shared/tasks/labels.dart';
 import '../../../shared/tasks/subtask_tree.dart';
 import '../../../shared/tasks/task_actions.dart';
@@ -16,7 +17,6 @@ import '../tasks/task_detail.dart';
 import '../tasks/task_tile.dart';
 import '../theme/tokens.dart';
 import '../lists/lapis_lists_skin.dart';
-import 'calendar_widgets.dart';
 import 'month_view.dart';
 import 'week_view.dart';
 
