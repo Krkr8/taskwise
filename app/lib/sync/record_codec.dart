@@ -257,6 +257,28 @@ class RecordCodec {
         .insertOnConflictUpdate(adapter.fromJson(record));
   }
 
+  /// Stores [record] as an edit made on this device at [at], or just after
+  /// the stored version when that is from later (another device's clock may be
+  /// ahead). A record that was deleted comes back, on the other devices too.
+  Future<void> writeEdit(
+    String type,
+    Map<String, Object?> record, {
+    required DateTime at,
+    required String deviceId,
+  }) async {
+    final stored = (await stamp(type, record['id']! as String))?.updatedAt;
+    await write(type, {
+      'deleted': false,
+      ...record,
+      'updatedAt': JsonFields.dateTime(
+        stored == null || at.isAfter(stored)
+            ? at
+            : stored.add(const Duration(milliseconds: 1)),
+      ),
+      'updatedByDevice': deviceId,
+    });
+  }
+
   /// Ids of all stored rows of [type] (for a full resync).
   Future<Set<String>> ids(String type) async {
     final adapter = _adapter(type);

@@ -14,6 +14,7 @@ When a version is released, its section becomes the text of the draft GitHub rel
 - **Connected assistants.** Settings → Sync shows which assistants (Claude, a local AI) can use your tasks, what each may do and when it was last used, and disconnects one with a tap. It's there when your server has [the connector](docs/claude-connector.md) on.
 - **Done and Snooze on browser reminders.** They work while Taskwise is closed. iPhones and Safari don't show buttons on notifications. On an encrypted account Done opens the task.
 - **Tasks Claude adds ring in the browser** without another device syncing first.
+- **Import from another app.** Settings → Backup → Import from another app reads the files of Todoist, Google Tasks and calendars (.ics), with due dates, repeats, reminders, subtasks, projects and labels. You see what will be added first, can undo it, and importing a file twice doesn't add its tasks twice.
 
 ### Changed
 

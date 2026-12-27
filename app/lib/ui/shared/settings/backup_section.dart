@@ -10,6 +10,7 @@ import '../../../sync/sync_controller.dart';
 import '../common/messages.dart';
 import '../common/save_text_file.dart';
 import '../tasks/labels.dart';
+import 'import_tasks_page.dart';
 
 const _json = XTypeGroup(
   label: 'JSON',
@@ -18,7 +19,8 @@ const _json = XTypeGroup(
   uniformTypeIdentifiers: ['public.json'],
 );
 
-/// Settings → Backup: export everything to a JSON file, or import one.
+/// Settings → Backup: export everything to a JSON file, import one, or bring
+/// tasks from another app.
 /// Shared by every design.
 class BackupSection extends ConsumerWidget {
   const BackupSection({super.key});
@@ -42,6 +44,15 @@ class BackupSection extends ConsumerWidget {
           title: Text(l10n.backupImport),
           subtitle: Text(l10n.backupImportSubtitle),
           onTap: () => importBackup(context, ref),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.move_to_inbox_outlined),
+          title: Text(l10n.importTitle),
+          subtitle: Text(l10n.importSubtitle),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ImportTasksPage()),
+          ),
         ),
       ],
     );

@@ -3590,6 +3590,120 @@ abstract class AppLocalizations {
   /// **'This backup is from a newer Taskwise. Update Taskwise first.'**
   String get backupTooNew;
 
+  /// No description provided for @importTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from another app'**
+  String get importTitle;
+
+  /// No description provided for @importSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Todoist, Google Tasks or a calendar file'**
+  String get importSubtitle;
+
+  /// No description provided for @importIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your tasks from another app. You see what\'s in the file before anything is added, and importing the same file twice doesn\'t add its tasks twice.'**
+  String get importIntro;
+
+  /// No description provided for @importHowTodoist.
+  ///
+  /// In en, this message translates to:
+  /// **'On todoist.com, open a project, open its menu (⋯) and choose Export as CSV. Do this for each project. You can pick several files at once. A backup from Todoist works too, once you unzip it.\n\nProjects become categories. Labels and sections become tags.'**
+  String get importHowTodoist;
+
+  /// No description provided for @importHowGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to takeout.google.com, select only Tasks and create the export. Unzip the file you get and pick Tasks.json.\n\nLists become categories. Google saves only the day a task is due, not the time.'**
+  String get importHowGoogle;
+
+  /// No description provided for @importCalendarFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar file (.ics)'**
+  String get importCalendarFile;
+
+  /// No description provided for @importHowCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar, Apple Calendar, Outlook and others can save a calendar as an .ics file. If you get a .zip, unzip it first.\n\nTo-dos and coming events become tasks, with their repeats and reminders.'**
+  String get importHowCalendar;
+
+  /// No description provided for @importChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose files'**
+  String get importChoose;
+
+  /// No description provided for @importChooseOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose other files'**
+  String get importChooseOther;
+
+  /// No description provided for @importRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn\'t from Todoist, Google Tasks or a calendar.'**
+  String importRefused(String name);
+
+  /// No description provided for @importFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No tasks to add} =1{1 task} other{{count} tasks}}'**
+  String importFound(int count);
+
+  /// No description provided for @importUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 date or repeat couldn\'t be read. It\'s in the task\'s notes.} other{{count} dates or repeats couldn\'t be read. They\'re in the tasks\' notes.}}'**
+  String importUnread(int count);
+
+  /// No description provided for @importLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 past, cancelled or moved event is left out.} other{{count} past, cancelled or moved events are left out.}}'**
+  String importLeftOut(int count);
+
+  /// No description provided for @importWithDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Also add 1 finished task} other{Also add {count} finished tasks}}'**
+  String importWithDone(int count);
+
+  /// No description provided for @importAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 task} other{Add {count} tasks}}'**
+  String importAdd(int count);
+
+  /// No description provided for @importMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{and 1 more} other{and {count} more}}'**
+  String importMore(int count);
+
+  /// No description provided for @importSubtasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subtask} other{{count} subtasks}}'**
+  String importSubtasks(int count);
+
+  /// No description provided for @importAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing new to add.} =1{Added 1 task.} other{Added {count} tasks.}}'**
+  String importAdded(int count);
+
+  /// No description provided for @importKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 was already here.} other{{count} were already here.}}'**
+  String importKept(int count);
+
   /// No description provided for @actionFailed.
   ///
   /// In en, this message translates to:
