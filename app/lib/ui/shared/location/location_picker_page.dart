@@ -63,6 +63,14 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
   LocationTrigger _trigger = LocationTrigger.arrive;
   bool _saveAsPlace = false;
 
+  /// Rings only once.
+  bool _once = false;
+
+  /// Whether it rings only from [_from] to [_until].
+  bool _hours = false;
+  int _from = 9 * 60;
+  int _until = 17 * 60;
+
   List<GeocodeResult>? _results;
   bool _searching = false;
   String? _searchError;
@@ -82,6 +90,12 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
       _radius = r.radiusMeters ?? _radius;
       _placeId = r.placeId;
       _label = r.label;
+      _once = r.once;
+      if ((r.fromMinutes, r.untilMinutes) case (final from?, final until?)) {
+        _hours = true;
+        _from = from;
+        _until = until;
+      }
       if ((r.latitude, r.longitude) case (final lat?, final lon?)) {
         _pin = LatLng(lat, lon);
       }
@@ -182,6 +196,72 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
     _moveTo(point);
   }
 
+  Future<void> _pickTime({required bool from}) async {
+    final minutes = from ? _from : _until;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+    );
+    if (time == null || !mounted) return;
+    setState(() {
+      final picked = time.hour * 60 + time.minute;
+      from ? _from = picked : _until = picked;
+      _error = null;
+    });
+  }
+
+  /// "Only once" and "Certain hours".
+  List<Widget> _limits(BuildContext context) {
+    final l10n = context.l10n;
+    final format = ref.watch(appSettingsProvider).timeFormat;
+    final hint = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    Widget time(String label, {required bool from}) => ActionChip(
+      avatar: const Icon(Icons.schedule, size: 18),
+      label: Text(label),
+      onPressed: () => unawaited(_pickTime(from: from)),
+    );
+    return [
+      const SizedBox(height: Spacing.sm),
+      Wrap(
+        spacing: Spacing.sm,
+        runSpacing: Spacing.xs,
+        children: [
+          FilterChip(
+            label: Text(l10n.locOnce),
+            selected: _once,
+            onSelected: (on) => setState(() => _once = on),
+          ),
+          FilterChip(
+            label: Text(l10n.locHours),
+            selected: _hours,
+            onSelected: (on) => setState(() {
+              _hours = on;
+              _error = null;
+            }),
+          ),
+          if (_hours) ...[
+            time(l10n.locHoursFrom(l10n.clockTime(_from, format)), from: true),
+            time(
+              _until < _from
+                  ? l10n.locHoursUntilNextDay(l10n.clockTime(_until, format))
+                  : l10n.locHoursUntil(l10n.clockTime(_until, format)),
+              from: false,
+            ),
+          ],
+        ],
+      ),
+      if (_hours) ...[
+        const SizedBox(height: Spacing.sm),
+        Text(l10n.locHoursHint, style: hint),
+      ],
+      if (widget.initial case final r? when hasRung(r) && _once) ...[
+        const SizedBox(height: Spacing.xs),
+        Text(l10n.locRangHint, style: hint),
+      ],
+    ];
+  }
+
   void _save(List<Place> places) {
     final l10n = context.l10n;
     final pin = _effectivePin(places);
@@ -194,6 +274,11 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
       setState(() => _error = l10n.fieldRequired);
       return;
     }
+    final hours = !widget.forPlace && _hours;
+    if (hours && _from == _until) {
+      setState(() => _error = l10n.locHoursSame);
+      return;
+    }
     Navigator.of(context).pop(
       PickedLocation(
         placeId: widget.forPlace ? widget.place?.id : _placeId,
@@ -204,6 +289,9 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
             : null,
         radiusMeters: _radius,
         trigger: _trigger,
+        once: !widget.forPlace && _once,
+        fromMinutes: hours ? _from : null,
+        untilMinutes: hours ? _until : null,
         newPlaceName: widget.forPlace || (_saveAsPlace && _placeId == null)
             ? name
             : null,
@@ -315,6 +403,7 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
           selected: {_trigger},
           onSelectionChanged: (s) => setState(() => _trigger = s.single),
         ),
+        ..._limits(context),
       ],
       const SizedBox(height: Spacing.sm),
       Row(

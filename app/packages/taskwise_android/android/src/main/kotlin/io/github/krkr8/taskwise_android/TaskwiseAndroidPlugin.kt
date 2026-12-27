@@ -86,6 +86,7 @@ class TaskwiseAndroidPlugin :
         manager.setEntries(list.mapNotNull { (it as? Map<*, *>)?.let(GeofenceEntry::fromMap) })
         result.success(null)
       }
+      "lastRang" -> result.success(manager.lastRang())
       "permissionStatus" -> result.success(manager.permissionStatus())
       "requestPermission" -> manager.requestPermission(activity) { result.success(it) }
       "openSettings" -> {

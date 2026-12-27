@@ -204,6 +204,7 @@ class _IphoneShortcutGuidePageState
             l10n.shortcutTroubleLocation,
             l10n.shortcutTroubleInternet,
             l10n.shortcutTroubleQuiet,
+            l10n.shortcutTroubleLimits,
             l10n.shortcutTroubleOwn,
           ]),
         ],

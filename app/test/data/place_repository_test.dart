@@ -131,13 +131,23 @@ void main() {
       label: 'Market',
       radiusMeters: 40,
       trigger: LocationTrigger.arrive,
+      once: true,
+      fromMinutes: 540,
+      untilMinutes: 1020,
     );
+    final rang = (await reminders.watchLocationForTask(task.id).first).single;
+    await reminders.markRang(rang, DateTime.utc(2026, 10, 20, 10));
     final completion = await tasks.setDone(task.id, done: true);
     final next =
         (await reminders.watchLocationForTask(completion.nextTaskId!).first)
             .single;
     expect(next.label, 'Market');
     expect(next.radiusMeters, 40);
+    // The next one rings again, once.
+    expect(
+      (next.once, next.rangAt, next.fromMinutes, next.untilMinutes),
+      (true, null, 540, 1020),
+    );
   });
 
   test('default location radius is a synced setting', () async {

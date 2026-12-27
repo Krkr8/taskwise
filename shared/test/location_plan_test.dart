@@ -154,4 +154,84 @@ void main() {
     final r = spot('r1', 'a');
     expect(Reminder.fromJson(r.toJson()), r);
   });
+
+  Reminder limited({
+    bool once = false,
+    DateTime? rangAt,
+    int? from,
+    int? until,
+  }) => Reminder(
+    id: 'r1',
+    taskId: 'a',
+    kind: ReminderKind.location,
+    latitude: 33.3,
+    longitude: 44.4,
+    once: once,
+    rangAt: rangAt,
+    fromMinutes: from,
+    untilMinutes: until,
+    updatedAt: _at,
+  );
+
+  List<LocationReminderEntry> planOf(Reminder r) => planLocationReminders(
+    tasks: [task('a')],
+    reminders: [r],
+    places: const [],
+  );
+
+  test('a reminder that rings once counts from when it was saved, and is '
+      'left out after it rang', () {
+    expect(planOf(limited()).single.onceSince, isNull);
+    expect(planOf(limited(once: true)).single.onceSince, _at);
+    expect(planOf(limited(once: true, rangAt: _at)), isEmpty);
+    // Changed to ring at every visit again.
+    expect(planOf(limited(rangAt: _at)), hasLength(1));
+  });
+
+  test('the hours come along', () {
+    final entry = planOf(limited(from: 540, until: 1020)).single;
+    expect((entry.fromMinutes, entry.untilMinutes), (540, 1020));
+  });
+
+  test('ringsAtMinute', () {
+    for (final (from, until, minute, rings) in const [
+      (null, null, 0, true),
+      (540, null, 0, true),
+      (540, 540, 0, true),
+      (540, 1020, 539, false),
+      (540, 1020, 540, true),
+      (540, 1020, 1019, true),
+      (540, 1020, 1020, false),
+      // Past midnight: 22:00 to 6:00.
+      (1320, 360, 1319, false),
+      (1320, 360, 1320, true),
+      (1320, 360, 0, true),
+      (1320, 360, 359, true),
+      (1320, 360, 360, false),
+    ]) {
+      expect(
+        ringsAtMinute(from, until, minute),
+        rings,
+        reason: '$from to $until at $minute',
+      );
+    }
+  });
+
+  test(
+    'once and the hours survive JSON; an older app\'s record has neither',
+    () {
+      final r = limited(once: true, rangAt: _at, from: 540, until: 1020);
+      expect(Reminder.fromJson(r.toJson()), r);
+      final old = r.toJson()
+        ..removeWhere(
+          (key, _) => const {
+            'once',
+            'rangAt',
+            'fromMinutes',
+            'untilMinutes',
+          }.contains(key),
+        );
+      expect(Reminder.fromJson(old), limited());
+    },
+  );
 }

@@ -1798,6 +1798,44 @@ class AppLocalizationsAr extends AppLocalizations {
   String get locRemindWhen => 'ذكّرني عند';
 
   @override
+  String get locOnce => 'مرة واحدة';
+
+  @override
+  String get locRang => 'رنّ';
+
+  @override
+  String get locRangHint => 'رنّ هذا التذكير. احفظه ليعمل مرة أخرى.';
+
+  @override
+  String get locHours => 'ساعات محددة';
+
+  @override
+  String locHoursFrom(String time) {
+    return 'من $time';
+  }
+
+  @override
+  String locHoursUntil(String time) {
+    return 'إلى $time';
+  }
+
+  @override
+  String locHoursUntilNextDay(String time) {
+    return 'إلى $time في اليوم التالي';
+  }
+
+  @override
+  String locHoursRange(String from, String until) {
+    return '$from – $until';
+  }
+
+  @override
+  String get locHoursHint => 'لن يذكّرك إن وصلت أو غادرت في أوقات أخرى.';
+
+  @override
+  String get locHoursSame => 'اختر وقتين مختلفين.';
+
+  @override
   String get locSaveAsPlace => 'حفظه كمكان';
 
   @override
@@ -1961,6 +1999,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get shortcutTroubleQuiet =>
       'عمل الاختصار ولم يصلك شيء: تأكد من وجود مهمة مفتوحة لها تذكير في هذا المكان، ومن إيقاف نمط التركيز. يذكّرك Taskwise مرة ثم يصمت 30 دقيقة.';
+
+  @override
+  String get shortcutTroubleLimits =>
+      'في الحساب المشفّر لا يستطيع خادمك قراءة \"مرة واحدة\" و\"ساعات محددة\"، لذا يذكّرك هذا iPhone عند كل زيارة.';
 
   @override
   String get shortcutTroubleOwn =>

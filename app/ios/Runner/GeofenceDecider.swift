@@ -18,6 +18,12 @@ struct GeofenceEntry: Codable, Equatable {
   /// Notification payload, so taps, Done and Snooze go through Dart.
   let payload: String
   let notificationId: Int
+  /// Set for a reminder that rings only once: when it was last saved. It's
+  /// finished as soon as it fired after that.
+  var onceSince: Date? = nil
+  /// The hours it may fire at, in minutes after midnight; nil: any.
+  var fromMinutes: Int? = nil
+  var untilMinutes: Int? = nil
 }
 
 /// What the phone remembers about one reminder between events.
@@ -101,6 +107,26 @@ enum GeofenceDecider {
     return now.timeIntervalSince(last) < debounce
   }
 
+  /// Whether a reminder for the hours [from] to [until] may fire at
+  /// [minute] (`ringsAtMinute` in shared/lib/src/logic/location_plan.dart).
+  static func ringsAtMinute(from: Int?, until: Int?, minute: Int) -> Bool {
+    guard let from = from, let until = until, from != until else { return true }
+    return from < until ? minute >= from && minute < until : minute >= from || minute < until
+  }
+
+  /// Minutes after midnight on this phone's clock.
+  static func localMinute(_ now: Date) -> Int {
+    let time = Calendar.current.dateComponents([.hour, .minute], from: now)
+    return (time.hour ?? 0) * 60 + (time.minute ?? 0)
+  }
+
+  /// Outside its hours, or a once-reminder that already fired: stays silent.
+  private static func mayRing(_ entry: GeofenceEntry, _ state: GeofenceState, now: Date) -> Bool {
+    if let since = entry.onceSince, let last = state.lastFired, last > since { return false }
+    return ringsAtMinute(
+      from: entry.fromMinutes, until: entry.untilMinutes, minute: localMinute(now))
+  }
+
   /// Feeds one precise fix ([distance] from the place, [accuracy] of the
   /// fix, both in metres) for a reminder being checked for [check].
   /// Updates [state] and says what to do.
@@ -121,7 +147,7 @@ enum GeofenceDecider {
         return .pending
       }
       guard inside else { return .pending }
-      return fireArrive(&state, now: now) ? .fire : .settled
+      return fireArrive(entry, &state, now: now) ? .fire : .settled
     case (.approach, false):
       if inside {
         state.wasInside = true
@@ -130,7 +156,7 @@ enum GeofenceDecider {
       guard outside else { return .pending }
       // Left during the check: fire. Not in the place yet (e.g. walking
       // towards it): keep watching.
-      return fireLeave(&state, now: now) ? .fire : .pending
+      return fireLeave(entry, &state, now: now) ? .fire : .pending
     case (.confirmExit, true):
       if outside { state.armed = true }
       return inside || outside ? .settled : .pending
@@ -141,7 +167,7 @@ enum GeofenceDecider {
         return .settled
       }
       guard outside else { return .pending }
-      return fireLeave(&state, now: now) ? .fire : .settled
+      return fireLeave(entry, &state, now: now) ? .fire : .settled
     }
   }
 
@@ -152,20 +178,28 @@ enum GeofenceDecider {
       state.armed = true
       return false
     }
-    return fireLeave(&state, now: now)
+    return fireLeave(entry, &state, now: now)
   }
 
-  private static func fireArrive(_ state: inout GeofenceState, now: Date) -> Bool {
+  // Outside the hours an arrival or a leave is used up without a reminder:
+  // someone who came home at noon isn't reminded at five.
+
+  private static func fireArrive(
+    _ entry: GeofenceEntry, _ state: inout GeofenceState, now: Date
+  ) -> Bool {
     guard state.armed, !debounced(state, now: now) else { return false }
     state.armed = false
+    guard mayRing(entry, state, now: now) else { return false }
     state.lastFired = now
     return true
   }
 
-  private static func fireLeave(_ state: inout GeofenceState, now: Date) -> Bool {
+  private static func fireLeave(
+    _ entry: GeofenceEntry, _ state: inout GeofenceState, now: Date
+  ) -> Bool {
     guard state.wasInside else { return false }
     state.wasInside = false
-    guard !debounced(state, now: now) else { return false }
+    guard !debounced(state, now: now), mayRing(entry, state, now: now) else { return false }
     state.lastFired = now
     return true
   }

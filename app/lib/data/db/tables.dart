@@ -88,6 +88,14 @@ class Reminders extends Table with SyncColumns {
 
   /// Name of a spot that isn't a saved place (schema v4).
   TextColumn get label => text().nullable()();
+
+  /// Location reminders that ring once, or only at certain hours (schema v11;
+  /// see `Reminder` in shared).
+  BoolColumn get once => boolean().withDefault(const Constant(false))();
+  IntColumn get rangAt =>
+      integer().map(const UtcMillisConverter()).nullable()();
+  IntColumn get fromMinutes => integer().nullable()();
+  IntColumn get untilMinutes => integer().nullable()();
 }
 
 /// Saved places for location reminders (M7).

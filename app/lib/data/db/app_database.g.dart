@@ -2865,6 +2865,50 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _onceMeta = const VerificationMeta('once');
+  @override
+  late final GeneratedColumn<bool> once = GeneratedColumn<bool>(
+    'once',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("once" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> rangAt =
+      GeneratedColumn<int>(
+        'rang_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($RemindersTable.$converterrangAtn);
+  static const VerificationMeta _fromMinutesMeta = const VerificationMeta(
+    'fromMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> fromMinutes = GeneratedColumn<int>(
+    'from_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _untilMinutesMeta = const VerificationMeta(
+    'untilMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> untilMinutes = GeneratedColumn<int>(
+    'until_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2881,6 +2925,10 @@ class $RemindersTable extends Reminders
     radiusMeters,
     trigger,
     label,
+    once,
+    rangAt,
+    fromMinutes,
+    untilMinutes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2964,6 +3012,30 @@ class $RemindersTable extends Reminders
         label.isAcceptableOrUnknown(data['label']!, _labelMeta),
       );
     }
+    if (data.containsKey('once')) {
+      context.handle(
+        _onceMeta,
+        once.isAcceptableOrUnknown(data['once']!, _onceMeta),
+      );
+    }
+    if (data.containsKey('from_minutes')) {
+      context.handle(
+        _fromMinutesMeta,
+        fromMinutes.isAcceptableOrUnknown(
+          data['from_minutes']!,
+          _fromMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('until_minutes')) {
+      context.handle(
+        _untilMinutesMeta,
+        untilMinutes.isAcceptableOrUnknown(
+          data['until_minutes']!,
+          _untilMinutesMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3037,6 +3109,24 @@ class $RemindersTable extends Reminders
         DriftSqlType.string,
         data['${effectivePrefix}label'],
       ),
+      once: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}once'],
+      )!,
+      rangAt: $RemindersTable.$converterrangAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}rang_at'],
+        ),
+      ),
+      fromMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_minutes'],
+      ),
+      untilMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}until_minutes'],
+      ),
     );
   }
 
@@ -3057,6 +3147,10 @@ class $RemindersTable extends Reminders
       const EnumNameConverter<LocationTrigger>(LocationTrigger.values);
   static JsonTypeConverter2<LocationTrigger?, String?, String?>
   $convertertriggern = JsonTypeConverter2.asNullable($convertertrigger);
+  static TypeConverter<DateTime, int> $converterrangAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime?, int?> $converterrangAtn =
+      NullAwareTypeConverter.wrap($converterrangAt);
 }
 
 class ReminderRow extends DataClass implements Insertable<ReminderRow> {
@@ -3076,6 +3170,13 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
 
   /// Name of a spot that isn't a saved place (schema v4).
   final String? label;
+
+  /// Location reminders that ring once, or only at certain hours (schema v11;
+  /// see `Reminder` in shared).
+  final bool once;
+  final DateTime? rangAt;
+  final int? fromMinutes;
+  final int? untilMinutes;
   const ReminderRow({
     required this.id,
     required this.updatedAt,
@@ -3091,6 +3192,10 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     this.radiusMeters,
     this.trigger,
     this.label,
+    required this.once,
+    this.rangAt,
+    this.fromMinutes,
+    this.untilMinutes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3139,6 +3244,18 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     if (!nullToAbsent || label != null) {
       map['label'] = Variable<String>(label);
     }
+    map['once'] = Variable<bool>(once);
+    if (!nullToAbsent || rangAt != null) {
+      map['rang_at'] = Variable<int>(
+        $RemindersTable.$converterrangAtn.toSql(rangAt),
+      );
+    }
+    if (!nullToAbsent || fromMinutes != null) {
+      map['from_minutes'] = Variable<int>(fromMinutes);
+    }
+    if (!nullToAbsent || untilMinutes != null) {
+      map['until_minutes'] = Variable<int>(untilMinutes);
+    }
     return map;
   }
 
@@ -3176,6 +3293,16 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
       label: label == null && nullToAbsent
           ? const Value.absent()
           : Value(label),
+      once: Value(once),
+      rangAt: rangAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rangAt),
+      fromMinutes: fromMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fromMinutes),
+      untilMinutes: untilMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(untilMinutes),
     );
   }
 
@@ -3203,6 +3330,10 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
         serializer.fromJson<String?>(json['trigger']),
       ),
       label: serializer.fromJson<String?>(json['label']),
+      once: serializer.fromJson<bool>(json['once']),
+      rangAt: serializer.fromJson<DateTime?>(json['rangAt']),
+      fromMinutes: serializer.fromJson<int?>(json['fromMinutes']),
+      untilMinutes: serializer.fromJson<int?>(json['untilMinutes']),
     );
   }
   @override
@@ -3227,6 +3358,10 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
         $RemindersTable.$convertertriggern.toJson(trigger),
       ),
       'label': serializer.toJson<String?>(label),
+      'once': serializer.toJson<bool>(once),
+      'rangAt': serializer.toJson<DateTime?>(rangAt),
+      'fromMinutes': serializer.toJson<int?>(fromMinutes),
+      'untilMinutes': serializer.toJson<int?>(untilMinutes),
     };
   }
 
@@ -3245,6 +3380,10 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     Value<int?> radiusMeters = const Value.absent(),
     Value<LocationTrigger?> trigger = const Value.absent(),
     Value<String?> label = const Value.absent(),
+    bool? once,
+    Value<DateTime?> rangAt = const Value.absent(),
+    Value<int?> fromMinutes = const Value.absent(),
+    Value<int?> untilMinutes = const Value.absent(),
   }) => ReminderRow(
     id: id ?? this.id,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -3264,6 +3403,10 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     radiusMeters: radiusMeters.present ? radiusMeters.value : this.radiusMeters,
     trigger: trigger.present ? trigger.value : this.trigger,
     label: label.present ? label.value : this.label,
+    once: once ?? this.once,
+    rangAt: rangAt.present ? rangAt.value : this.rangAt,
+    fromMinutes: fromMinutes.present ? fromMinutes.value : this.fromMinutes,
+    untilMinutes: untilMinutes.present ? untilMinutes.value : this.untilMinutes,
   );
   ReminderRow copyWithCompanion(RemindersCompanion data) {
     return ReminderRow(
@@ -3289,6 +3432,14 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           : this.radiusMeters,
       trigger: data.trigger.present ? data.trigger.value : this.trigger,
       label: data.label.present ? data.label.value : this.label,
+      once: data.once.present ? data.once.value : this.once,
+      rangAt: data.rangAt.present ? data.rangAt.value : this.rangAt,
+      fromMinutes: data.fromMinutes.present
+          ? data.fromMinutes.value
+          : this.fromMinutes,
+      untilMinutes: data.untilMinutes.present
+          ? data.untilMinutes.value
+          : this.untilMinutes,
     );
   }
 
@@ -3308,7 +3459,11 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           ..write('longitude: $longitude, ')
           ..write('radiusMeters: $radiusMeters, ')
           ..write('trigger: $trigger, ')
-          ..write('label: $label')
+          ..write('label: $label, ')
+          ..write('once: $once, ')
+          ..write('rangAt: $rangAt, ')
+          ..write('fromMinutes: $fromMinutes, ')
+          ..write('untilMinutes: $untilMinutes')
           ..write(')'))
         .toString();
   }
@@ -3329,6 +3484,10 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     radiusMeters,
     trigger,
     label,
+    once,
+    rangAt,
+    fromMinutes,
+    untilMinutes,
   );
   @override
   bool operator ==(Object other) =>
@@ -3347,7 +3506,11 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           other.longitude == this.longitude &&
           other.radiusMeters == this.radiusMeters &&
           other.trigger == this.trigger &&
-          other.label == this.label);
+          other.label == this.label &&
+          other.once == this.once &&
+          other.rangAt == this.rangAt &&
+          other.fromMinutes == this.fromMinutes &&
+          other.untilMinutes == this.untilMinutes);
 }
 
 class RemindersCompanion extends UpdateCompanion<ReminderRow> {
@@ -3365,6 +3528,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
   final Value<int?> radiusMeters;
   final Value<LocationTrigger?> trigger;
   final Value<String?> label;
+  final Value<bool> once;
+  final Value<DateTime?> rangAt;
+  final Value<int?> fromMinutes;
+  final Value<int?> untilMinutes;
   final Value<int> rowid;
   const RemindersCompanion({
     this.id = const Value.absent(),
@@ -3381,6 +3548,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     this.radiusMeters = const Value.absent(),
     this.trigger = const Value.absent(),
     this.label = const Value.absent(),
+    this.once = const Value.absent(),
+    this.rangAt = const Value.absent(),
+    this.fromMinutes = const Value.absent(),
+    this.untilMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RemindersCompanion.insert({
@@ -3398,6 +3569,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     this.radiusMeters = const Value.absent(),
     this.trigger = const Value.absent(),
     this.label = const Value.absent(),
+    this.once = const Value.absent(),
+    this.rangAt = const Value.absent(),
+    this.fromMinutes = const Value.absent(),
+    this.untilMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        updatedAt = Value(updatedAt),
@@ -3418,6 +3593,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     Expression<int>? radiusMeters,
     Expression<String>? trigger,
     Expression<String>? label,
+    Expression<bool>? once,
+    Expression<int>? rangAt,
+    Expression<int>? fromMinutes,
+    Expression<int>? untilMinutes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3435,6 +3614,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
       if (radiusMeters != null) 'radius_meters': radiusMeters,
       if (trigger != null) 'trigger': trigger,
       if (label != null) 'label': label,
+      if (once != null) 'once': once,
+      if (rangAt != null) 'rang_at': rangAt,
+      if (fromMinutes != null) 'from_minutes': fromMinutes,
+      if (untilMinutes != null) 'until_minutes': untilMinutes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3454,6 +3637,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     Value<int?>? radiusMeters,
     Value<LocationTrigger?>? trigger,
     Value<String?>? label,
+    Value<bool>? once,
+    Value<DateTime?>? rangAt,
+    Value<int?>? fromMinutes,
+    Value<int?>? untilMinutes,
     Value<int>? rowid,
   }) {
     return RemindersCompanion(
@@ -3471,6 +3658,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
       radiusMeters: radiusMeters ?? this.radiusMeters,
       trigger: trigger ?? this.trigger,
       label: label ?? this.label,
+      once: once ?? this.once,
+      rangAt: rangAt ?? this.rangAt,
+      fromMinutes: fromMinutes ?? this.fromMinutes,
+      untilMinutes: untilMinutes ?? this.untilMinutes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3528,6 +3719,20 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     if (label.present) {
       map['label'] = Variable<String>(label.value);
     }
+    if (once.present) {
+      map['once'] = Variable<bool>(once.value);
+    }
+    if (rangAt.present) {
+      map['rang_at'] = Variable<int>(
+        $RemindersTable.$converterrangAtn.toSql(rangAt.value),
+      );
+    }
+    if (fromMinutes.present) {
+      map['from_minutes'] = Variable<int>(fromMinutes.value);
+    }
+    if (untilMinutes.present) {
+      map['until_minutes'] = Variable<int>(untilMinutes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3551,6 +3756,10 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
           ..write('radiusMeters: $radiusMeters, ')
           ..write('trigger: $trigger, ')
           ..write('label: $label, ')
+          ..write('once: $once, ')
+          ..write('rangAt: $rangAt, ')
+          ..write('fromMinutes: $fromMinutes, ')
+          ..write('untilMinutes: $untilMinutes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11605,6 +11814,10 @@ typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
   Value<int?> radiusMeters,
   Value<LocationTrigger?> trigger,
   Value<String?> label,
+  Value<bool> once,
+  Value<DateTime?> rangAt,
+  Value<int?> fromMinutes,
+  Value<int?> untilMinutes,
   Value<int> rowid,
 });
 typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
@@ -11622,6 +11835,10 @@ typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<int?> radiusMeters,
   Value<LocationTrigger?> trigger,
   Value<String?> label,
+  Value<bool> once,
+  Value<DateTime?> rangAt,
+  Value<int?> fromMinutes,
+  Value<int?> untilMinutes,
   Value<int> rowid,
 });
 
@@ -11707,6 +11924,27 @@ class $$RemindersTableFilterComposer
     column: $table.label,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get once => $composableBuilder(
+    column: $table.once,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get rangAt =>
+      $composableBuilder(
+        column: $table.rangAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get fromMinutes => $composableBuilder(
+    column: $table.fromMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get untilMinutes => $composableBuilder(
+    column: $table.untilMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$RemindersTableOrderingComposer
@@ -11787,6 +12025,26 @@ class $$RemindersTableOrderingComposer
     column: $table.label,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get once => $composableBuilder(
+    column: $table.once,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rangAt => $composableBuilder(
+    column: $table.rangAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fromMinutes => $composableBuilder(
+    column: $table.fromMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get untilMinutes => $composableBuilder(
+    column: $table.untilMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RemindersTableAnnotationComposer
@@ -11848,6 +12106,22 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<bool> get once =>
+      $composableBuilder(column: $table.once, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get rangAt =>
+      $composableBuilder(column: $table.rangAt, builder: (column) => column);
+
+  GeneratedColumn<int> get fromMinutes => $composableBuilder(
+    column: $table.fromMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get untilMinutes => $composableBuilder(
+    column: $table.untilMinutes,
+    builder: (column) => column,
+  );
 }
 
 class $$RemindersTableTableManager
@@ -11895,6 +12169,10 @@ class $$RemindersTableTableManager
                 Value<int?> radiusMeters = const Value.absent(),
                 Value<LocationTrigger?> trigger = const Value.absent(),
                 Value<String?> label = const Value.absent(),
+                Value<bool> once = const Value.absent(),
+                Value<DateTime?> rangAt = const Value.absent(),
+                Value<int?> fromMinutes = const Value.absent(),
+                Value<int?> untilMinutes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion(
                 id: id,
@@ -11911,6 +12189,10 @@ class $$RemindersTableTableManager
                 radiusMeters: radiusMeters,
                 trigger: trigger,
                 label: label,
+                once: once,
+                rangAt: rangAt,
+                fromMinutes: fromMinutes,
+                untilMinutes: untilMinutes,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -11929,6 +12211,10 @@ class $$RemindersTableTableManager
                 Value<int?> radiusMeters = const Value.absent(),
                 Value<LocationTrigger?> trigger = const Value.absent(),
                 Value<String?> label = const Value.absent(),
+                Value<bool> once = const Value.absent(),
+                Value<DateTime?> rangAt = const Value.absent(),
+                Value<int?> fromMinutes = const Value.absent(),
+                Value<int?> untilMinutes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion.insert(
                 id: id,
@@ -11945,6 +12231,10 @@ class $$RemindersTableTableManager
                 radiusMeters: radiusMeters,
                 trigger: trigger,
                 label: label,
+                once: once,
+                rangAt: rangAt,
+                fromMinutes: fromMinutes,
+                untilMinutes: untilMinutes,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskwise/data/app_settings.dart';
 import 'package:taskwise/data/db/app_database.dart';
+import 'package:taskwise/data/repositories/reminder_repository.dart';
 import 'package:taskwise/data/repositories/settings_repository.dart';
 import 'package:taskwise/data/repositories/task_repository.dart';
 import 'package:taskwise/sync/sync_api.dart';
@@ -210,6 +211,30 @@ void main() {
     );
     await phone.engine.sync();
     expect((await phone.liveTasks()).single.position, 5);
+    expect(await phone.outboxSize(), 0);
+  });
+
+  test('a reminder that rings only once arrives as one, also on an app that '
+      'did not know the field when it pulled', () async {
+    final task = await laptop.tasks.createTask(title: 'Buy bread');
+    final reminders = ReminderRepository(laptop.db, deviceId: 'laptop');
+    await reminders.addLocation(
+      task.id,
+      placeId: 'home',
+      radiusMeters: 30,
+      trigger: LocationTrigger.arrive,
+      once: true,
+    );
+    await laptop.engine.sync();
+    await phone.engine.sync();
+    await phone.db.customStatement('UPDATE reminders SET once = 0');
+    await phone.db.delete(phone.db.syncOutbox).go();
+
+    await phone.db.customStatement(
+      "UPDATE settings SET value = '0' WHERE id = 'sync_seq'",
+    );
+    await phone.engine.sync();
+    expect((await phone.db.select(phone.db.reminders).getSingle()).once, true);
     expect(await phone.outboxSize(), 0);
   });
 

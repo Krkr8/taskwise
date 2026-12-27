@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
 
 /**
  * Checks the location-reminder decisions (GeofenceEngine.kt). A port of
@@ -114,6 +115,62 @@ class GeofenceDeciderTest {
     assertFalse(GeofenceDecider.exitUnconfirmed(entry(arrive = false), s, now))
   }
 
+  /** Today at this time on this computer's clock. */
+  private fun at(hour: Int, minute: Int = 0): Long = Calendar.getInstance().apply {
+    timeInMillis = now
+    set(Calendar.HOUR_OF_DAY, hour)
+    set(Calendar.MINUTE, minute)
+  }.timeInMillis
+
+  @Test fun outsideItsHoursAVisitIsUsedUpSilently() {
+    val arrive = entry(arrive = true).copy(fromMinutes = 9 * 60, untilMinutes = 17 * 60)
+    val s = GeofenceState(armed = true)
+    assertEquals(GeofenceVerdict.SETTLED, feed(arrive, s, 10.0, at = at(8, 59)))
+    assertEquals(null, s.lastFired)
+    // Still there when the hours start: nothing.
+    assertEquals(GeofenceVerdict.SETTLED, feed(arrive, s, 10.0, at = at(9, 1)))
+    // The next arrival counts.
+    feed(arrive, s, 200.0, at = at(9, 5))
+    assertEquals(GeofenceVerdict.FIRE, feed(arrive, s, 10.0, at = at(9, 10)))
+
+    val leave = arrive.copy(arrive = false)
+    val l = GeofenceState(wasInside = true)
+    assertFalse(GeofenceDecider.exitUnconfirmed(leave, l, at(17)))
+    assertFalse(l.wasInside)
+    l.wasInside = true
+    assertTrue(GeofenceDecider.exitUnconfirmed(leave, l, at(16, 59)))
+  }
+
+  @Test fun ringsAtMinute() {
+    fun rings(from: Int?, until: Int?, minute: Int) = GeofenceDecider.ringsAtMinute(from, until, minute)
+    assertTrue(rings(null, null, 0))
+    assertTrue(rings(540, null, 0))
+    assertTrue(rings(540, 540, 0))
+    assertEquals(
+      listOf(false, true, true, false),
+      listOf(539, 540, 1019, 1020).map { rings(540, 1020, it) },
+    )
+    // Past midnight: 22:00 to 6:00.
+    assertEquals(
+      listOf(false, true, true, true, false),
+      listOf(1319, 1320, 0, 359, 360).map { rings(1320, 360, it) },
+    )
+  }
+
+  @Test fun aOnceReminderFiresOnceUntilItIsSavedAgain() {
+    val e = entry(arrive = true).copy(onceSince = now - 60_000)
+    val s = GeofenceState(armed = true)
+    assertEquals(GeofenceVerdict.FIRE, feed(e, s, 10.0))
+    val later = now + 24 * 60 * 60_000L
+    feed(e, s, 200.0, at = later)
+    assertEquals(GeofenceVerdict.SETTLED, feed(e, s, 10.0, at = later))
+    assertEquals(now, s.lastFired)
+    // Saved again after it fired.
+    val again = e.copy(onceSince = now + 60_000)
+    feed(again, s, 200.0, at = later)
+    assertEquals(GeofenceVerdict.FIRE, feed(again, s, 10.0, at = later))
+  }
+
   @Test fun outerRadius() {
     assertEquals(150.0, GeofenceDecider.outerRadius(entry(arrive = true), 1000.0), 0.0)
     assertEquals(400.0, GeofenceDecider.outerRadius(entry(arrive = true, radius = 300.0), 1000.0), 0.0)
@@ -140,6 +197,8 @@ class GeofenceDeciderTest {
   @Test fun entriesAndStatesSurviveSaving() {
     val e = entry(arrive = false).copy(actions = listOf("done" to "Done", "snooze:15" to "Snooze 15 min"))
     assertEquals(listOf(e), parseEntries(entriesJson(listOf(e))))
+    val limited = e.copy(onceSince = now, fromMinutes = 540, untilMinutes = 1020)
+    assertEquals(listOf(limited), parseEntries(entriesJson(listOf(limited))))
     val engine = GeofenceEngine(listOf(e), mapOf("r1" to GeofenceState(wasInside = true, lastFired = now)))
     assertEquals(GeofenceState(wasInside = true, lastFired = now), parseStates(engine.statesJson())["r1"])
     assertEquals(emptyMap<String, GeofenceState>(), parseStates("not json"))

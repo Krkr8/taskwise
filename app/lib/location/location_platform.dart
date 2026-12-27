@@ -40,6 +40,9 @@ final class NativeLocationEntry {
     required this.payload,
     required this.notificationId,
     this.actions = const [],
+    this.onceSince,
+    this.fromMinutes,
+    this.untilMinutes,
   });
 
   final String id;
@@ -62,6 +65,14 @@ final class NativeLocationEntry {
   /// that Dart registers, and ignores it.
   final List<({String id, String title})> actions;
 
+  /// For a reminder that rings only once: when it was last saved. The phone
+  /// stays silent once it rang after that.
+  final DateTime? onceSince;
+
+  /// The hours it may ring at, in minutes after midnight; null: any.
+  final int? fromMinutes;
+  final int? untilMinutes;
+
   Map<String, Object?> toMap() => {
     'id': id,
     'latitude': latitude,
@@ -75,6 +86,9 @@ final class NativeLocationEntry {
     'actions': [
       for (final a in actions) {'id': a.id, 'title': a.title},
     ],
+    'onceSince': onceSince?.millisecondsSinceEpoch,
+    'fromMinutes': fromMinutes,
+    'untilMinutes': untilMinutes,
   };
 
   @override
@@ -89,7 +103,10 @@ final class NativeLocationEntry {
       other.body == body &&
       other.payload == payload &&
       other.notificationId == notificationId &&
-      listEquals(other.actions, actions);
+      listEquals(other.actions, actions) &&
+      other.onceSince == onceSince &&
+      other.fromMinutes == fromMinutes &&
+      other.untilMinutes == untilMinutes;
 
   @override
   int get hashCode => Object.hash(
@@ -103,6 +120,9 @@ final class NativeLocationEntry {
     payload,
     notificationId,
     Object.hashAll(actions),
+    onceSince,
+    fromMinutes,
+    untilMinutes,
   );
 }
 
@@ -184,6 +204,10 @@ abstract class LocationPlatform {
   /// Replaces the location reminders the phone watches.
   Future<void> setEntries(List<NativeLocationEntry> entries);
 
+  /// When each watched reminder last rang, by id; without those that never
+  /// did.
+  Future<Map<String, DateTime>> lastRang();
+
   Future<LocationPermission> permission();
 
   /// Asks for "While Using", then "Always". Returns the result.
@@ -205,6 +229,9 @@ class NoLocationPlatform implements LocationPlatform {
 
   @override
   Future<void> setEntries(List<NativeLocationEntry> entries) async {}
+
+  @override
+  Future<Map<String, DateTime>> lastRang() async => const {};
 
   @override
   Future<LocationPermission> permission() async =>
@@ -235,6 +262,14 @@ class NativeLocationPlatform implements LocationPlatform {
   @override
   Future<void> setEntries(List<NativeLocationEntry> entries) =>
       _channel.invokeMethod('setEntries', [for (final e in entries) e.toMap()]);
+
+  @override
+  Future<Map<String, DateTime>> lastRang() async => {
+    for (final MapEntry(:key, :value)
+        in (await _channel.invokeMapMethod<String, int>('lastRang') ?? const {})
+            .entries)
+      key: DateTime.fromMillisecondsSinceEpoch(value, isUtc: true),
+  };
 
   @override
   Future<LocationPermission> permission() async => LocationPermission.fromName(
@@ -287,12 +322,16 @@ class FakeLocationPlatform implements LocationPlatform {
   LocationPermission afterRequest;
   LocationFix? fix;
   List<NativeLocationEntry>? lastEntries;
+  Map<String, DateTime> rang = {};
   int requests = 0;
   int settingsOpened = 0;
 
   @override
   Future<void> setEntries(List<NativeLocationEntry> entries) async =>
       lastEntries = entries;
+
+  @override
+  Future<Map<String, DateTime>> lastRang() async => rang;
 
   @override
   Future<LocationPermission> permission() async => current;

@@ -127,6 +127,10 @@ class LocationReminderManager private constructor(val context: Context) : Geofen
     refreshRegions()
   }
 
+  /** When each reminder last fired (ms), by id; without those that never did. */
+  fun lastRang(): Map<String, Long> =
+    engine.states.mapNotNull { (id, state) -> state.lastFired?.let { id to it } }.toMap()
+
   /** After a reboot or an app update: Android dropped all geofences. */
   fun restoreAfterReboot() {
     log("re-adding areas after restart")

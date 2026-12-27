@@ -96,9 +96,10 @@ void main() {
     );
     final db = AppDatabase(schema.newConnection());
     await verifier.migrateAndValidate(db, 4);
-    final row = await db.select(db.reminders).getSingle();
-    expect(row.latitude, 33.3);
-    expect(row.label, equals(null));
+    // Not through `db.reminders`, which has columns of later versions.
+    final row = await db.customSelect('SELECT * FROM reminders').getSingle();
+    expect(row.data['latitude'], 33.3);
+    expect(row.data['label'], equals(null));
     await db.close();
   });
 
@@ -242,6 +243,32 @@ void main() {
     await verifier.migrateAndValidate(db, 10);
     final task = await db.select(db.tasks).getSingle();
     expect((task.title, task.position), ('Buy milk', null));
+    final seq = await (db.select(
+      db.settings,
+    )..where((s) => s.id.equals('sync_seq'))).getSingle();
+    expect(seq.value, '0');
+    await db.close();
+  });
+
+  test('v10 to v11 keeps reminders, at every visit and any hour, and pulls '
+      'everything again', () async {
+    final schema = await verifier.schemaAt(10);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO reminders (id, task_id, kind, place_id, updated_at) '
+        "VALUES ('r1', 't1', 'location', 'home', 1000)",
+      )
+      ..execute(
+        'INSERT INTO settings (id, value, synced, updated_at, deleted) '
+        "VALUES ('sync_seq', '412', 0, 1000, 0)",
+      );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 11);
+    final r = await db.select(db.reminders).getSingle();
+    expect(
+      (r.placeId, r.once, r.rangAt, r.fromMinutes, r.untilMinutes),
+      ('home', false, null, null, null),
+    );
     final seq = await (db.select(
       db.settings,
     )..where((s) => s.id.equals('sync_seq'))).getSingle();

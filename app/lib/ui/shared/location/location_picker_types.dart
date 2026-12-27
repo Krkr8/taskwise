@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:taskwise_shared/taskwise_shared.dart';
 
+import '../../../data/app_settings.dart';
 import '../../../l10n/app_localizations.dart';
+import '../tasks/labels.dart';
 
 // What the map picker (location_picker_page.dart) shares with the screens
 // that open it. Those import the picker itself deferred, so the web app
@@ -17,6 +19,9 @@ final class PickedLocation {
     this.label,
     this.trigger = LocationTrigger.arrive,
     this.newPlaceName,
+    this.once = false,
+    this.fromMinutes,
+    this.untilMinutes,
   });
 
   /// A saved place, when one was picked as it is.
@@ -32,6 +37,11 @@ final class PickedLocation {
   /// The place's name: in place mode, or when "Save as a place" was on (the
   /// caller then saves the place first).
   final String? newPlaceName;
+
+  /// Rings only once, and only at these hours ([Reminder.fromMinutes]).
+  final bool once;
+  final int? fromMinutes;
+  final int? untilMinutes;
 }
 
 /// What a design changes in the location picker. The default is the plain
@@ -88,4 +98,25 @@ String locationReminderLabel(
       ? l10n.locChipLeave(name)
       : l10n.locChipArrive(name);
   return '$what · ${l10n.meters(reminder.radiusMeters ?? Place.defaultRadiusMeters)}';
+}
+
+/// "Only once · 9:00 AM – 5:00 PM", or null for a reminder that rings at
+/// every visit and any hour.
+String? locationReminderLimits(
+  AppLocalizations l10n,
+  Reminder reminder,
+  TimeFormat timeFormat,
+) {
+  final limits = [
+    if (hasRung(reminder)) l10n.locRang else if (reminder.once) l10n.locOnce,
+    if ((reminder.fromMinutes, reminder.untilMinutes) case (
+      final from?,
+      final until?,
+    ))
+      l10n.locHoursRange(
+        l10n.clockTime(from, timeFormat),
+        l10n.clockTime(until, timeFormat),
+      ),
+  ];
+  return limits.isEmpty ? null : limits.join(' · ');
 }

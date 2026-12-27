@@ -8,7 +8,9 @@ import 'sync_record.dart';
 ///   [minutesBeforeDue] (relative to the task's due time; 0 = at due time).
 /// - [ReminderKind.location]: [placeId] or explicit coordinates, plus
 ///   [radiusMeters] and [trigger]. [label] names a spot that isn't a saved
-///   place (e.g. the address picked from a search).
+///   place (e.g. the address picked from a search). With [once] it rings a
+///   single time ([rangAt] says when it did), and with [fromMinutes] and
+///   [untilMinutes] only at those hours ([ringsAtMinute]).
 final class Reminder implements SyncRecord {
   const Reminder({
     required this.id,
@@ -22,6 +24,10 @@ final class Reminder implements SyncRecord {
     this.radiusMeters,
     this.trigger,
     this.label,
+    this.once = false,
+    this.rangAt,
+    this.fromMinutes,
+    this.untilMinutes,
     required this.updatedAt,
     this.deleted = false,
     this.updatedByDevice,
@@ -42,6 +48,10 @@ final class Reminder implements SyncRecord {
       _ => null,
     },
     label: json['label'] as String?,
+    once: json['once'] as bool? ?? false,
+    rangAt: JsonFields.parseDateTime(json['rangAt']),
+    fromMinutes: json['fromMinutes'] as int?,
+    untilMinutes: json['untilMinutes'] as int?,
     updatedAt: JsonFields.parseRequiredDateTime(json['updatedAt']),
     deleted: json['deleted'] as bool? ?? false,
     updatedByDevice: json['updatedByDevice'] as String?,
@@ -59,6 +69,18 @@ final class Reminder implements SyncRecord {
   final int? radiusMeters;
   final LocationTrigger? trigger;
   final String? label;
+
+  /// Rings the first time only, not at every visit.
+  final bool once;
+
+  /// When a [once] reminder rang; it's finished then, until it's saved again.
+  final DateTime? rangAt;
+
+  /// The hours it may ring at, in minutes after local midnight: from
+  /// [fromMinutes] up to, not including, [untilMinutes]. A start after the
+  /// end goes past midnight. Null: at any hour.
+  final int? fromMinutes;
+  final int? untilMinutes;
   @override
   final DateTime updatedAt;
   @override
@@ -78,6 +100,10 @@ final class Reminder implements SyncRecord {
     'radiusMeters': radiusMeters,
     'trigger': trigger?.name,
     'label': label,
+    'once': once,
+    'rangAt': JsonFields.dateTime(rangAt),
+    'fromMinutes': fromMinutes,
+    'untilMinutes': untilMinutes,
     'updatedAt': JsonFields.dateTime(updatedAt),
     'deleted': deleted,
     'updatedByDevice': updatedByDevice,
@@ -97,6 +123,10 @@ final class Reminder implements SyncRecord {
       other.radiusMeters == radiusMeters &&
       other.trigger == trigger &&
       other.label == label &&
+      other.once == once &&
+      other.rangAt == rangAt &&
+      other.fromMinutes == fromMinutes &&
+      other.untilMinutes == untilMinutes &&
       other.updatedAt == updatedAt &&
       other.deleted == deleted &&
       other.updatedByDevice == updatedByDevice;
@@ -114,6 +144,10 @@ final class Reminder implements SyncRecord {
     radiusMeters,
     trigger,
     label,
+    once,
+    rangAt,
+    fromMinutes,
+    untilMinutes,
     updatedAt,
     deleted,
     updatedByDevice,

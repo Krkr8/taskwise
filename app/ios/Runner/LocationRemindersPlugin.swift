@@ -22,6 +22,8 @@ final class LocationRemindersPlugin: NSObject, FlutterPlugin {
       }
       manager.setEntries(list.compactMap(Self.entry))
       result(nil)
+    case "lastRang":
+      result(manager.lastRang())
     case "permissionStatus":
       result(manager.permissionStatus())
     case "requestPermission":
@@ -64,7 +66,12 @@ final class LocationRemindersPlugin: NSObject, FlutterPlugin {
       title: map["title"] as? String ?? "",
       body: map["body"] as? String ?? "",
       payload: map["payload"] as? String ?? "",
-      notificationId: (map["notificationId"] as? NSNumber)?.intValue ?? 0
+      notificationId: (map["notificationId"] as? NSNumber)?.intValue ?? 0,
+      onceSince: (map["onceSince"] as? NSNumber).map {
+        Date(timeIntervalSince1970: $0.doubleValue / 1000)
+      },
+      fromMinutes: (map["fromMinutes"] as? NSNumber)?.intValue,
+      untilMinutes: (map["untilMinutes"] as? NSNumber)?.intValue
     )
   }
 }

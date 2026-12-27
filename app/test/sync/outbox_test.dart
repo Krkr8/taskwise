@@ -103,6 +103,10 @@ Map<String, Object?> _sample(String type) {
       'radiusMeters': 40,
       'trigger': 'leave',
       'label': 'Corner shop',
+      'once': true,
+      'rangAt': _t,
+      'fromMinutes': 540,
+      'untilMinutes': 1020,
       ...sync,
     },
     'place' => {

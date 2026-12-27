@@ -81,6 +81,14 @@ final class LocationReminderManager: NSObject, CLLocationManagerDelegate, Geofen
     refreshRegions()
   }
 
+  /// When each reminder last fired (ms since the epoch), by id; without
+  /// those that never did.
+  func lastRang() -> [String: Int64] {
+    engine.states.compactMapValues { state in
+      state.lastFired.map { Int64($0.timeIntervalSince1970 * 1000) }
+    }
+  }
+
   private func refreshRegions() {
     guard CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else {
       log("region monitoring not available")

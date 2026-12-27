@@ -2,6 +2,9 @@ import type { Client } from '@libsql/client';
 
 import { hashToken, newToken } from '../auth/tokens.js';
 import { log } from '../log.js';
+import { AccountRecords, withRecords } from '../mcp/account_records.js';
+import { isZone, localTime } from '../mcp/dates.js';
+import type { SyncRecord } from '../sync/records.js';
 import { sendToDevice, type PushSender } from './deliver.js';
 import { subscriptionsOf, type DeviceRef } from './store.js';
 
@@ -138,9 +141,73 @@ function deleteSql(device: DeviceRef, placeId: string, trigger: PlaceTrigger) {
 }
 
 /**
+ * Whether a reminder for the hours [from] to [until] (minutes after midnight)
+ * may ring at [minute]: `ringsAtMinute` in shared/lib/src/logic/location_plan.dart.
+ */
+export function ringsAtMinute(from: unknown, until: unknown, minute: number): boolean {
+  if (typeof from !== 'number' || typeof until !== 'number' || from === until) return true;
+  return from < until ? minute >= from && minute < until : minute >= from || minute < until;
+}
+
+/** The reminders of [taskIds] at a place, for one trigger. */
+async function remindersAt(
+  records: AccountRecords,
+  taskIds: readonly string[],
+  placeId: string,
+  trigger: string,
+): Promise<SyncRecord[]> {
+  return (await records.ofTasks('reminder', taskIds)).filter(
+    (r) =>
+      r['kind'] === 'location' &&
+      r['placeId'] === placeId &&
+      (r['trigger'] ?? 'arrive') === trigger,
+  );
+}
+
+const isOver = (r: SyncRecord): boolean => r['once'] === true && typeof r['rangAt'] === 'string';
+
+/**
+ * Notes that the reminders which ring only once have rung, so the devices
+ * leave them out from now on. Never throws: they have been sent already, and
+ * without the note they ring at the next visit again.
+ */
+async function markRang(
+  db: Client,
+  device: DeviceRef,
+  ids: readonly string[],
+  now: number,
+): Promise<void> {
+  if (ids.length === 0) return;
+  try {
+    await withRecords(
+      () => new AccountRecords(db, device.accountId, device.id, () => now),
+      async (records) => {
+        const rang = (await records.getAll('reminder', ids)).filter(
+          (r) => !r.deleted && r['once'] === true && !isOver(r),
+        );
+        await records.write(
+          rang.map((record) => ({
+            type: 'reminder' as const,
+            record: { ...record, rangAt: new Date(now).toISOString() },
+          })),
+        );
+      },
+    );
+  } catch (error) {
+    log('error', 'place_rang_failed', {
+      device: device.id,
+      error: error instanceof Error ? error.name : 'unknown',
+    });
+  }
+}
+
+/**
  * Someone arrived or left: notes the call and sends the place's reminders,
  * at most one round per [placeQuietMs]. A call with nothing to send (a test,
  * or a paused account) doesn't use up the round.
+ *
+ * A reminder that rings only once, or only at certain hours, is held to that
+ * here. On an encrypted account the server can't read either, so it rings.
  */
 export async function callPlaceLink(
   db: Client,
@@ -155,18 +222,45 @@ export async function callPlaceLink(
   });
   if (called.rowsAffected !== 1) return 'unknown';
   const result = await db.execute({
-    sql: `SELECT l.account_id, l.device_id, i.task_id, i.title, i.body
+    sql: `SELECT l.account_id, l.device_id, l.place_id, l."trigger", d.time_zone, a.enc_key_id,
+                 i.task_id, i.title, i.body
           FROM place_links l
+          JOIN devices d ON d.account_id = l.account_id AND d.id = l.device_id
+          JOIN accounts a ON a.id = l.account_id
           JOIN place_items i ON i.account_id = l.account_id AND i.device_id = l.device_id
             AND i.place_id = l.place_id AND i."trigger" = l."trigger"
           WHERE l.token_hash = ?
-          ORDER BY i.rowid LIMIT ?`,
-    args: [hash, maxPlaceNotifications],
+          ORDER BY i.rowid`,
+    args: [hash],
   });
   const first = result.rows[0];
   if (!first) return 'called';
   const device = { accountId: Number(first['account_id']), id: String(first['device_id']) };
   if ((await subscriptionsOf(db, device)).length === 0) return 'called';
+
+  // The reminders behind each text that may ring now.
+  let due = result.rows.map((row) => ({ row, reminders: [] as SyncRecord[] }));
+  if (first['enc_key_id'] === null) {
+    const zone = String(first['time_zone']);
+    const minute = isZone(zone) ? localTime(now, zone).minutes : undefined;
+    const reminders = await remindersAt(
+      new AccountRecords(db, device.accountId, device.id, () => now),
+      result.rows.map((row) => String(row['task_id'])),
+      String(first['place_id']),
+      String(first['trigger']),
+    );
+    due = due.flatMap(({ row }) => {
+      const own = reminders.filter((r) => r['taskId'] === row['task_id']);
+      const ringing = own.filter(
+        (r) =>
+          !isOver(r) &&
+          (minute === undefined || ringsAtMinute(r['fromMinutes'], r['untilMinutes'], minute)),
+      );
+      // Without any record here yet, the plan the app uploaded counts.
+      return own.length > 0 && ringing.length === 0 ? [] : [{ row, reminders: ringing }];
+    });
+    if (due.length === 0) return 'called';
+  }
 
   // One statement, so of two calls at once only one sends.
   const claim = await db.execute({
@@ -177,7 +271,8 @@ export async function callPlaceLink(
   if (claim.rowsAffected !== 1) return 'called';
 
   const total = { ok: 0, gone: 0, failed: 0 };
-  for (const row of result.rows) {
+  const rang: string[] = [];
+  for (const { row, reminders } of due.slice(0, maxPlaceNotifications)) {
     const taskId = String(row['task_id']);
     const count = await sendToDevice(db, sender, device, {
       taskId,
@@ -188,6 +283,7 @@ export async function callPlaceLink(
     total.ok += count.ok;
     total.gone += count.gone;
     total.failed += count.failed;
+    if (count.ok > 0) rang.push(...reminders.filter((r) => r['once'] === true).map((r) => r.id));
   }
   if (total.ok === 0 && total.failed > 0) {
     await db.execute({
@@ -197,6 +293,7 @@ export async function callPlaceLink(
     log('error', 'place_push_failed', { device: device.id, ...total });
     return 'failed';
   }
+  await markRang(db, device, rang, now);
   log('info', 'place_push_sent', { device: device.id, ...total });
   return 'sent';
 }

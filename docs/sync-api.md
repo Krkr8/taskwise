@@ -201,7 +201,7 @@ The server stores records of these types and doesn't look inside them beyond the
 | `category` | `Category` | |
 | `tag` | `Tag` | |
 | `taskTag` | `TaskTag` | has `taskId`, `tagId` |
-| `reminder` | `Reminder` | has `taskId`; location reminders (M7) may carry a `label` (older apps ignore it) |
+| `reminder` | `Reminder` | has `taskId`; location reminders (M7) may carry a `label` (older apps ignore it). Since 2.1.0 also `once` (rings a single time), `rangAt` (when it did; null: not yet, or saved again since), and `fromMinutes` and `untilMinutes` (the hours it may ring at, minutes after local midnight, the end not included, a start after the end goes past midnight). Older apps drop these when they change a reminder |
 | `place` | `Place` | |
 | `setting` | (none) | `{id: <setting key>, value: <string>, …}`. Only settings marked synced are pushed. |
 | `taskTargetDevice` | `TaskTargetDevice` | has `taskId`, `deviceId` |
@@ -356,7 +356,7 @@ Since v1.7.0. A web page can't watch the location. Instead, an Apple Shortcut on
 - `GET /push/place-links` lists the calling device's links: `{"links": [{"placeId": "0199…", "trigger": "arrive", "calledAt": "2026-12-09T12:00:00.000Z"}]}`. `calledAt` is the last call, or `null`.
 - `POST /push/place-links` with `{"placeId": "0199…", "trigger": "arrive"}` makes the calling web device's link and answers `201 {"token": "tw_…"}`. The token is shown once (the server keeps a hash) and replaces the link's old one. At most 100 links per device.
 - `DELETE /push/place-links` with the same body removes the link and answers `204`.
-- `GET` or `POST /place/{token}` is what the Shortcut calls. **No device token.** It answers `200` with the text `OK`, `404` when the link was replaced or removed, or `503 push_failed` when nothing could be sent. `HEAD` does nothing.
+- `GET` or `POST /place/{token}` is what the Shortcut calls. **No device token.** It answers `200` with the text `OK`, `404` when the link was replaced or removed, or `503 push_failed` when nothing could be sent. `HEAD` does nothing. Unless the account is encrypted, the server reads the `reminder` records of the tasks: one with `once` and a `rangAt`, or outside its hours in the web device's time zone, isn't sent, and one with `once` gets its `rangAt` after it was sent.
 
 A call sends the reminders uploaded for that place and trigger, at most 10, and at most once every 30 minutes per link (a Shortcut can fire several times at the edge of a place). A call with nothing to send doesn't start the 30 minutes. A paused account gets nothing. Signing a device out removes its links. Whoever has a link can make those reminders appear on that device, and nothing else.
 
