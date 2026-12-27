@@ -28,7 +28,7 @@ describe('the connected assistants', () => {
     const connected = new Date(t.clock.now).toISOString();
     await t.connect('owner', 'read');
     t.clock.now += 60 * 60 * 1000;
-    const { access_token: writer } = await t.connect();
+    const { access_token: writer } = await t.connect('owner', 'write', true);
     t.clock.now += 5 * 60 * 1000;
     await t.call(writer, 'get_overview');
     expect(await t.list()).toEqual([
@@ -36,10 +36,18 @@ describe('the connected assistants', () => {
         id: expect.any(String),
         app: 'claude',
         canWrite: true,
+        canReadLists: true,
         createdAt: new Date(t.clock.now - 5 * 60 * 1000).toISOString(),
         lastUsedAt: new Date(t.clock.now).toISOString(),
       },
-      { id: expect.any(String), app: 'claude', canWrite: false, createdAt: connected, lastUsedAt: null },
+      {
+        id: expect.any(String),
+        app: 'claude',
+        canWrite: false,
+        canReadLists: false,
+        createdAt: connected,
+        lastUsedAt: null,
+      },
     ]);
   });
 

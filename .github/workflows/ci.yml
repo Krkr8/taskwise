@@ -59,6 +59,7 @@ jobs:
         run: |
           (cd server && npm ci)
           (cd server && DATABASE_URL=:memory: SETUP_SECRET=live-test-secret \
+            MCP_PUBLIC_URL=http://localhost:8787 \
             PORT=8787 npx tsx src/node.ts > /tmp/server.log 2>&1 &)
           for i in $(seq 1 30); do
             curl -fs http://localhost:8787/api/v1/health && break

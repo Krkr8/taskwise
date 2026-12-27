@@ -2822,6 +2822,24 @@ abstract class AppLocalizations {
   /// **'Read only'**
   String get assistantMayRead;
 
+  /// No description provided for @assistantTasksOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only tasks'**
+  String get assistantTasksOnly;
+
+  /// No description provided for @assistantTasksAndLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks and lists'**
+  String get assistantTasksAndLists;
+
+  /// No description provided for @assistantsAddLists.
+  ///
+  /// In en, this message translates to:
+  /// **'To let an assistant use your lists too, disconnect it, connect it again in its own app, and tick \"Lists too\" when you sign in.'**
+  String get assistantsAddLists;
+
   /// No description provided for @assistantLastUsed.
   ///
   /// In en, this message translates to:
@@ -2843,7 +2861,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantDisconnectText.
   ///
   /// In en, this message translates to:
-  /// **'{name} can\'t see or change your tasks any more. Your tasks stay as they are.'**
+  /// **'{name} can\'t see or change anything in Taskwise any more. Your tasks and lists stay as they are.'**
   String assistantDisconnectText(String name);
 
   /// No description provided for @assistantsConnect.

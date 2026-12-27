@@ -22,7 +22,9 @@ export const refreshGraceMs = 60 * 1000;
 const codeKeptMs = 24 * 60 * 60 * 1000;
 const lastUsedResolutionMs = 60 * 1000;
 
-export const scopes = ['tasks:read', 'tasks:write'] as const;
+export const scopes = ['tasks:read', 'tasks:write', 'lists:read', 'lists:write'] as const;
+/** What a person allows on top of the tasks, with a box of its own on the sign-in page. */
+export const listScopes: readonly string[] = ['lists:read', 'lists:write'];
 
 export interface Tokens {
   readonly accessToken: string;
@@ -35,6 +37,9 @@ export interface Access {
   readonly accountId: number;
   readonly grantId: string;
   readonly canWrite: boolean;
+  /** The Lists tab; a connection from before M33 has only the tasks. */
+  readonly canReadLists: boolean;
+  readonly canWriteLists: boolean;
   /** The key the account is encrypted with, or null. */
   readonly encKeyId: string | null;
 }
@@ -44,6 +49,7 @@ export interface Connection {
   readonly id: string;
   readonly app: ConnectorApp;
   readonly canWrite: boolean;
+  readonly canReadLists: boolean;
   readonly createdAt: number;
   readonly lastUsedAt: number | null;
 }
@@ -51,7 +57,16 @@ export interface Connection {
 /** Changes with the password, so a new password ends every connection. */
 const passwordMark = (passwordHash: string) => hashToken(`mark:${passwordHash}`);
 
-const mayWrite = (scope: unknown) => String(scope).split(' ').includes('tasks:write');
+/** What a connection's scope text allows. */
+function allowed(scope: unknown) {
+  const has = (name: (typeof scopes)[number]) => String(scope).split(' ').includes(name);
+  const canReadLists = has('lists:read');
+  return {
+    canWrite: has('tasks:write'),
+    canReadLists,
+    canWriteLists: canReadLists && has('lists:write'),
+  };
+}
 
 const secret = (prefix: string) => `${prefix}_${randomBytes(32).toString('base64url')}`;
 
@@ -175,7 +190,9 @@ export class OAuthStore {
   /**
    * New tokens for a refresh token, which is used up by this. Using it again
    * after [refreshGraceMs] means that someone has a copy: the connection ends.
-   * 'scope' if [scope] asks for more than was allowed.
+   * 'scope' if [scope] asks for more than was allowed. The scopes that came
+   * later than a connection don't count: a program that has read the new list
+   * of them may send it along, and gets what was allowed, no more.
    */
   async refresh(request: {
     refreshToken: string;
@@ -205,7 +222,9 @@ export class OAuthStore {
     if (!this.stillAllowed(accountId, row['password_mark'], row['password_hash'])) return undefined;
     const granted = String(row['scope']);
     const wanted = (request.scope ?? '').split(' ').filter(Boolean);
-    if (wanted.some((scope) => !granted.split(' ').includes(scope))) return 'scope';
+    if (wanted.some((s) => !granted.split(' ').includes(s) && !listScopes.includes(s))) {
+      return 'scope';
+    }
     await this.db.execute({
       sql: `UPDATE oauth_tokens SET used_at = COALESCE(used_at, ?)
             WHERE token_hash = ? AND account_id = ?`,
@@ -243,7 +262,7 @@ export class OAuthStore {
     return {
       accountId,
       grantId,
-      canWrite: mayWrite(row['scope']),
+      ...allowed(row['scope']),
       encKeyId: row['enc_key_id'] === null ? null : String(row['enc_key_id']),
     };
   }
@@ -266,7 +285,8 @@ export class OAuthStore {
       .map((row) => ({
         id: String(row['id']),
         app: appOf(String(row['client_id'])),
-        canWrite: mayWrite(row['scope']),
+        canWrite: allowed(row['scope']).canWrite,
+        canReadLists: allowed(row['scope']).canReadLists,
         createdAt: Number(row['created_at']),
         lastUsedAt: row['last_used_at'] === null ? null : Number(row['last_used_at']),
       }));

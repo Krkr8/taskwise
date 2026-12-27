@@ -32,6 +32,7 @@ export function assistantRoutes(deps: AppDeps) {
           id: connection.id,
           app: connection.app,
           canWrite: connection.canWrite,
+          canReadLists: connection.canReadLists,
           createdAt: new Date(connection.createdAt).toISOString(),
           lastUsedAt:
             connection.lastUsedAt === null

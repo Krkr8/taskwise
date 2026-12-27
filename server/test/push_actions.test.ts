@@ -373,6 +373,45 @@ describe('what Claude changes rings in the browser', () => {
     expect(await friend.planned()).toEqual(friendsPlan);
   });
 
+  it('new episodes of a series too, as the app would plan them', async () => {
+    const { owner, friend, connect, call } = await browsers();
+    const kept = await owner.task('rent');
+    await owner.plan(kept);
+    await friend.plan(await friend.task('rent'));
+    const friendsPlan = await friend.planned();
+    const { access_token: token } = await connect('owner', 'write', true);
+    const plan = async () => (await owner.planned()).filter((i) => i.taskId !== 'rent');
+
+    const { id } = await call(token, 'create_list_item', { type: 'anime', title: 'Frieren' });
+    expect(await plan()).toEqual([]);
+    const weekly = {
+      first_date: '2026-11-06',
+      time: '20:00',
+      repeat: { frequency: 'weekly' },
+      remind: true,
+    };
+    await call(token, 'update_list_item', { item_id: id, new_episodes: weekly });
+    const planned = await plan();
+    expect(planned[0]).toMatchObject({
+      taskId: `list:${id}`,
+      title: 'New episode: Frieren',
+      body: 'Due: Today, 8:00 PM',
+      fireAt: Date.parse('2026-11-06T17:00:00Z'),
+    });
+    // Every Friday for 60 days.
+    expect(planned).toHaveLength(8);
+
+    await call(token, 'delete_list_entry', { kind: 'item', id });
+    expect(await plan()).toEqual([]);
+    await call(token, 'restore_list_entry', { kind: 'item', id });
+    expect(await plan()).toHaveLength(8);
+    await call(token, 'update_list_item', { item_id: id, new_episodes: { ...weekly, remind: false } });
+    expect(await plan()).toEqual([]);
+
+    expect((await owner.planned()).map((i) => i.key)).toEqual([kept.key]);
+    expect(await friend.planned()).toEqual(friendsPlan);
+  });
+
   it('only on the devices the task notifies', async () => {
     const { owner, connect, call } = await browsers();
     await owner.task('quiet', { notifyAllDevices: false });

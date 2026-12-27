@@ -3,7 +3,7 @@
 // Skipped unless TASKWISE_TEST_SERVER is set; run it with:
 //
 //   (cd server && DATABASE_URL=:memory: SETUP_SECRET=live-test-secret \
-//      PORT=8787 npm run dev) &
+//      MCP_PUBLIC_URL=http://localhost:8787 PORT=8787 npm run dev) &
 //   TASKWISE_TEST_SERVER=http://localhost:8787 \
 //     TASKWISE_TEST_SETUP_SECRET=live-test-secret flutter test --tags live
 //
@@ -12,10 +12,14 @@
 @Tags(['live'])
 library;
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:taskwise/data/db/app_database.dart';
 import 'package:taskwise/data/repositories/lesson_repository.dart';
@@ -78,6 +82,74 @@ Future<bool> _photosOn(SyncApi api) async {
     if (e.code == 'photos_not_configured') return false;
     rethrow;
   }
+}
+
+typedef _Tool = Future<Map<String, Object?>> Function(
+  String name,
+  Map<String, Object?>,
+);
+
+/// Connects a local AI bot to the account, lists too, as its program and
+/// the sign-in page do it; null when the server's connector is off.
+Future<_Tool?> _connectAssistant() async {
+  final server = Uri.parse(_server!);
+  final random = Random.secure();
+  String base64(List<int> bytes) => base64Url.encode(bytes).replaceAll('=', '');
+  final verifier = base64([for (var i = 0; i < 32; i++) random.nextInt(256)]);
+  final hash = await Sha256().hash(utf8.encode(verifier));
+  const client = {
+    'client_id': 'taskwise-local-ai',
+    'redirect_uri': 'http://127.0.0.1:9/callback',
+  };
+  // The way back leads to the bot's own address, where nobody listens here.
+  final approval = http.Request('POST', server.resolve('/oauth/authorize'))
+    ..followRedirects = false
+    ..bodyFields = {
+      ...client,
+      'response_type': 'code',
+      'code_challenge': base64(hash.bytes),
+      'code_challenge_method': 'S256',
+      'scope': 'tasks:read tasks:write lists:read lists:write',
+      'username': _user,
+      'password': _password,
+      'access': 'write',
+      'lists': 'yes',
+    };
+  final approved = await approval.send();
+  if (approved.statusCode == 404) return null;
+  final back = Uri.parse(approved.headers['location']!);
+  final tokens = await http.post(
+    server.resolve('/oauth/token'),
+    body: {
+      ...client,
+      'grant_type': 'authorization_code',
+      'code': back.queryParameters['code'],
+      'code_verifier': verifier,
+    },
+  );
+  final token = (jsonDecode(tokens.body) as Map)['access_token'];
+  return (String name, Map<String, Object?> arguments) async {
+    final answer = await http.post(
+      server.resolve('/mcp'),
+      headers: {
+        'authorization': 'Bearer $token',
+        'content-type': 'application/json',
+        'accept': 'application/json, text/event-stream',
+        'mcp-protocol-version': '2025-11-25',
+      },
+      body: jsonEncode({
+        'jsonrpc': '2.0',
+        'id': 1,
+        'method': 'tools/call',
+        'params': {'name': name, 'arguments': arguments},
+      }),
+    );
+    final result =
+        (jsonDecode(answer.body) as Map)['result'] as Map<String, Object?>;
+    final text = ((result['content']! as List).first as Map)['text'] as String;
+    expect(result['isError'], isNot(true), reason: text);
+    return (jsonDecode(text) as Map).cast<String, Object?>();
+  };
 }
 
 Future<_Device> _signIn(
@@ -304,6 +376,67 @@ void main() {
     await laptop.engine.sync();
     await laptop.db.close();
     await phone.db.close();
+  }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
+
+  test('the lists are the same for an assistant and the app', () async {
+    final assistant = await _connectAssistant();
+    if (assistant == null) return markTestSkipped('The connector is off.');
+    final laptop = await _signIn('Live laptop', DateTime.now().toUtc());
+    addTearDown(laptop.db.close);
+    final name = 'Live show ${DateTime.now().microsecondsSinceEpoch}';
+
+    // The assistant adds a series and rates an episode; the app has it, on
+    // its own hidden list and with its own season records.
+    final made = await assistant('create_list_item', {
+      'type': 'series',
+      'title': name,
+      'seasons': [10, 8],
+    });
+    final id = made['id']! as String;
+    await assistant('update_episodes', {
+      'item_id': id,
+      'watched_up_to': {'season': 1, 'episode': 4},
+      'episodes': [
+        {'season': 1, 'episode': 2, 'rating': 4.5},
+      ],
+    });
+    await laptop.engine.sync();
+    var item = (await laptop.lists.getItem(id))!;
+    expect(item.title, name);
+    expect(item.listId, laptop.lists.shelfId(ListType.series));
+    expect(item.status, ItemStatus.watching);
+    expect((item.season, item.episode), (1, 4));
+    final parts = await laptop.lists.watchParts(id).first;
+    expect(
+      [for (final p in parts) (p.season, p.episode, p.episodeCount, p.rating)],
+      [(1, null, 10, null), (1, 2, null, 9), (2, null, 8, null)],
+    );
+
+    // The app goes on; the assistant sees that.
+    await laptop.lists.rateEpisode(id, 1, 2, 6);
+    await laptop.lists.setStatus(id, ItemStatus.completed);
+    await laptop.engine.sync();
+    final seen = await assistant('get_list_item', {'item_id': id});
+    expect(seen['status'], 'completed');
+    expect(seen['watched_up_to'], {'season': 2, 'episode': 8});
+    expect(seen['average_episode_rating'], 3);
+
+    // Deleted there, restored in the app, and the other way round.
+    await assistant('delete_list_entry', {'kind': 'item', 'id': id});
+    await laptop.engine.sync();
+    expect(await laptop.lists.getItem(id), isNull);
+    await assistant('restore_list_entry', {'kind': 'item', 'id': id});
+    await laptop.engine.sync();
+    item = (await laptop.lists.getItem(id))!;
+    await laptop.lists.deleteItem(id);
+    await laptop.engine.sync();
+    final restored = await assistant('restore_list_entry', {
+      'kind': 'item',
+      'id': id,
+    });
+    expect((restored['seasons']! as List), hasLength(2));
+    await laptop.engine.sync();
+    expect(await laptop.lists.watchParts(id).first, hasLength(3));
   }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
 
   test('a semester stays in step through the real server', () async {

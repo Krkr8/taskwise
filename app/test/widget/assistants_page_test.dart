@@ -11,11 +11,13 @@ Map<String, Object?> _assistant(
   String id, {
   String app = 'claude',
   bool canWrite = true,
+  bool? canReadLists,
   String? lastUsedAt,
 }) => {
   'id': id,
   'app': app,
   'canWrite': canWrite,
+  'canReadLists': ?canReadLists,
   'createdAt': '2026-10-01T10:00:00.000Z',
   'lastUsedAt': lastUsedAt,
 };
@@ -59,6 +61,30 @@ void main() {
       );
       expect(find.text('Local AI'), findsOneWidget);
       expect(find.text('Read only · Not used yet'), findsOneWidget);
+      // This server doesn't know about the lists.
+      expect(find.textContaining('Lists too'), findsNothing);
+    },
+  );
+
+  accountTest(
+    'says which may use the lists, and how the others can',
+    signedIn: true,
+    makeServer: () => FakeSyncServer()
+      ..assistants = [
+        _assistant('g1', canReadLists: true),
+        _assistant('g2', app: 'localAi', canWrite: false, canReadLists: false),
+      ],
+    (app) async {
+      await app.open(const AssistantsPage());
+      expect(
+        find.text('Tasks and lists · Read and change · Not used yet'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Only tasks · Read only · Not used yet'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('tick "Lists too"'), findsOneWidget);
     },
   );
 

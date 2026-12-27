@@ -1,6 +1,6 @@
 # The Claude connector
 
-With the connector, Claude can look at your Taskwise tasks and, if you allow it, change them: "what's due this week?", "add the dentist on Tuesday at 3 with a reminder an hour before", "move everything overdue to tomorrow". It's part of the sync server, and it's off until the person who runs the server [turns it on](#turn-it-on-for-the-person-who-runs-the-server).
+With the connector, Claude can look at your Taskwise tasks and, if you allow it, change them: "what's due this week?", "add the dentist on Tuesday at 3 with a reminder an hour before", "move everything overdue to tomorrow". If you tick a box for it, your lists of series and films too: "which anime am I in the middle of?", "I watched Dark up to season 2, episode 5". It's part of the sync server, and it's off until the person who runs the server [turns it on](#turn-it-on-for-the-person-who-runs-the-server).
 
 Besides Claude, a [local AI bot](#connect-a-local-ai-bot) on your own computer can connect.
 
@@ -21,8 +21,9 @@ A Taskwise page opens. Check that it's your server's address, choose what Claude
 
 - **Read only:** Claude sees your tasks and can change nothing.
 - **Read and change:** Claude can also add, edit, complete, delete and restore tasks.
+- **Lists too:** tick this if Claude may also use your series, anime, films and Watch later lists. It reads them, and changes them if you chose *Read and change*.
 
-To change that choice later, disconnect and connect again.
+To change your choice later, disconnect and connect again. **A connection from before the lists came to the connector only has your tasks,** until you do that.
 
 **If Claude says it can't register with the server:** in the connector's advanced settings, enter `taskwise-claude` as the OAuth client ID and leave the secret empty.
 
@@ -31,13 +32,15 @@ To change that choice later, disconnect and connect again.
 | | |
 |---|---|
 | See | Open, done and skipped tasks with their notes, dates, repeats, subtasks, categories, tags and reminders (for a reminder at a place: that there is one, not where) |
+| See, with *Lists too* | Series, anime and films with their status, progress, seasons, episode ratings, notes and when new episodes come; Watch later lists |
 | Change | Add and edit tasks, subtasks, tags, time reminders and repeats; complete, skip and reopen; delete and restore; add categories |
-| Not reach | Lists, Semesters, photos, places, your devices, your settings and other people's accounts |
+| Change, with *Lists too* | Add, edit, delete and restore series, anime, films and Watch later entries and lists; mark episodes as watched; rate seasons and episodes; set a schedule for new episodes with a reminder; start something from Watch later |
+| Not reach | Semesters, photos, places, your devices, your settings and other people's accounts |
 
 Good to know:
 
-- **Deleted tasks** can be brought back for 90 days: ask Claude to restore the task.
-- **Reminders:** a browser (also the iPhone's Home Screen app) with [notifications on](web-app.md#reminders-in-the-browser) rings for the tasks Claude adds or changes by itself. The Windows, Linux and Android apps ring once Taskwise on them has synced, so there a reminder that is due in a few minutes can be late or missed.
+- **Deleted tasks** can be brought back for 90 days: ask Claude to restore the task. The same goes for what it deletes from your lists, except for a season it takes off a series.
+- **Reminders:** a browser (also the iPhone's Home Screen app) with [notifications on](web-app.md#reminders-in-the-browser) rings for the tasks Claude adds or changes by itself, and for new episodes of a series. The Windows, Linux and Android apps ring once Taskwise on them has synced, so there a reminder that is due in a few minutes can be late or missed.
 - **"Today"** is in the time zone of the device you used last.
 - At most 300 calls in 10 minutes per account. Claude and the local AI share them.
 
@@ -54,7 +57,7 @@ This is for a bot that runs on your own computer, with its AI model there too. S
 | Sign-in | OAuth authorization code with PKCE (S256), public client, no secret, in the normal browser |
 | `client_id` | `taskwise-local-ai` |
 | `redirect_uri` | `http://127.0.0.1:<port>/callback`, any port, but not `localhost`. The same one, port included, for the code exchange. |
-| `scope` | `tasks:read tasks:write`, or only `tasks:read` |
+| `scope` | `tasks:read tasks:write`, or only `tasks:read`. For the lists, add `lists:read lists:write`: only then does the page offer **Lists too**. |
 | `resource` | `https://tasks.example.com/mcp`, to `/oauth/authorize` and to `/oauth/token` |
 | Addresses | `/oauth/authorize` and `/oauth/token` (form-encoded), as listed in `/.well-known/oauth-authorization-server` |
 
@@ -81,7 +84,7 @@ Cache-Control: no-store
 
 - **`Accept` must name both types**, or the answer is 406. Answers are always plain JSON all the same. The tool's own answer is JSON inside `text`, and fields without a value are left out.
 - **Check `state` and `iss`** when the browser comes back; `iss` is exactly the server's address. Cancel comes back as `error=access_denied`. An account that may not connect gets a message page and nothing comes back, so stop waiting after a while.
-- **Read `scope` in the token answer:** the person may have chosen Read only. `tools/list` then has 4 tools instead of 14.
+- **Read `scope` in the token answer:** the person may have chosen Read only. `tools/list` then has 4 tools instead of 14. `lists:read` and `lists:write` are in it only if they ticked **Lists too**; they add 3 and 6 tools.
 - **Listen on `127.0.0.1` only, and only while signing in**, with the port for yourself alone (on Windows `SO_EXCLUSIVEADDRUSE`).
 - **Refresh one at a time, and save the new refresh token before using the new access token.** Access tokens last 1 hour, refresh tokens 90 days. A replaced refresh token works for 60 more seconds; using it later ends the connection.
 - **Keep tokens in the system's secret store** (on Windows Credential Manager or DPAPI), never in a plain file or a log.
@@ -91,7 +94,7 @@ Cache-Control: no-store
 
 ## Privacy
 
-- What Claude reads (titles, notes, dates, categories, tags) is sent to Anthropic, which runs Claude. Without a connection, nothing is.
+- What Claude reads (titles, notes, dates, categories, tags; with *Lists too* also the titles, progress, ratings and notes in your lists) is sent to Anthropic, which runs Claude. Without a connection, nothing is.
 - What a local AI bot reads goes to the program on your computer, where its AI model runs. Taskwise can't check what the program does with it.
 - **An [encrypted](encryption.md) account can't be connected.** The server can't read its tasks, so no assistant can either. Never give Claude or a bot your encryption key or recovery code.
 - Text inside a task can come from someone else, such as a copied message, and could try to tell Claude or the bot what to do. Look at what they ask to change before you allow it, or connect them as **Read only**.
