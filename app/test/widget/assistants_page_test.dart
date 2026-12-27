@@ -12,12 +12,14 @@ Map<String, Object?> _assistant(
   String app = 'claude',
   bool canWrite = true,
   bool? canReadLists,
+  bool? canReadSemesters,
   String? lastUsedAt,
 }) => {
   'id': id,
   'app': app,
   'canWrite': canWrite,
   'canReadLists': ?canReadLists,
+  'canReadSemesters': ?canReadSemesters,
   'createdAt': '2026-10-01T10:00:00.000Z',
   'lastUsedAt': lastUsedAt,
 };
@@ -62,29 +64,51 @@ void main() {
       expect(find.text('Local AI'), findsOneWidget);
       expect(find.text('Read only · Not used yet'), findsOneWidget);
       // This server doesn't know about the lists.
-      expect(find.textContaining('Lists too'), findsNothing);
+      expect(find.textContaining('tick the box'), findsNothing);
     },
   );
 
   accountTest(
-    'says which may use the lists, and how the others can',
+    'says which may use the lists and semesters, and how the others can',
     signedIn: true,
     makeServer: () => FakeSyncServer()
       ..assistants = [
-        _assistant('g1', canReadLists: true),
-        _assistant('g2', app: 'localAi', canWrite: false, canReadLists: false),
+        _assistant('g1', canReadLists: true, canReadSemesters: true),
+        // From between the two halves of M33.
+        _assistant('g2', canReadLists: true, canReadSemesters: false),
+        _assistant('g3', canReadLists: false, canReadSemesters: true),
+        _assistant(
+          'g4',
+          app: 'localAi',
+          canWrite: false,
+          canReadLists: false,
+          canReadSemesters: false,
+        ),
       ],
     (app) async {
       await app.open(const AssistantsPage());
-      expect(
-        find.text('Tasks and lists · Read and change · Not used yet'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Only tasks · Read only · Not used yet'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('tick "Lists too"'), findsOneWidget);
+      for (final text in [
+        'Tasks, lists and semesters · Read and change · Not used yet',
+        'Tasks and lists · Read and change · Not used yet',
+        'Tasks and semesters · Read and change · Not used yet',
+        'Only tasks · Read only · Not used yet',
+      ]) {
+        expect(find.text(text), findsOneWidget);
+      }
+      expect(find.textContaining('tick the box'), findsOneWidget);
+    },
+  );
+
+  accountTest(
+    'has nothing to add when all of them may use everything',
+    signedIn: true,
+    makeServer: () => FakeSyncServer()
+      ..assistants = [
+        _assistant('g1', canReadLists: true, canReadSemesters: true),
+      ],
+    (app) async {
+      await app.open(const AssistantsPage());
+      expect(find.textContaining('tick the box'), findsNothing);
     },
   );
 

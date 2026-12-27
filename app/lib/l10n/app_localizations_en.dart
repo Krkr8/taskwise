@@ -1724,8 +1724,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantTasksAndLists => 'Tasks and lists';
 
   @override
+  String get assistantTasksAndSemesters => 'Tasks and semesters';
+
+  @override
+  String get assistantEverything => 'Tasks, lists and semesters';
+
+  @override
   String get assistantsAddLists =>
-      'To let an assistant use your lists too, disconnect it, connect it again in its own app, and tick \"Lists too\" when you sign in.';
+      'To let an assistant use your lists and semesters too, disconnect it, connect it again in its own app, and tick the box for them when you sign in.';
 
   @override
   String assistantLastUsed(String when) {
@@ -1740,7 +1746,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assistantDisconnectText(String name) {
-    return '$name can\'t see or change anything in Taskwise any more. Your tasks and lists stay as they are.';
+    return '$name can\'t see or change anything in Taskwise any more. Your tasks, lists and semesters stay as they are.';
   }
 
   @override

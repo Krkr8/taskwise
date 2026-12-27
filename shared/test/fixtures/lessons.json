@@ -1,0 +1,755 @@
+{
+  "ids": [
+    {
+      "subject": "0199a3c0-0000-7000-8000-000000000202",
+      "date": "2027-02-01",
+      "slot": "0199a3c0-0000-7000-8000-000000000203",
+      "id": "70def4e3-1078-52c8-b25e-a0d9d1683578"
+    }
+  ],
+  "scales": [
+    {
+      "system": "custom",
+      "scale": {
+        "system": "custom",
+        "passMark": 50,
+        "bands": []
+      }
+    },
+    {
+      "system": "bologna",
+      "scale": {
+        "system": "bologna",
+        "passMark": 50,
+        "bands": [
+          {
+            "label": "A",
+            "min": 90
+          },
+          {
+            "label": "B",
+            "min": 80
+          },
+          {
+            "label": "C",
+            "min": 70
+          },
+          {
+            "label": "D",
+            "min": 60
+          },
+          {
+            "label": "E",
+            "min": 50
+          },
+          {
+            "label": "FX",
+            "min": 45
+          },
+          {
+            "label": "F",
+            "min": 0
+          }
+        ]
+      }
+    },
+    {
+      "system": "semester",
+      "scale": {
+        "system": "semester",
+        "passMark": 50,
+        "bands": [
+          {
+            "label": "excellent",
+            "min": 90
+          },
+          {
+            "label": "veryGood",
+            "min": 80
+          },
+          {
+            "label": "good",
+            "min": 70
+          },
+          {
+            "label": "fair",
+            "min": 60
+          },
+          {
+            "label": "pass",
+            "min": 50
+          },
+          {
+            "label": "fail",
+            "min": 0
+          }
+        ]
+      }
+    }
+  ],
+  "absences": [
+    {
+      "name": "nothing marked",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "absenceLimit": 15,
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        },
+        {
+          "id": "we",
+          "weekday": 3,
+          "start": 840,
+          "end": 930,
+          "room": "12"
+        }
+      ],
+      "marks": [],
+      "result": {
+        "absent": 0,
+        "attended": 0,
+        "total": 8,
+        "percent": 0,
+        "level": "ok",
+        "other": 0
+      }
+    },
+    {
+      "name": "one of eight",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "absenceLimit": 15,
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        },
+        {
+          "id": "we",
+          "weekday": 3,
+          "start": 840,
+          "end": 930,
+          "room": "12"
+        }
+      ],
+      "marks": [
+        {
+          "date": "2026-02-02",
+          "slotId": "mo",
+          "state": "absent"
+        },
+        {
+          "date": "2026-02-04",
+          "slotId": "we",
+          "state": "attended"
+        }
+      ],
+      "result": {
+        "absent": 1,
+        "attended": 1,
+        "total": 8,
+        "percent": 12.5,
+        "level": "warn",
+        "other": 0
+      }
+    },
+    {
+      "name": "close to the limit",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "absenceLimit": 15,
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        },
+        {
+          "id": "we",
+          "weekday": 3,
+          "start": 840,
+          "end": 930,
+          "room": "12"
+        }
+      ],
+      "marks": [
+        {
+          "date": "2026-02-02",
+          "slotId": "mo",
+          "state": "absent"
+        }
+      ],
+      "result": {
+        "absent": 1,
+        "attended": 0,
+        "total": 8,
+        "percent": 12.5,
+        "level": "warn",
+        "other": 0
+      }
+    },
+    {
+      "name": "at the limit, cancelled ones don't count",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "absenceLimit": 25,
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        },
+        {
+          "id": "we",
+          "weekday": 3,
+          "start": 840,
+          "end": 930,
+          "room": "12"
+        }
+      ],
+      "marks": [
+        {
+          "date": "2026-02-02",
+          "slotId": "mo",
+          "state": "absent"
+        },
+        {
+          "date": "2026-02-09",
+          "slotId": "mo",
+          "state": "absent"
+        },
+        {
+          "date": "2026-02-16",
+          "slotId": "mo",
+          "state": "cancelled"
+        }
+      ],
+      "result": {
+        "absent": 2,
+        "attended": 0,
+        "total": 7,
+        "percent": 28.571428571428573,
+        "level": "over",
+        "other": 0
+      }
+    },
+    {
+      "name": "a mark of a class that moved",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "absenceLimit": 15,
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        },
+        {
+          "id": "we",
+          "weekday": 3,
+          "start": 840,
+          "end": 930,
+          "room": "12"
+        }
+      ],
+      "marks": [
+        {
+          "date": "2026-02-03",
+          "slotId": "mo",
+          "state": "absent"
+        },
+        {
+          "date": "2026-02-04",
+          "slotId": "gone",
+          "state": "absent"
+        }
+      ],
+      "result": {
+        "absent": 0,
+        "attended": 0,
+        "total": 8,
+        "percent": 0,
+        "level": "ok",
+        "other": 2
+      }
+    },
+    {
+      "name": "every class cancelled",
+      "start": "2026-02-02",
+      "end": "2026-02-04",
+      "absenceLimit": 15,
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        },
+        {
+          "id": "we",
+          "weekday": 3,
+          "start": 840,
+          "end": 930,
+          "room": "12"
+        }
+      ],
+      "marks": [
+        {
+          "date": "2026-02-02",
+          "slotId": "mo",
+          "state": "cancelled"
+        },
+        {
+          "date": "2026-02-04",
+          "slotId": "we",
+          "state": "cancelled"
+        }
+      ],
+      "result": {
+        "absent": 0,
+        "attended": 0,
+        "total": 0,
+        "percent": null,
+        "level": "ok",
+        "other": 0
+      }
+    },
+    {
+      "name": "no class times",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "absenceLimit": 15,
+      "classTimes": [],
+      "marks": [
+        {
+          "date": "2026-02-02",
+          "slotId": "mo",
+          "state": "absent"
+        }
+      ],
+      "result": {
+        "absent": 0,
+        "attended": 0,
+        "total": 0,
+        "percent": null,
+        "level": "ok",
+        "other": 1
+      }
+    }
+  ],
+  "grades": [
+    {
+      "name": "nothing graded",
+      "system": "bologna",
+      "items": [
+        {
+          "score": null,
+          "fullMark": 40
+        },
+        {
+          "score": null,
+          "fullMark": 60
+        }
+      ],
+      "grade": null,
+      "needed": [
+        [
+          50,
+          100
+        ],
+        [
+          70,
+          100
+        ],
+        [
+          100,
+          100
+        ]
+      ]
+    },
+    {
+      "name": "part graded",
+      "system": "bologna",
+      "items": [
+        {
+          "score": 8.5,
+          "fullMark": 10
+        },
+        {
+          "score": 24,
+          "fullMark": 30
+        },
+        {
+          "score": null,
+          "fullMark": 60
+        }
+      ],
+      "grade": {
+        "percent": 81.25,
+        "band": "B",
+        "passed": true,
+        "scored": 32.5,
+        "full": 100
+      },
+      "needed": [
+        [
+          17.5,
+          60
+        ],
+        [
+          37.5,
+          60
+        ],
+        "out_of_reach"
+      ]
+    },
+    {
+      "name": "out of reach",
+      "system": "semester",
+      "items": [
+        {
+          "score": 5,
+          "fullMark": 60
+        },
+        {
+          "score": null,
+          "fullMark": 40
+        }
+      ],
+      "grade": {
+        "percent": 8.333333333333334,
+        "band": "fail",
+        "passed": false,
+        "scored": 5,
+        "full": 100
+      },
+      "needed": [
+        "out_of_reach",
+        "out_of_reach",
+        "out_of_reach"
+      ]
+    },
+    {
+      "name": "there already",
+      "system": "semester",
+      "items": [
+        {
+          "score": 55,
+          "fullMark": 60
+        },
+        {
+          "score": null,
+          "fullMark": 40
+        }
+      ],
+      "grade": {
+        "percent": 91.66666666666667,
+        "band": "excellent",
+        "passed": true,
+        "scored": 55,
+        "full": 100
+      },
+      "needed": [
+        "already_there",
+        [
+          15,
+          40
+        ],
+        "out_of_reach"
+      ]
+    },
+    {
+      "name": "more than the full mark, and one without",
+      "system": "custom",
+      "items": [
+        {
+          "score": 12,
+          "fullMark": 10
+        },
+        {
+          "score": 5,
+          "fullMark": 0
+        },
+        {
+          "score": -3,
+          "fullMark": 10
+        }
+      ],
+      "grade": {
+        "percent": 50,
+        "band": null,
+        "passed": true,
+        "scored": 10,
+        "full": 20
+      },
+      "needed": [
+        "already_there",
+        "out_of_reach",
+        "out_of_reach"
+      ]
+    },
+    {
+      "name": "no items",
+      "system": "bologna",
+      "items": [],
+      "grade": null,
+      "needed": [
+        null,
+        null,
+        null
+      ]
+    }
+  ],
+  "averages": [
+    {
+      "subjects": [
+        [
+          6,
+          80
+        ],
+        [
+          3,
+          50
+        ],
+        [
+          4,
+          null
+        ]
+      ],
+      "average": 70
+    },
+    {
+      "subjects": [
+        [
+          0,
+          80
+        ],
+        [
+          0,
+          50
+        ]
+      ],
+      "average": 65
+    },
+    {
+      "subjects": [
+        [
+          0,
+          80
+        ],
+        [
+          2,
+          50
+        ],
+        [
+          -1,
+          10
+        ]
+      ],
+      "average": 50
+    },
+    {
+      "subjects": [
+        [
+          5,
+          null
+        ]
+      ],
+      "average": null
+    },
+    {
+      "subjects": [],
+      "average": null
+    }
+  ],
+  "plans": [
+    {
+      "name": "classes until the end, one cancelled",
+      "now": "2026-02-02T09:00",
+      "start": "2026-02-01",
+      "end": "2026-02-20",
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        },
+        {
+          "id": "we",
+          "weekday": 3,
+          "start": 840,
+          "end": 930,
+          "room": "12"
+        }
+      ],
+      "remind": 15,
+      "marks": [
+        {
+          "date": "2026-02-11",
+          "slotId": "we",
+          "state": "cancelled"
+        },
+        {
+          "date": "2026-02-09",
+          "slotId": "mo",
+          "state": "absent"
+        }
+      ],
+      "items": [],
+      "plan": [
+        {
+          "key": "2089894111",
+          "taskId": "list:class:math:mo",
+          "title": "Maths",
+          "fireAt": "2026-02-02T09:45",
+          "occurrence": "2026-02-02"
+        },
+        {
+          "key": "2046043509",
+          "taskId": "list:class:math:we",
+          "title": "Maths · 12",
+          "fireAt": "2026-02-04T13:45",
+          "occurrence": "2026-02-04"
+        },
+        {
+          "key": "93409034",
+          "taskId": "list:class:math:mo",
+          "title": "Maths",
+          "fireAt": "2026-02-09T09:45",
+          "occurrence": "2026-02-09"
+        },
+        {
+          "key": "1989081302",
+          "taskId": "list:class:math:mo",
+          "title": "Maths",
+          "fireAt": "2026-02-16T09:45",
+          "occurrence": "2026-02-16"
+        },
+        {
+          "key": "2012341176",
+          "taskId": "list:class:math:we",
+          "title": "Maths · 12",
+          "fireAt": "2026-02-18T13:45",
+          "occurrence": "2026-02-18"
+        }
+      ]
+    },
+    {
+      "name": "before the semester starts",
+      "now": "2026-01-20T12:00",
+      "start": "2026-02-01",
+      "end": "2026-02-10",
+      "classTimes": [
+        {
+          "id": "we",
+          "weekday": 3,
+          "start": 840,
+          "end": 930,
+          "room": "12"
+        }
+      ],
+      "remind": 0,
+      "marks": [],
+      "items": [],
+      "plan": [
+        {
+          "key": "2046043509",
+          "taskId": "list:class:math:we",
+          "title": "Maths · 12",
+          "fireAt": "2026-02-04T14:00",
+          "occurrence": "2026-02-04"
+        }
+      ]
+    },
+    {
+      "name": "after it",
+      "now": "2026-03-01T12:00",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        }
+      ],
+      "remind": 0,
+      "marks": [],
+      "items": [],
+      "plan": []
+    },
+    {
+      "name": "no class reminder; exams with a time, all day, without a reminder, without a date",
+      "now": "2026-02-02T09:00",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "classTimes": [
+        {
+          "id": "mo",
+          "weekday": 1,
+          "start": 600,
+          "end": 690
+        }
+      ],
+      "remind": null,
+      "marks": [],
+      "items": [
+        {
+          "id": "final",
+          "name": "Final",
+          "date": "2026-02-20",
+          "time": 540,
+          "remind": 1440
+        },
+        {
+          "id": "quiz",
+          "name": "Quiz",
+          "date": "2026-02-10",
+          "time": null,
+          "remind": 60
+        },
+        {
+          "id": "essay",
+          "name": "Essay",
+          "date": "2026-02-12",
+          "time": null,
+          "remind": null
+        },
+        {
+          "id": "lab",
+          "name": "Lab",
+          "date": null,
+          "time": null,
+          "remind": null
+        }
+      ],
+      "plan": [
+        {
+          "key": "1502887044",
+          "taskId": "list:exam:quiz",
+          "title": "Quiz: Maths",
+          "fireAt": "2026-02-10T08:00",
+          "occurrence": "2026-02-10"
+        },
+        {
+          "key": "2043681436",
+          "taskId": "list:exam:final",
+          "title": "Final: Maths",
+          "fireAt": "2026-02-19T09:00",
+          "occurrence": "2026-02-20"
+        }
+      ]
+    }
+  ]
+}

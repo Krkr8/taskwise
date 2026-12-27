@@ -24,7 +24,10 @@ const samples = json('sync/records.json').records as Record<string, Record<strin
 /** Written by the app's rules; see shared/test/lists_fixtures_test.dart. */
 const fixtures = json('lists.json');
 
-const allScopes = 'tasks:read tasks:write lists:read lists:write';
+const allScopes =
+  'tasks:read tasks:write lists:read lists:write semesters:read semesters:write';
+/** What a program from between M33's two halves asks for. */
+const listScopes = 'tasks:read tasks:write lists:read lists:write';
 
 /** One person with a phone in Baghdad (15:00 on Saturday 2026-10-31) and Claude, with the lists. */
 async function claudeAndPhone() {
@@ -123,7 +126,7 @@ describe('the permission', () => {
   const names = async (t: Awaited<ReturnType<typeof connectorApp>>, token: string) =>
     ((await (await t.rpc(token, 'tools/list')).json()) as any).result.tools.map((x: any) => x.name);
 
-  it('is a box of its own on the sign-in page, not ticked, in both languages', async () => {
+  it('is a box on the sign-in page, not ticked, that says what is asked for, in both languages', async () => {
     const t = await connectorApp();
     const page = async (scope: string | undefined, language: string) =>
       (
@@ -132,22 +135,27 @@ describe('the permission', () => {
           { headers: { 'accept-language': language } },
         )
       ).text();
-    for (const scope of [allScopes, undefined]) {
-      const english = await page(scope, 'en');
-      expect(english).toContain('<input type="checkbox" name="lists" value="yes">');
-      expect(english).toContain('titles, progress, ratings and notes');
-      expect(await page(scope, 'ar')).toContain('القوائم أيضًا');
+    const box = '<input type="checkbox" name="more" value="yes">';
+    for (const [scope, english, arabic] of [
+      [undefined, 'Lists and semesters too', 'القوائم والفصول الدراسية أيضًا'],
+      [allScopes, 'Lists and semesters too', 'القوائم والفصول الدراسية أيضًا'],
+      [listScopes, 'Lists too', 'القوائم أيضًا'],
+      ['tasks:read semesters:read', 'Semesters too', 'الفصول الدراسية أيضًا'],
+    ] as const) {
+      expect(await page(scope, 'en')).toContain(`${box} ${english}<br>`);
+      expect(await page(scope, 'ar')).toContain(`${box} ${arabic}<br>`);
     }
-    expect(await page('tasks:read tasks:write', 'en')).not.toContain('name="lists"');
+    expect(await page(listScopes, 'en')).not.toMatch(/grades|attendance/);
+    expect(await page('tasks:read tasks:write', 'en')).not.toContain('name="more"');
     // Never without the tasks.
-    expect(await page('tasks:write lists:read', 'en')).not.toContain('name="lists"');
+    expect(await page('tasks:write lists:read', 'en')).not.toContain('name="more"');
   });
 
   it('stays ticked when the password was wrong', async () => {
     const t = await connectorApp();
-    const again = await t.approve(t.params('v'.repeat(43)), { secret: 'wrong', lists: true });
+    const again = await t.approve(t.params('v'.repeat(43)), { secret: 'wrong', more: true });
     expect(again.status).toBe(403);
-    expect(await again.text()).toContain('name="lists" value="yes" checked');
+    expect(await again.text()).toContain('name="more" value="yes" checked');
   });
 
   it('without it nothing of the lists can be seen or called', async () => {
@@ -162,6 +170,8 @@ describe('the permission', () => {
       ['list_items', {}],
       ['create_watch_later_list', { name: 'x' }],
       ['delete_list_entry', { kind: 'watch_later_list', id: 'l' }],
+      ['list_semesters', {}],
+      ['create_semester', { name: 'x', start: '2026-10-01', end: '2027-01-31' }],
     ] as const) {
       expect(await t.call(token, tool, args)).toHaveProperty('error');
     }
@@ -172,7 +182,7 @@ describe('the permission', () => {
     const t = await connectorApp();
     const verifier = 'v'.repeat(43);
     const approved = await t.approve(t.params(verifier, { scope: 'tasks:read tasks:write' }), {
-      lists: true,
+      more: true,
     });
     const tokens = (await (await t.exchange(t.codeOf(approved), verifier)).json()) as any;
     expect(tokens.scope).toBe('tasks:read tasks:write');
@@ -181,17 +191,29 @@ describe('the permission', () => {
   it('read only: sees the lists and changes nothing', async () => {
     const t = await connectorApp();
     const { access_token: token, scope } = await t.connect('owner', 'read', true);
-    expect(scope).toBe('tasks:read lists:read');
-    expect(await names(t, token)).toHaveLength(7);
+    expect(scope).toBe('tasks:read lists:read semesters:read');
+    expect(await names(t, token)).toHaveLength(10);
     expect(await t.call(token, 'get_lists')).toMatchObject({ series: { total: 0 } });
     expect(await t.call(token, 'create_watch_later_list', { name: 'x' })).toHaveProperty('error');
+  });
+
+  it('a connection that was given the lists only does not get the semesters', async () => {
+    const t = await connectorApp();
+    const verifier = 'v'.repeat(43);
+    const approved = await t.approve(t.params(verifier, { scope: listScopes }), { more: true });
+    const { access_token: token, scope } = (await (
+      await t.exchange(t.codeOf(approved), verifier)
+    ).json()) as any;
+    expect(scope).toBe(listScopes);
+    expect(await names(t, token)).toHaveLength(23);
+    expect(await t.call(token, 'list_semesters')).toHaveProperty('error');
   });
 
   it('with it: every tool, and refreshing keeps it', async () => {
     const t = await connectorApp();
     const { access_token, refresh_token, scope } = await t.connect('owner', 'write', true);
     expect(scope).toBe(allScopes);
-    expect(await names(t, access_token)).toHaveLength(23);
+    expect(await names(t, access_token)).toHaveLength(35);
     expect((await (await t.refresh(refresh_token)).json()) as any).toMatchObject({ scope: allScopes });
   });
 });

@@ -259,7 +259,7 @@ Two types, a task can mix both:
 - **Off by default:** without `MCP_PUBLIC_URL` the new addresses don't exist. Friends on the same server notice nothing either way.
 - **Sign-in:** OAuth 2.1 with PKCE on the server's own page (English and Arabic), with the Taskwise username and password and the choice Read only or Read and change. Only Claude, Claude Code and (since M25) a local AI bot are known as clients. Tokens are stored as hashes; a password change, pausing, removing and the disconnect page end access at once.
 - **Encrypted accounts are refused**, because the server can't read them.
-- **Lists (M33a, 2026-12-27):** series, anime, films and Watch later, with 9 more tools (3 read, 6 that change). Maintainer's choice: the sign-in page asks with a box of its own, "Lists too" (scopes `lists:read` and `lists:write`), so connections from before keep only the tasks until they are connected again. The program has to ask for the scopes, also the local AI's. Semesters come in M33b with a scope of their own behind the same box. Photos, colours, the order by hand and old checklists' ticks stay in the app.
+- **Lists (M33a, 2026-12-27):** series, anime, films and Watch later, with 9 more tools (3 read, 6 that change). Maintainer's choice: the sign-in page asks with a box, "Lists and semesters too" (for the lists the scopes `lists:read` and `lists:write`), so connections from before keep only the tasks until they are connected again. The program has to ask for the scopes, also the local AI's. **Semesters (M33b, 2026-12-27):** 12 more tools (3 read, 9 that change) for semesters, subjects, class times, attendance, exams and grades, with scopes of their own (`semesters:read`, `semesters:write`) behind the same box, which always names exactly what the program asks for. New ones start from the person's Lesson defaults. Photos, colours, the order by hand and old checklists' ticks stay in the app.
 - 14 tools for tasks: 4 read (`get_overview`, `list_tasks`, `get_task`, `list_categories_and_tags`) and 10 that change. Completing a repeating task makes the same next copy, with the same ids, as the apps.
 - **Connected assistants (M30):** Settings → Sync lists the account's connections (Claude or Local AI, read only or read and change, last used) and ends one. The row shows only where the connector is on and open to the account; on an encrypted account the page says why nothing can connect.
 - Packages: `@modelcontextprotocol/server` 2.4.0 (2.5 and 2.6 were under two weeks old) and `zod` 4.6.7.
@@ -496,13 +496,17 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-27, M33a lists for Claude)
-- **Status for a new chat:** M26 to M35 are approved, one or two pull requests each (see the M26 entry below). M26, M27 and M29 to M32 are merged (2026-12-27). M28 and M33a are built; M33a stands on M28.
+### Where we left off (2026-12-27, M33b semesters for Claude)
+- **Status for a new chat:** M26 to M35 are approved, one or two pull requests each (see the M26 entry below). M26, M27 and M29 to M32 are merged (2026-12-27). M28, M33a and M33b are built and stand on each other in that order; the maintainer merges them.
+- **M33, second half:** section 3.17, "Semesters". No migration and no new package. The rules are in `server/src/mcp/lessons.ts` and checked against the app's with `shared/test/fixtures/lessons.json`; the live test goes through the real app and the real server in both directions.
+- **Checked on the Fedora laptop:** 1020 app tests pass, 9 are skipped. 482 shared tests pass, 11 are skipped. 637 server tests pass, 7 are skipped. The live test passes. None fail. The analyzer is clean. Pictures of the sign-in page and of Connected assistants (all four designs), in English and Arabic, were looked at.
+- **Not checked:** Claude itself, or a local AI bot, with the new permission.
+- **For the maintainer:** after merging, disconnect Claude under Settings → Sync → Connected assistants and connect it again with the box ticked. The local AI bot's program has to ask for the new scopes.
+- **Next:** M34, the Windows installer.
+
+### Earlier (2026-12-27, M33a lists for Claude)
 - **M33, first half:** section 3.17, "Lists". No migration and no new package. The rules are in `server/src/mcp/lists.ts` and checked against the app's with `shared/test/fixtures/lists.json`; the live test goes through the real app and the real server in both directions.
 - **Checked on the Fedora laptop:** 1018 app tests pass, 8 are skipped. 463 shared tests pass, 11 are skipped. 602 server tests pass, 7 are skipped. The live test passes. None fail. The analyzer is clean. Pictures of the sign-in page and of Connected assistants (all four designs), in English and Arabic, were looked at.
-- **Not checked:** Claude itself, or a local AI bot, with the new permission.
-- **For the maintainer:** after merging M33b too, disconnect Claude under Settings → Sync → Connected assistants and connect it again with the box ticked.
-- **Next:** M33b, semesters for Claude.
 
 ### Earlier (2026-12-27, M28 add a device)
 - **M28:** section 3.19. **Migration 13** adds the table `device_links` and changes nothing else (`migrations.test.ts` compares every other table before and after). New package in the app: `qr` 4.0.1 (pure Dart, by a Dart team member), which only makes the pattern; the app draws it.
@@ -681,7 +685,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M30 Reminders and assistants | ✅ Built, not released | 2026-12-27 | Connected assistants in Settings → Sync, with Disconnect; Android's background sync every 15 minutes; Done and Snooze on browser reminders; tasks Claude adds ring in the browser without a device syncing first. |
 | M31 Import | ✅ Built, not released | 2026-12-27 | Tasks from Todoist, Google Tasks and calendar files, with a preview and Undo; importing twice adds nothing twice. |
 | M32 Order, links and shortcuts | ✅ Built, not released | 2026-12-27 | "My order" by dragging, synced; links in notes open; keyboard shortcuts in Classic and Slate; dragging in the calendar with a finger; location reminders that ring once, or only at certain hours. |
-| M33 Lists for Claude | 🔨 First half built | 2026-12-27 | Claude and a local AI can use series, anime, films and Watch later lists, if the person ticks "Lists too" when connecting; new episodes ring in the browser without a device syncing first. |
+| M33 Lists for Claude | ✅ Built, not released | 2026-12-27 | Claude and a local AI can use series, films and Watch later lists, and semesters with classes, attendance and grades, if the person ticks the box for it when connecting; new episodes, classes and exams ring in the browser without a device syncing first. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

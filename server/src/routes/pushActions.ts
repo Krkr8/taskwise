@@ -94,7 +94,7 @@ async function complete(
           isCurrent(ref, task, await records.ofTasks('reminder', [task.id]), item.timeZone);
         if (task.recurrenceRule !== null && !(await isDue())) return undefined;
         await records.write((await completion(records, record)).changes);
-        return [...records.changedTasks];
+        return [...records.changed.tasks];
       },
     );
   } catch (error) {

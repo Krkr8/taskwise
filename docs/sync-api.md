@@ -131,9 +131,9 @@ Claude and a local AI bot connect through the server's [connector](claude-connec
 - `GET /assistants` lists the account's connections that still work, the newest first, and the address to type into Claude:
   ```json
   { "url": "https://tasks.example.com/mcp",
-    "assistants": [ { "id": "…", "app": "claude", "canWrite": true, "canReadLists": false, "createdAt": "…", "lastUsedAt": null } ] }
+    "assistants": [ { "id": "…", "app": "claude", "canWrite": true, "canReadLists": false, "canReadSemesters": false, "createdAt": "…", "lastUsedAt": null } ] }
   ```
-  `app` is `claude` or `localAi`. `canReadLists` (since M33) says whether it may use the Lists tab too; an older server leaves it out.
+  `app` is `claude` or `localAi`. `canReadLists` and `canReadSemesters` (since M33) say whether it may use the lists and the semesters too; an older server leaves them out.
 - `DELETE /assistants/{id}` ends one at once and answers `{}`, also when it had ended already.
 - `404 assistants_off` when the connector is off or not open to this account. `account.assistants` in the answer of `GET /sync?include=account` is `true` when it is on, and missing otherwise, so the app knows whether to show the page.
 

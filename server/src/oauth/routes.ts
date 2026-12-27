@@ -24,9 +24,10 @@ import {
   pageHeaders,
   pageTexts,
   signInPage,
+  type Offer,
   type PageMessage,
 } from './pages.js';
-import { accessLifeMs, listScopes, OAuthStore, scopes, type Tokens } from './store.js';
+import { accessLifeMs, extraScopes, OAuthStore, scopes, type Tokens } from './store.js';
 
 const maxFormBytes = 64 * 1024;
 
@@ -85,7 +86,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     options: {
       username?: string;
       access?: 'read' | 'write';
-      lists?: boolean;
+      more?: boolean;
       message?: PageMessage;
     } = {},
     status: 200 | 400 | 403 | 429 = 200,
@@ -99,7 +100,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
         redirectHost: new URL(request.client.redirectUri).host,
         hidden: request.hidden,
         canWrite: request.scope.includes('tasks:write'),
-        offerLists: request.scope.includes('lists:read'),
+        offers: offersOf(request.scope),
         ...options,
       }),
       status,
@@ -154,21 +155,21 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
       if (request.error !== undefined) return back(c, request, { error: request.error });
       if (form.get('decision') === 'deny') return back(c, request, { error: 'access_denied' });
       const access = form.get('access');
-      const lists = form.get('lists') === 'yes';
+      const more = form.get('more') === 'yes';
       const username = form.get('username') ?? '';
       if (access !== 'read' && access !== 'write') {
-        return showSignIn(c, request, { username, lists, message: 'choose' }, 400);
+        return showSignIn(c, request, { username, more, message: 'choose' }, 400);
       }
 
       const signedIn = await signIn(c, deps, username, form.get('password') ?? '');
       if ('retryAfter' in signedIn) {
-        return showSignIn(c, request, { username, access, lists, message: 'rate_limited' }, 429, {
+        return showSignIn(c, request, { username, access, more, message: 'rate_limited' }, 429, {
           'Retry-After': signedIn.retryAfter,
         });
       }
       const { account } = signedIn;
       if (!account) {
-        return showSignIn(c, request, { username, access, lists, message: 'wrong_password' }, 403);
+        return showSignIn(c, request, { username, access, more, message: 'wrong_password' }, 403);
       }
       const store = storeOf(c);
       const refused = account.removedAt !== null
@@ -183,7 +184,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
       if (refused) return showMessage(c, refused, 403, appOf(request.clientId));
 
       const scope = request.scope.filter(
-        (s) => (access === 'write' || s.endsWith(':read')) && (lists || !listScopes.includes(s)),
+        (s) => (access === 'write' || s.endsWith(':read')) && (more || !extraScopes.includes(s)),
       );
       if (scope.length === 0) return back(c, request, { error: 'invalid_scope' });
       const code = await store.approve(account, {
@@ -197,6 +198,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
         client: request.client.name,
         write: scope.includes('tasks:write'),
         lists: scope.includes('lists:read'),
+        semesters: scope.includes('semesters:read'),
       });
       return back(c, request, { code });
     })
@@ -282,6 +284,13 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
     });
 }
 
+/** What the box on the sign-in page adds to the tasks, if the program asks for any of it. */
+function offersOf(scope: readonly string[]): Offer | undefined {
+  const lists = scope.includes('lists:read');
+  const semesters = scope.includes('semesters:read');
+  return lists ? (semesters ? 'both' : 'lists') : semesters ? 'semesters' : undefined;
+}
+
 /** A checked request for access. With [error], the client made a mistake it should hear about. */
 interface Authorization {
   readonly client: OAuthClient;
@@ -322,8 +331,8 @@ function readAuthorization(
   const codeChallenge = params.get('code_challenge') ?? '';
   const asked = (params.get('scope') ?? '').split(' ').filter(Boolean);
   const all = scopes.filter((s) => asked.length === 0 || asked.includes(s));
-  // The lists come only on top of the tasks.
-  const scope = all.includes('tasks:read') ? all : all.filter((s) => !listScopes.includes(s));
+  // The rest comes only on top of the tasks.
+  const scope = all.includes('tasks:read') ? all : all.filter((s) => !extraScopes.includes(s));
   const error =
     params.get('response_type') !== 'code'
       ? 'unsupported_response_type'

@@ -26,7 +26,7 @@ async function twoPeople() {
   const t = await connectorApp();
   const friendId = await t.addAccount('Friend');
   const at = new Date(t.clock.now).toISOString();
-  /** A series and a Watch later list; with [more], also some under ids that only the owner has. */
+  /** A series, a Watch later list and a semester; with [more], also some under ids that only the owner has. */
   const lists = (who: string, more: boolean) =>
     ['', ...(more ? ['owner-'] : [])].flatMap((prefix) => [
       { type: 'list', record: record(`${prefix}shows`, at, { name: `${who} shelf`, type: 'series' }) },
@@ -35,6 +35,18 @@ async function twoPeople() {
         type: 'listItem',
         record: record(`${prefix}show`, at, { listId: `${prefix}shows`, title: `${who} show`, notes: `${who} notes`, createdAt: at }),
       },
+      { type: 'semester', record: record(`${prefix}semester`, at, { name: `${who} semester`, start: '2026-10-01', end: '2027-01-31' }) },
+      {
+        type: 'subject',
+        record: record(`${prefix}subject`, at, {
+          semesterId: `${prefix}semester`,
+          name: `${who} subject`,
+          notes: `${who} notes`,
+          classTimes: [{ id: 'slot', weekday: 1, start: 600, end: 690, room: `${who} room` }],
+        }),
+      },
+      { type: 'classMark', record: record(`${prefix}mark`, at, { subjectId: `${prefix}subject`, date: '2026-11-02', slotId: 'slot', state: 'absent' }) },
+      { type: 'gradeItem', record: record(`${prefix}grade`, at, { subjectId: `${prefix}subject`, name: `${who} grade`, fullMark: 10, date: '2026-11-03' }) },
       { type: 'listItem', record: record(`${prefix}entry`, at, { listId: `${prefix}later`, title: `${who} entry`, createdAt: at }) },
       {
         type: 'listPart',
@@ -177,6 +189,53 @@ const attempts: Record<string, { args: object; refused: boolean }[]> = {
     { args: { kind: 'item', id: 'show' }, refused: false },
     { args: { kind: 'watch_later_list', id: 'later' }, refused: false },
   ],
+  list_semesters: [{ args: {}, refused: false }],
+  get_subject: [
+    { args: { subject_id: 'owner-subject' }, refused: true },
+    { args: { subject_id: 'subject' }, refused: false },
+  ],
+  list_classes: [
+    { args: {}, refused: false },
+    { args: { subject_id: 'owner-subject' }, refused: true },
+    { args: { semester_id: 'owner-semester' }, refused: true },
+  ],
+  create_semester: [{ args: { name: 'mine', start: '2026-10-01', end: '2027-01-31' }, refused: false }],
+  update_semester: [
+    { args: { semester_id: 'owner-semester', name: 'taken' }, refused: true },
+    { args: { semester_id: 'semester', name: 'mine' }, refused: false },
+  ],
+  create_subject: [
+    { args: { semester_id: 'owner-semester', name: 'mine' }, refused: true },
+    { args: { semester_id: 'semester', name: 'mine' }, refused: false },
+  ],
+  update_subject: [
+    { args: { subject_id: 'owner-subject', name: 'taken' }, refused: true },
+    { args: { subject_id: 'subject', name: 'mine' }, refused: false },
+  ],
+  mark_class: [
+    { args: { subject_id: 'owner-subject', date: '2026-11-02', mark: 'attended' }, refused: true },
+    { args: { subject_id: 'subject', date: '2026-11-02', mark: 'attended' }, refused: false },
+  ],
+  create_grade_item: [
+    { args: { subject_id: 'owner-subject', name: 'mine', full_mark: 5 }, refused: true },
+    { args: { subject_id: 'subject', name: 'mine', full_mark: 5 }, refused: false },
+  ],
+  update_grade_item: [
+    { args: { grade_item_id: 'owner-grade', score: 1 }, refused: true },
+    { args: { grade_item_id: 'grade', score: 1 }, refused: false },
+  ],
+  delete_semester_entry: [
+    { args: { kind: 'semester', id: 'owner-semester' }, refused: true },
+    { args: { kind: 'subject', id: 'owner-subject' }, refused: true },
+    { args: { kind: 'grade_item', id: 'owner-grade' }, refused: true },
+    { args: { kind: 'semester', id: 'semester' }, refused: false },
+  ],
+  restore_semester_entry: [
+    { args: { kind: 'semester', id: 'owner-semester' }, refused: true },
+    { args: { kind: 'subject', id: 'owner-subject' }, refused: true },
+    { args: { kind: 'grade_item', id: 'owner-grade' }, refused: true },
+    { args: { kind: 'semester', id: 'semester' }, refused: false },
+  ],
   restore_list_entry: [
     { args: { kind: 'item', id: 'owner-show' }, refused: true },
     { args: { kind: 'watch_later_list', id: 'owner-later' }, refused: true },
@@ -201,7 +260,7 @@ describe('a connector only ever touches the account that signed in', () => {
         const shown = JSON.stringify(answer).replaceAll(/"name":"owner (tag|secret category|secret later)"/g, (name) =>
           JSON.stringify(args).includes(name.slice(8)) ? '' : name,
         );
-        expect(shown, label).not.toMatch(/owner (task|notes|step|tag|category|secret|show|shelf|later|entry)/);
+        expect(shown, label).not.toMatch(/owner (task|notes|step|tag|category|secret|show|shelf|later|entry|semester|subject|room|grade)/);
         expect(await t.everything(1), label).toEqual(before);
       }
     }

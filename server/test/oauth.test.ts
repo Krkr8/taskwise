@@ -76,7 +76,7 @@ describe('discovery', () => {
       expect(await response.json()).toMatchObject({
         resource,
         authorization_servers: [publicUrl],
-        scopes_supported: ['tasks:read', 'tasks:write', 'lists:read', 'lists:write'],
+        scopes_supported: ['tasks:read', 'tasks:write', 'lists:read', 'lists:write', 'semesters:read', 'semesters:write'],
       });
     }
   });
@@ -388,10 +388,10 @@ describe('tokens', () => {
     expect(await error(await t.refresh(tokens.refresh_token, { scope: 'tasks:read tasks:write' }))).toEqual([400, 'invalid_scope']);
   });
 
-  it('a refresh that also names the lists goes on with what was allowed', async () => {
+  it('a refresh that also names what came later goes on with what was allowed', async () => {
     const t = await connectorApp();
     const tokens = await t.connect();
-    const all = 'tasks:read tasks:write lists:read lists:write';
+    const all = 'tasks:read tasks:write lists:read lists:write semesters:read semesters:write';
     const response = await t.refresh(tokens.refresh_token, { scope: all });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ scope: 'tasks:read tasks:write' });

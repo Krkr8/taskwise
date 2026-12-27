@@ -195,6 +195,22 @@ export async function replacePlan(
   );
 }
 
+/** The task ids planned for [device] that begin with one of [prefixes]. */
+export async function plannedTaskIds(
+  db: Client,
+  device: DeviceRef,
+  prefixes: readonly string[],
+): Promise<string[]> {
+  if (prefixes.length === 0) return [];
+  const result = await db.execute({
+    sql: `SELECT DISTINCT task_id FROM push_items WHERE account_id = ? AND device_id = ?
+            AND EXISTS (SELECT 1 FROM json_each(?)
+                        WHERE substr(push_items.task_id, 1, length(value)) = value)`,
+    args: [device.accountId, device.id, JSON.stringify(prefixes)],
+  });
+  return result.rows.map((row) => String(row['task_id']));
+}
+
 /** The texts of the reminders planned for [device], the latest first. */
 export async function plannedBodies(db: Client, device: DeviceRef): Promise<string[]> {
   const result = await db.execute({

@@ -2,9 +2,9 @@ import { z } from 'zod';
 
 import { ToolError, type AccountRecords, type RecordChange } from '../account_records.js';
 import { cleanName } from '../edits.js';
+import { deleteEntry, restoreEntry } from '../entries.js';
 import { newId } from '../ids.js';
 import {
-  deleteEntry,
   ensureShelf,
   episodeWatched,
   itemDetails,
@@ -14,7 +14,6 @@ import {
   Parts,
   progressAllWatched,
   readLists,
-  restoreEntry,
   statuses,
   storedKind,
   storedStatus,
