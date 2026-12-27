@@ -2,6 +2,7 @@ import '../models/enums.dart';
 import '../models/place.dart';
 import '../models/reminder.dart';
 import '../models/task.dart';
+import 'location_plan.dart' show hasRung;
 import 'push_plan.dart';
 
 /// A location reminder at a saved place, for a web device: a web page can't
@@ -36,7 +37,9 @@ const maxPlacePlanItems = 200;
 
 /// The location reminders of one web device ([notifiesDevice] says which
 /// tasks notify on it): open tasks at **saved** places. A spot picked on the
-/// map for one task has no Shortcut, so it's left out.
+/// map for one task has no Shortcut, so it's left out, and so is a reminder
+/// that rings only once and did. The hours aren't in the plan: the server
+/// reads them from the reminder itself (server/src/push/places.ts).
 List<PlacePlanItem> buildPlacePlan({
   required Iterable<Task> tasks,
   required Iterable<Reminder> reminders,
@@ -55,7 +58,7 @@ List<PlacePlanItem> buildPlacePlan({
   // Sorted by id, so that the same data always makes the same list.
   final items = <String, PlacePlanItem>{};
   for (final r in reminders) {
-    if (r.deleted || r.kind != ReminderKind.location) continue;
+    if (r.deleted || r.kind != ReminderKind.location || hasRung(r)) continue;
     final task = open[r.taskId];
     final place = placesById[r.placeId];
     if (task == null || place == null) continue;

@@ -2,6 +2,7 @@ package io.github.krkr8.taskwise_android
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Calendar
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.max
@@ -35,6 +36,14 @@ data class GeofenceEntry(
   val notificationId: Int,
   /** The notification's buttons: action id to label (Done, Snooze …). */
   val actions: List<Pair<String, String>> = emptyList(),
+  /**
+   * Set for a reminder that rings only once: when it was last saved (ms).
+   * It's finished as soon as it fired after that.
+   */
+  val onceSince: Long? = null,
+  /** The hours it may fire at, in minutes after midnight; null: any. */
+  val fromMinutes: Int? = null,
+  val untilMinutes: Int? = null,
 ) {
   fun toJson(): JSONObject = JSONObject()
     .put("id", id).put("latitude", latitude).put("longitude", longitude)
@@ -45,6 +54,8 @@ data class GeofenceEntry(
       "actions",
       JSONArray(actions.map { JSONObject().put("id", it.first).put("title", it.second) }),
     )
+    // `put` with null leaves the key out.
+    .put("onceSince", onceSince).put("fromMinutes", fromMinutes).put("untilMinutes", untilMinutes)
 
   companion object {
     /** From Dart's map (or the saved JSON); null when something is missing. */
@@ -66,6 +77,9 @@ data class GeofenceEntry(
           val actionId = a["id"] as? String ?: return@mapNotNull null
           actionId to (a["title"] as? String ?: actionId)
         },
+        onceSince = (map["onceSince"] as? Number)?.toLong(),
+        fromMinutes = (map["fromMinutes"] as? Number)?.toInt(),
+        untilMinutes = (map["untilMinutes"] as? Number)?.toInt(),
       )
     }
 
@@ -166,6 +180,28 @@ object GeofenceDecider {
     return now - last < DEBOUNCE_MS
   }
 
+  /**
+   * Whether a reminder for the hours [from] to [until] may fire at [minute]
+   * (`ringsAtMinute` in shared/lib/src/logic/location_plan.dart).
+   */
+  fun ringsAtMinute(from: Int?, until: Int?, minute: Int): Boolean {
+    if (from == null || until == null || from == until) return true
+    return if (from < until) minute in from until until else minute >= from || minute < until
+  }
+
+  /** Minutes after midnight on this phone's clock. */
+  fun localMinute(now: Long): Int {
+    val time = Calendar.getInstance().apply { timeInMillis = now }
+    return time.get(Calendar.HOUR_OF_DAY) * 60 + time.get(Calendar.MINUTE)
+  }
+
+  /** Outside its hours, or a once-reminder that already fired: stays silent. */
+  private fun mayRing(entry: GeofenceEntry, state: GeofenceState, now: Long): Boolean {
+    val last = state.lastFired
+    if (entry.onceSince != null && last != null && last > entry.onceSince) return false
+    return ringsAtMinute(entry.fromMinutes, entry.untilMinutes, localMinute(now))
+  }
+
   /** Feeds one precise fix for a reminder being checked for [check]. */
   fun evaluate(
     entry: GeofenceEntry,
@@ -184,7 +220,7 @@ object GeofenceDecider {
           GeofenceVerdict.PENDING
         } else if (!inside) {
           GeofenceVerdict.PENDING
-        } else if (fireArrive(state, now)) {
+        } else if (fireArrive(entry, state, now)) {
           GeofenceVerdict.FIRE
         } else {
           GeofenceVerdict.SETTLED
@@ -196,7 +232,7 @@ object GeofenceDecider {
           GeofenceVerdict.SETTLED
         } else if (!outside) {
           GeofenceVerdict.PENDING
-        } else if (fireLeave(state, now)) {
+        } else if (fireLeave(entry, state, now)) {
           GeofenceVerdict.FIRE
         } else {
           // Not in the place yet (e.g. walking towards it): keep watching.
@@ -214,7 +250,7 @@ object GeofenceDecider {
           GeofenceVerdict.SETTLED
         } else if (!outside) {
           GeofenceVerdict.PENDING
-        } else if (fireLeave(state, now)) {
+        } else if (fireLeave(entry, state, now)) {
           GeofenceVerdict.FIRE
         } else {
           GeofenceVerdict.SETTLED
@@ -229,20 +265,24 @@ object GeofenceDecider {
       state.armed = true
       return false
     }
-    return fireLeave(state, now)
+    return fireLeave(entry, state, now)
   }
 
-  private fun fireArrive(state: GeofenceState, now: Long): Boolean {
+  // Outside the hours an arrival or a leave is used up without a reminder:
+  // someone who came home at noon isn't reminded at five.
+
+  private fun fireArrive(entry: GeofenceEntry, state: GeofenceState, now: Long): Boolean {
     if (!state.armed || debounced(state, now)) return false
     state.armed = false
+    if (!mayRing(entry, state, now)) return false
     state.lastFired = now
     return true
   }
 
-  private fun fireLeave(state: GeofenceState, now: Long): Boolean {
+  private fun fireLeave(entry: GeofenceEntry, state: GeofenceState, now: Long): Boolean {
     if (!state.wasInside) return false
     state.wasInside = false
-    if (debounced(state, now)) return false
+    if (debounced(state, now) || !mayRing(entry, state, now)) return false
     state.lastFired = now
     return true
   }

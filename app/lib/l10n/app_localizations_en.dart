@@ -1766,6 +1766,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locRemindWhen => 'Remind me when I';
 
   @override
+  String get locOnce => 'Only once';
+
+  @override
+  String get locRang => 'Has rung';
+
+  @override
+  String get locRangHint =>
+      'This reminder has rung. Save it to use it once more.';
+
+  @override
+  String get locHours => 'Certain hours';
+
+  @override
+  String locHoursFrom(String time) {
+    return 'From $time';
+  }
+
+  @override
+  String locHoursUntil(String time) {
+    return 'To $time';
+  }
+
+  @override
+  String locHoursUntilNextDay(String time) {
+    return 'To $time the next day';
+  }
+
+  @override
+  String locHoursRange(String from, String until) {
+    return '$from – $until';
+  }
+
+  @override
+  String get locHoursHint =>
+      'Arriving or leaving at other times doesn\'t remind you.';
+
+  @override
+  String get locHoursSame => 'Choose two different times.';
+
+  @override
   String get locSaveAsPlace => 'Save as a place';
 
   @override
@@ -1928,6 +1968,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shortcutTroubleQuiet =>
       'It ran, but nothing came: check that an open task has a reminder for this place, and that Focus is off. Taskwise reminds you once, then stays quiet for 30 minutes.';
+
+  @override
+  String get shortcutTroubleLimits =>
+      'On an encrypted account your server can\'t read \"Only once\" and \"Certain hours\", so this iPhone is reminded at every visit.';
 
   @override
   String get shortcutTroubleOwn =>

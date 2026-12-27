@@ -2900,6 +2900,66 @@ abstract class AppLocalizations {
   /// **'Remind me when I'**
   String get locRemindWhen;
 
+  /// No description provided for @locOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Only once'**
+  String get locOnce;
+
+  /// No description provided for @locRang.
+  ///
+  /// In en, this message translates to:
+  /// **'Has rung'**
+  String get locRang;
+
+  /// No description provided for @locRangHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This reminder has rung. Save it to use it once more.'**
+  String get locRangHint;
+
+  /// No description provided for @locHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Certain hours'**
+  String get locHours;
+
+  /// No description provided for @locHoursFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {time}'**
+  String locHoursFrom(String time);
+
+  /// No description provided for @locHoursUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'To {time}'**
+  String locHoursUntil(String time);
+
+  /// No description provided for @locHoursUntilNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'To {time} the next day'**
+  String locHoursUntilNextDay(String time);
+
+  /// No description provided for @locHoursRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {until}'**
+  String locHoursRange(String from, String until);
+
+  /// No description provided for @locHoursHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Arriving or leaving at other times doesn\'t remind you.'**
+  String get locHoursHint;
+
+  /// No description provided for @locHoursSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different times.'**
+  String get locHoursSame;
+
   /// No description provided for @locSaveAsPlace.
   ///
   /// In en, this message translates to:
@@ -3175,6 +3235,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It ran, but nothing came: check that an open task has a reminder for this place, and that Focus is off. Taskwise reminds you once, then stays quiet for 30 minutes.'**
   String get shortcutTroubleQuiet;
+
+  /// No description provided for @shortcutTroubleLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'On an encrypted account your server can\'t read \"Only once\" and \"Certain hours\", so this iPhone is reminded at every visit.'**
+  String get shortcutTroubleLimits;
 
   /// No description provided for @shortcutTroubleOwn.
   ///

@@ -47,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -113,6 +113,16 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.tasks, schema.tasks.position);
         // Pull everything again: another device may have put tasks in order
         // already, and this one dropped the field it didn't know.
+        await customStatement(
+          "UPDATE settings SET value = '0' WHERE id = 'sync_seq'",
+        );
+      },
+      from10To11: (m, schema) async {
+        await m.addColumn(schema.reminders, schema.reminders.once);
+        await m.addColumn(schema.reminders, schema.reminders.rangAt);
+        await m.addColumn(schema.reminders, schema.reminders.fromMinutes);
+        await m.addColumn(schema.reminders, schema.reminders.untilMinutes);
+        // As above, for the reminders' new fields.
         await customStatement(
           "UPDATE settings SET value = '0' WHERE id = 'sync_seq'",
         );

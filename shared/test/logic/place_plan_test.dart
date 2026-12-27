@@ -18,6 +18,8 @@ Reminder at(
   LocationTrigger? trigger = LocationTrigger.arrive,
   String? id,
   bool deleted = false,
+  bool once = false,
+  DateTime? rangAt,
 }) => Reminder(
   id: id ?? 'r-$taskId',
   taskId: taskId,
@@ -26,6 +28,8 @@ Reminder at(
   latitude: placeId == null ? 33.3 : null,
   longitude: placeId == null ? 44.4 : null,
   trigger: trigger,
+  once: once,
+  rangAt: rangAt,
   deleted: deleted,
   updatedAt: _at,
 );
@@ -61,6 +65,11 @@ void main() {
       'title': 'Task a',
       'body': 'arrive Place home',
     });
+  });
+
+  test('a reminder that rings once is left out after it rang', () {
+    expect(plan([task('a')], [at('a', once: true)]), hasLength(1));
+    expect(plan([task('a')], [at('a', once: true, rangAt: _at)]), isEmpty);
   });
 
   test('a reminder without a trigger is for arriving', () {

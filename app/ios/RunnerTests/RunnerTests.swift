@@ -118,6 +118,72 @@ class GeofenceDeciderTests: XCTestCase {
     XCTAssertFalse(GeofenceDecider.exitUnconfirmed(entry: entry(arrive: false), state: &s, now: now))
   }
 
+  /// The same day at this time on this computer's clock.
+  private func at(_ hour: Int, _ minute: Int = 0) -> Date {
+    Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: now)!
+  }
+
+  func testOutsideItsHoursAVisitIsUsedUpSilently() {
+    var arrive = entry(arrive: true)
+    arrive.fromMinutes = 9 * 60
+    arrive.untilMinutes = 17 * 60
+    var s = GeofenceState(armed: true)
+    XCTAssertEqual(feed(arrive, &s, distance: 10, at: at(8, 59)), .settled)
+    XCTAssertNil(s.lastFired)
+    // Still there when the hours start: nothing.
+    XCTAssertEqual(feed(arrive, &s, distance: 10, at: at(9, 1)), .settled)
+    // The next arrival counts.
+    _ = feed(arrive, &s, distance: 200, at: at(9, 5))
+    XCTAssertEqual(feed(arrive, &s, distance: 10, at: at(9, 10)), .fire)
+
+    var leave = entry(arrive: false)
+    leave.fromMinutes = 9 * 60
+    leave.untilMinutes = 17 * 60
+    var l = GeofenceState(wasInside: true)
+    XCTAssertFalse(GeofenceDecider.exitUnconfirmed(entry: leave, state: &l, now: at(17)))
+    XCTAssertFalse(l.wasInside)
+    l.wasInside = true
+    XCTAssertTrue(GeofenceDecider.exitUnconfirmed(entry: leave, state: &l, now: at(16, 59)))
+  }
+
+  func testRingsAtMinute() {
+    func rings(_ from: Int?, _ until: Int?, _ minute: Int) -> Bool {
+      GeofenceDecider.ringsAtMinute(from: from, until: until, minute: minute)
+    }
+    XCTAssertTrue(rings(nil, nil, 0))
+    XCTAssertTrue(rings(540, nil, 0))
+    XCTAssertTrue(rings(540, 540, 0))
+    XCTAssertEqual([539, 540, 1019, 1020].map { rings(540, 1020, $0) }, [false, true, true, false])
+    // Past midnight: 22:00 to 6:00.
+    XCTAssertEqual(
+      [1319, 1320, 0, 359, 360].map { rings(1320, 360, $0) }, [false, true, true, true, false])
+  }
+
+  func testAOnceReminderFiresOnceUntilItIsSavedAgain() {
+    var e = entry(arrive: true)
+    e.onceSince = now.addingTimeInterval(-60)
+    var s = GeofenceState(armed: true)
+    XCTAssertEqual(feed(e, &s, distance: 10), .fire)
+    let later = now.addingTimeInterval(24 * 60 * 60)
+    _ = feed(e, &s, distance: 200, at: later)
+    XCTAssertEqual(feed(e, &s, distance: 10, at: later), .settled)
+    XCTAssertEqual(s.lastFired, now)
+    // Saved again after it fired.
+    e.onceSince = now.addingTimeInterval(60)
+    _ = feed(e, &s, distance: 200, at: later)
+    XCTAssertEqual(feed(e, &s, distance: 10, at: later), .fire)
+  }
+
+  /// Entries saved by a version without the limits still load.
+  func testEntriesWithoutTheLimitsLoad() throws {
+    let old = """
+      {"id":"r1","latitude":33.3,"longitude":44.4,"radius":30,"arrive":true,"title":"Buy bread",
+       "body":"You're at Home","payload":"{}","notificationId":1}
+      """
+    XCTAssertEqual(
+      try JSONDecoder().decode(GeofenceEntry.self, from: Data(old.utf8)), entry(arrive: true))
+  }
+
   func testOuterRadius() {
     XCTAssertEqual(GeofenceDecider.outerRadius(for: entry(arrive: true), maximum: 1000), 150)
     XCTAssertEqual(

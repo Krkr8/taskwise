@@ -33,6 +33,7 @@ You set this up once for each place. It takes about 5 minutes. (بالعربية
 
 - **The guide says "Not run yet" after you arrived.** On your iPhone, open **Settings → Privacy & Security → Location Services → Shortcuts** and allow your location. The iPhone also needs internet at that moment.
 - **It ran, but nothing came.** Check that an open task has a reminder for this place, that the task notifies this iPhone, and that Focus is off. After a reminder, Taskwise stays quiet for 30 minutes.
+- **It reminds you every time, although you chose "Only once" or "Certain hours".** Your server applies these two, and on an encrypted account it can't read them. An older Taskwise app on another device may also have dropped them: update it, then save the reminder again.
 - **You get an extra notification that the shortcut ran.** It comes from iOS. That's normal.
 - **You signed out of Taskwise.** That ends your links. Sign in, make a new link for each place, and paste it into the shortcut.
 

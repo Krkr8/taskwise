@@ -115,6 +115,64 @@ void main() {
     expect(action.fromLocation, isTrue);
   });
 
+  test('a reminder that rings only once is noted as rung and leaves the '
+      'phone', () async {
+    final task = await tasks.createTask(title: 'Buy bread');
+    final r = await reminders.addLocation(
+      task.id,
+      latitude: 33.3,
+      longitude: 44.4,
+      radiusMeters: 30,
+      trigger: LocationTrigger.arrive,
+      once: true,
+      fromMinutes: 9 * 60,
+      untilMinutes: 17 * 60,
+    );
+    final entry = (await apply()).single;
+    expect(entry.onceSince, r.updatedAt);
+    expect(entry.toMap()['onceSince'], r.updatedAt.millisecondsSinceEpoch);
+    expect((entry.fromMinutes, entry.untilMinutes), (540, 1020));
+
+    // It rang before it was saved like this: that doesn't count.
+    platform.rang = {r.id: r.updatedAt.subtract(const Duration(hours: 1))};
+    expect(await apply(), hasLength(1));
+
+    final rangAt = r.updatedAt.add(const Duration(hours: 1));
+    platform.rang = {r.id: rangAt};
+    expect(await apply(), isEmpty);
+    final noted = (await reminders.watchLocationForTask(task.id).first).single;
+    expect(noted.rangAt, rangAt);
+    // Just after the reminder's own stamp, so a change made meanwhile on
+    // another device wins over the note.
+    expect(noted.updatedAt, r.updatedAt.add(const Duration(milliseconds: 1)));
+
+    // Saved again: it rings once more.
+    clock.advance(const Duration(hours: 2));
+    await reminders.updateLocation(
+      r.id,
+      latitude: 33.3,
+      longitude: 44.4,
+      radiusMeters: 30,
+      trigger: LocationTrigger.arrive,
+      once: true,
+    );
+    expect(await apply(), hasLength(1));
+  });
+
+  test('a reminder for every visit is never noted as rung', () async {
+    final task = await tasks.createTask(title: 'Buy bread');
+    final r = await reminders.addLocation(
+      task.id,
+      latitude: 33.3,
+      longitude: 44.4,
+      radiusMeters: 30,
+      trigger: LocationTrigger.arrive,
+    );
+    platform.rang = {r.id: r.updatedAt.add(const Duration(hours: 1))};
+    expect((await apply()).single.onceSince, isNull);
+    expect((await db.select(db.reminders).getSingle()).rangAt, isNull);
+  });
+
   test('skips tasks that don\'t notify on this phone', () async {
     final task = await tasks.createTask(title: 'Laptop only');
     await reminders.addLocation(

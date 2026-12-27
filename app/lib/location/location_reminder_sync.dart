@@ -53,6 +53,10 @@ class LocationPermissionNotifier extends Notifier<LocationPermission> {
 /// location reminders, places, "Notify on" targets and the language, and
 /// hands the planned entries to the [LocationPlatform] (debounced). Read it
 /// once (the app root does) to start it. Does nothing on desktop.
+///
+/// The phone rings without the app running, so this also asks it which
+/// reminders that ring only once have rung, and notes that
+/// ([Reminder.rangAt]) for the other devices.
 final locationReminderSyncProvider = Provider<LocationReminderSync>((ref) {
   final sync = LocationReminderSync(ref);
   ref.onDispose(sync.dispose);
@@ -67,6 +71,7 @@ class LocationReminderSync {
   static const _debounce = Duration(seconds: 1);
 
   Timer? _pending;
+  AppLifecycleListener? _lifecycle;
   List<NativeLocationEntry>? _sent;
   bool _disposed = false;
 
@@ -80,6 +85,8 @@ class LocationReminderSync {
       ..listen(placesProvider, (_, _) => schedule())
       ..listen(taskTargetsProvider, (_, _) => schedule())
       ..listen(appSettingsProvider, (_, _) => schedule());
+    // One may have rung while the app was away.
+    _lifecycle = AppLifecycleListener(onResume: schedule);
     schedule();
   }
 
@@ -94,6 +101,8 @@ class LocationReminderSync {
   /// false while the data is still loading.
   Future<bool> apply() async {
     if (_disposed || !_platform.supported) return false;
+    final rang = await _noteRang();
+    if (_disposed) return false;
     final entries = _ref.read(taskEntriesProvider).value;
     final reminders = _ref.read(locationRemindersProvider).value;
     final places = _ref.read(placesProvider).value;
@@ -106,7 +115,7 @@ class LocationReminderSync {
     };
     final plan = planLocationReminders(
       tasks: tasks.values,
-      reminders: reminders,
+      reminders: reminders.where((r) => !rang.contains(r.id)),
       places: places,
     );
     final l10n = lookupAppLocalizations(
@@ -125,6 +134,28 @@ class LocationReminderSync {
     await _platform.setEntries(native);
     _sent = native;
     return true;
+  }
+
+  /// Notes the reminders that ring only once and did so since they were
+  /// saved; returns their ids.
+  Future<Set<String>> _noteRang() async {
+    final once = [
+      for (final r
+          in _ref.read(locationRemindersProvider).value ?? const <Reminder>[])
+        if (r.once && r.rangAt == null) r,
+    ];
+    if (once.isEmpty) return const {};
+    final rang = await _platform.lastRang();
+    if (_disposed) return const {};
+    final repo = _ref.read(reminderRepositoryProvider);
+    final noted = <String>{};
+    for (final r in once) {
+      final at = rang[r.id];
+      if (at == null || !at.isAfter(r.updatedAt)) continue;
+      noted.add(r.id);
+      await repo.markRang(r, at);
+    }
+    return noted;
   }
 
   static NativeLocationEntry _native(
@@ -155,6 +186,9 @@ class LocationReminderSync {
       ).encode(),
       notificationId: _stableId('loc:${e.reminderId}'),
       actions: actions,
+      onceSince: e.onceSince,
+      fromMinutes: e.fromMinutes,
+      untilMinutes: e.untilMinutes,
     );
   }
 
@@ -180,5 +214,6 @@ class LocationReminderSync {
   void dispose() {
     _disposed = true;
     _pending?.cancel();
+    _lifecycle?.dispose();
   }
 }

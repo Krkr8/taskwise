@@ -396,6 +396,10 @@ class TaskRepository extends RepositoryBase {
             radiusMeters: r.radiusMeters,
             trigger: r.trigger,
             label: r.label,
+            // Rings once for every copy, so [Reminder.rangAt] isn't copied.
+            once: r.once,
+            fromMinutes: r.fromMinutes,
+            untilMinutes: r.untilMinutes,
             updatedAt: at,
             updatedByDevice: deviceId,
           ),

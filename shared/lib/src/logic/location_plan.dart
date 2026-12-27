@@ -17,6 +17,9 @@ final class LocationReminderEntry {
     required this.radiusMeters,
     required this.trigger,
     this.placeName,
+    this.onceSince,
+    this.fromMinutes,
+    this.untilMinutes,
   });
 
   /// The reminder's id (also the monitored region's id on iOS).
@@ -32,6 +35,14 @@ final class LocationReminderEntry {
   /// dropped pin without a name.
   final String? placeName;
 
+  /// Set for a reminder that rings only once: it's finished as soon as it
+  /// rang after this moment (when it was last saved).
+  final DateTime? onceSince;
+
+  /// The hours it may ring at ([Reminder.fromMinutes]).
+  final int? fromMinutes;
+  final int? untilMinutes;
+
   @override
   bool operator ==(Object other) =>
       other is LocationReminderEntry &&
@@ -42,7 +53,10 @@ final class LocationReminderEntry {
       other.longitude == longitude &&
       other.radiusMeters == radiusMeters &&
       other.trigger == trigger &&
-      other.placeName == placeName;
+      other.placeName == placeName &&
+      other.onceSince == onceSince &&
+      other.fromMinutes == fromMinutes &&
+      other.untilMinutes == untilMinutes;
 
   @override
   int get hashCode => Object.hash(
@@ -54,6 +68,9 @@ final class LocationReminderEntry {
     radiusMeters,
     trigger,
     placeName,
+    onceSince,
+    fromMinutes,
+    untilMinutes,
   );
 
   @override
@@ -72,8 +89,8 @@ const maxLocationRadius = 500;
 /// "Notify on"). Done and deleted tasks are skipped, and so are reminders
 /// whose saved place was deleted. A reminder that points to a saved place
 /// uses the place's current position, so moving "Home" moves its
-/// reminders. Location reminders fire every time while the task is open,
-/// so repeats need no special handling.
+/// reminders. A location reminder rings at every visit while the task is
+/// open; one that rings only once is skipped after it did.
 List<LocationReminderEntry> planLocationReminders({
   required Iterable<Task> tasks,
   required Iterable<Reminder> reminders,
@@ -89,7 +106,7 @@ List<LocationReminderEntry> planLocationReminders({
   };
   final entries = <LocationReminderEntry>[];
   for (final r in reminders) {
-    if (r.deleted || r.kind != ReminderKind.location) continue;
+    if (r.deleted || r.kind != ReminderKind.location || hasRung(r)) continue;
     final task = open[r.taskId];
     if (task == null) continue;
     final double latitude;
@@ -120,11 +137,30 @@ List<LocationReminderEntry> planLocationReminders({
         ),
         trigger: r.trigger ?? LocationTrigger.arrive,
         placeName: name,
+        onceSince: r.once ? r.updatedAt : null,
+        fromMinutes: r.fromMinutes,
+        untilMinutes: r.untilMinutes,
       ),
     );
   }
   entries.sort((a, b) => a.reminderId.compareTo(b.reminderId));
   return entries;
+}
+
+/// Whether [r] rings only once and already did.
+bool hasRung(Reminder r) => r.once && r.rangAt != null;
+
+/// Whether a reminder for the hours [from] to [until] (minutes after
+/// midnight) may ring at [minute]. Without both, or with the same time
+/// twice, it may at any hour; a start after the end goes past midnight.
+///
+/// The phones and the server have their own copies: `ringsAtMinute` in
+/// GeofenceEngine.kt, GeofenceDecider.swift and server/src/push/places.ts.
+bool ringsAtMinute(int? from, int? until, int minute) {
+  if (from == null || until == null || from == until) return true;
+  return from < until
+      ? minute >= from && minute < until
+      : minute >= from || minute < until;
 }
 
 /// Great-circle distance in metres between two points (haversine).

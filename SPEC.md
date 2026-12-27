@@ -127,7 +127,7 @@ Two types, a task can mix both:
 - Pick a place on a map (search address or drop a pin) or choose a saved place ("Home", "Work"...). Saved places are managed in settings.
 - Trigger: **On arrive**, **On leave** — chosen per reminder.
 - Radius: default **30 m**, adjustable per reminder (slider, e.g., 30–500 m).
-- Optional: only active during a time window / on certain days (nice to have).
+- Optional: ring only once, or only at certain hours (M32, section 3.22).
 - Location reminders are created/edited on any device (map picker works on desktop too) but **only fire on the iPhone**. Desktop shows them in the task with a location icon.
 
 **How location reminders work on iOS (important — implement this way):**
@@ -289,6 +289,11 @@ Two types, a task can mix both:
 - **Links:** web addresses in the notes of a task, a list item or a subject show as buttons under the text and open in the browser. Only http, https and `www.` addresses.
 - **Keyboard shortcuts** of Lapis work in Classic and Slate too: Ctrl+N, Ctrl+F, Ctrl+1 to 4, Esc.
 - **Calendar:** holding a finger on a task for half a second picks it up, to drop it on another day. A swipe still scrolls.
+- **Location reminders** ring at every visit, as before, or with two switches in the map picker:
+  - **Only once:** after it rang it stays in the task as "Has rung" and is no longer watched; saving it again uses it once more. A repeating task's next copy rings again.
+  - **Certain hours:** from one time to another in the device's own time, also past midnight. Arriving or leaving at other times is used up without a reminder: someone who came home at noon isn't reminded at five.
+  - Both are kept on Android, in the iPhone's (unreleased) native code, and by the server for the iPhone's Shortcut. On an encrypted account the server can't read them, so the Shortcut reminds at every visit; the guide says so.
+  - An app before 2.1.0 ignores both, and drops them when it changes the reminder.
 
 ### 3.6 Design
 - Simple and clean. Light and dark mode with a single accent color (user can pick from ~6 accents — nice to have).
@@ -480,13 +485,17 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-27, M32a order, links and shortcuts)
-- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are merged (2026-12-27). M30 (two pull requests), M31 and the first half of M32 are built and stand on each other; the maintainer merges them in order.
+### Where we left off (2026-12-27, M32b location reminders)
+- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are merged (2026-12-27). M30 (two pull requests), M31 and M32 (two pull requests) are built and stand on each other; the maintainer merges them in order.
 - **M28 (add a device) is built but not pushed:** its branch `m28-add-a-device` is only on the Windows PC. It has migration 13, so the backup comes first (`cd server && npm run backup` on the maintainer's Fedora machine, the migration on that copy, the row counts compared).
+- **M32, second half:** section 3.22, location reminders. The app's own database goes to schema 11 (`once`, `rang_at`, `from_minutes`, `until_minutes` on reminders); no server migration and no new package. An app that is updated pulls everything once more.
+- **Checked on the Fedora laptop:** 996 app tests pass, 6 are skipped. 442 shared tests pass, 11 are skipped. 539 server tests pass, 7 are skipped. The 26 Kotlin and 29 Swift tests and the walk simulator pass. None fail. The analyzer is clean. On the Android emulator, with a simulated position, an "Only once" reminder rang, showed "Has rung" after the app was opened, and stayed silent at the next visit; the database of an installed 1.10.0 was upgraded. Pictures of the picker and the task page in all four designs, in English and Arabic, were looked at. **Not tried** on a real phone, or with a real iPhone Shortcut.
+- **Next:** M33, lists for Claude.
+
+### Earlier (2026-12-27, M32a order, links and shortcuts)
 - **M32, first half:** section 3.22. The app's own database goes to schema 10 (`tasks.position`); no server migration and no new package. An app that is updated pulls everything once more.
 - **Also fixed:** in Lapis the shortcuts stopped working after a click outside a text field.
 - **Checked on the Fedora laptop:** 978 app tests pass, 6 are skipped. 437 shared tests pass, 11 are skipped. 531 server tests pass, 7 are skipped. None fail. The analyzer is clean. Pictures of the list and the links in all four designs, in English and Arabic, were looked at. Not tried on a real phone or with two real devices.
-- **Next:** M32, second half: location reminders that ring once, or only at certain hours.
 
 ### Earlier (2026-12-27, M31 import)
 - **M31:** section 3.21. No migration, no new package, and the server is unchanged. The readers are in `shared/lib/src/logic/task_import/`, adding and undoing in `app/lib/data/task_importer.dart`.
@@ -648,7 +657,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M29 Faster adding and finding | ✅ Built, not released | 2026-12-26 | Dates and times typed in quick add, English and Arabic, shown before the task is added (all designs); search in subtasks and tags and in any Arabic spelling; the calendar's add gives the default reminder. |
 | M30 Reminders and assistants | ✅ Built, not released | 2026-12-27 | Connected assistants in Settings → Sync, with Disconnect; Android's background sync every 15 minutes; Done and Snooze on browser reminders; tasks Claude adds ring in the browser without a device syncing first. |
 | M31 Import | ✅ Built, not released | 2026-12-27 | Tasks from Todoist, Google Tasks and calendar files, with a preview and Undo; importing twice adds nothing twice. |
-| M32 Order, links and shortcuts | 🔨 First half built | 2026-12-27 | "My order" by dragging, synced; links in notes open; keyboard shortcuts in Classic and Slate; dragging in the calendar with a finger. |
+| M32 Order, links and shortcuts | ✅ Built, not released | 2026-12-27 | "My order" by dragging, synced; links in notes open; keyboard shortcuts in Classic and Slate; dragging in the calendar with a finger; location reminders that ring once, or only at certain hours. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

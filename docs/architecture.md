@@ -185,6 +185,13 @@ moment it was made; `moveInOrder` usually changes only the moved task. `TaskRowL
 field like this needs a schema step that also sets `sync_seq` to 0: an app that was updated late pulls
 everything again and picks up the fields it dropped before (`RecordCodec.addsTo`).
 
+**Location reminders that ring once, or at certain hours (M32).** The rule is `ringsAtMinute` and
+`hasRung` in `shared/lib/src/logic/location_plan.dart`, with copies in `GeofenceEngine.kt`,
+`GeofenceDecider.swift` and `server/src/push/places.ts`: change them together. A phone rings without
+the app running, so `LocationReminderSync` asks it afterwards (`lastRang`) and notes `rangAt`, stamped
+just after the reminder itself so that a real change on another device wins. The phone also stays
+silent by itself once a reminder rang after `onceSince`.
+
 **Shortcuts.** `AppShortcuts` (`ui/shared/common/app_shortcuts.dart`) wraps the shells of Classic,
 Lapis and Slate; Brutal has its own in its task page.
 

@@ -212,7 +212,7 @@ describe('completing a repeating task', () => {
       child('taskTargetDevice', 'd1', { deviceId: 'phone' }),
       child('reminder', 'r1', { kind: 'time', minutesBeforeDue: 15, absoluteAt: null }),
       child('reminder', 'r2', { kind: 'time', minutesBeforeDue: null, absoluteAt: '2026-11-01T15:00:00.000Z' }),
-      child('reminder', 'r3', { kind: 'location', placeId: 'p1', radiusMeters: 150, trigger: 'arrive' }),
+      child('reminder', 'r3', { kind: 'location', placeId: 'p1', radiusMeters: 150, trigger: 'arrive', once: true, rangAt: '2026-10-31T09:00:00.000Z', fromMinutes: 540 }),
     ]);
     return { ...t, taskId, nextId: copy.nextId!, children: copy.children! };
   }
@@ -249,7 +249,11 @@ describe('completing a repeating task', () => {
     expect(reminders.find((r) => r.id === t.children['r/r1'])).toMatchObject({ minutesBeforeDue: 15, absoluteAt: null });
     // A week later, like the due date.
     expect(reminders.find((r) => r.kind === 'time' && r.absoluteAt)).toMatchObject({ absoluteAt: '2026-11-08T15:00:00.000Z' });
-    expect(reminders.find((r) => r.kind === 'location')).toMatchObject({ placeId: 'p1', trigger: 'arrive', radiusMeters: 150 });
+    expect(reminders.find((r) => r.kind === 'location')).toMatchObject({
+      placeId: 'p1', trigger: 'arrive', radiusMeters: 150,
+      // The copy rings again, once.
+      once: true, rangAt: null, fromMinutes: 540,
+    });
   });
 
   it('says that the repeat went on to the next copy', async () => {

@@ -51,7 +51,8 @@ class ReminderRepository extends RepositoryBase {
           .map((rows) => rows.map(toReminder).toList());
 
   /// Adds a location reminder at a saved place ([placeId]) or at a spot
-  /// ([latitude], [longitude], named by [label]).
+  /// ([latitude], [longitude], named by [label]). For [once] and the hours,
+  /// see [Reminder].
   Future<Reminder> addLocation(
     String taskId, {
     String? placeId,
@@ -60,6 +61,9 @@ class ReminderRepository extends RepositoryBase {
     String? label,
     required int radiusMeters,
     required LocationTrigger trigger,
+    bool once = false,
+    int? fromMinutes,
+    int? untilMinutes,
   }) async {
     final reminder = _location(
       id: newId(),
@@ -70,12 +74,16 @@ class ReminderRepository extends RepositoryBase {
       label: label,
       radiusMeters: radiusMeters,
       trigger: trigger,
+      once: once,
+      fromMinutes: fromMinutes,
+      untilMinutes: untilMinutes,
     );
     await _insert(reminder);
     return reminder;
   }
 
-  /// Replaces a location reminder's place, radius and trigger.
+  /// Replaces a location reminder's place, radius, trigger and limits. One
+  /// that rings once and did so will ring once more.
   Future<void> updateLocation(
     String id, {
     String? placeId,
@@ -84,6 +92,9 @@ class ReminderRepository extends RepositoryBase {
     String? label,
     required int radiusMeters,
     required LocationTrigger trigger,
+    bool once = false,
+    int? fromMinutes,
+    int? untilMinutes,
   }) async {
     final row = await (db.select(
       db.reminders,
@@ -100,6 +111,9 @@ class ReminderRepository extends RepositoryBase {
             label: label,
             radiusMeters: radiusMeters,
             trigger: trigger,
+            once: once,
+            fromMinutes: fromMinutes,
+            untilMinutes: untilMinutes,
           ),
         ),
       ),
@@ -115,6 +129,9 @@ class ReminderRepository extends RepositoryBase {
     String? label,
     required int radiusMeters,
     required LocationTrigger trigger,
+    bool once = false,
+    int? fromMinutes,
+    int? untilMinutes,
   }) {
     if (placeId == null && (latitude == null || longitude == null)) {
       throw ArgumentError('A place or a position is needed');
@@ -129,10 +146,33 @@ class ReminderRepository extends RepositoryBase {
       label: placeId == null ? label : null,
       radiusMeters: radiusMeters.clamp(minLocationRadius, maxLocationRadius),
       trigger: trigger,
+      once: once,
+      fromMinutes: fromMinutes,
+      untilMinutes: untilMinutes,
       updatedAt: now(),
       updatedByDevice: deviceId,
     );
   }
+
+  /// Notes that [r], which rings only once, rang at [at], unless it was
+  /// changed since it was read.
+  ///
+  /// Stamped just after [r] itself rather than now, so a real change made on
+  /// another device that this one hasn't pulled yet wins over this note.
+  Future<void> markRang(Reminder r, DateTime at) =>
+      (db.update(db.reminders)..where(
+            (row) =>
+                row.id.equals(r.id) &
+                row.updatedAt.equalsValue(r.updatedAt) &
+                row.rangAt.isNull() &
+                row.deleted.not(),
+          ))
+          .write(
+            edited(
+              RemindersCompanion(rangAt: Value(at.toUtc())),
+              at: r.updatedAt,
+            ),
+          );
 
   /// Adds "[minutes] before the due time" (0 = at the due time), unless the
   /// task already has that exact reminder.
@@ -217,6 +257,10 @@ class ReminderRepository extends RepositoryBase {
     radiusMeters: row.radiusMeters,
     trigger: row.trigger,
     label: row.label,
+    once: row.once,
+    rangAt: row.rangAt,
+    fromMinutes: row.fromMinutes,
+    untilMinutes: row.untilMinutes,
     updatedAt: row.updatedAt,
     deleted: row.deleted,
     updatedByDevice: row.updatedByDevice,
@@ -235,6 +279,10 @@ class ReminderRepository extends RepositoryBase {
         radiusMeters: Value(r.radiusMeters),
         trigger: Value(r.trigger),
         label: Value(r.label),
+        once: Value(r.once),
+        rangAt: Value(r.rangAt),
+        fromMinutes: Value(r.fromMinutes),
+        untilMinutes: Value(r.untilMinutes),
         updatedAt: r.updatedAt,
         deleted: Value(r.deleted),
         updatedByDevice: Value(r.updatedByDevice),

@@ -56,6 +56,10 @@ const newReminder = (records: AccountRecords, taskId: string, minutes: number): 
     radiusMeters: null,
     trigger: null,
     label: null,
+    once: false,
+    rangAt: null,
+    fromMinutes: null,
+    untilMinutes: null,
     deleted: false,
   },
 });
@@ -224,11 +228,13 @@ export async function nextCopy(
     ...(await childrenOf('subtask', (s) => `s/${s.id}`, () => ({ done: false }))),
     ...(await childrenOf('taskTag', (link) => `t/${link['tagId']}`)),
     ...(await childrenOf('taskTargetDevice', (target) => `d/${target['deviceId']}`)),
-    ...(await childrenOf('reminder', (r) => `r/${r.id}`, ({ absoluteAt: at }) =>
-      typeof at === 'string'
+    ...(await childrenOf('reminder', (r) => `r/${r.id}`, ({ absoluteAt: at }) => ({
+      // One that rings once does so for every copy.
+      rangAt: null,
+      ...(typeof at === 'string'
         ? { absoluteAt: new Date(shiftDays(Date.parse(at), shift, zone)).toISOString() }
-        : {},
-    )),
+        : {}),
+    }))),
   ];
 
   const changes: RecordChange[] = [];

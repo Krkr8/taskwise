@@ -124,6 +124,9 @@ class ReminderEditor extends ConsumerWidget {
         label: picked.label,
         radiusMeters: picked.radiusMeters,
         trigger: picked.trigger,
+        once: picked.once,
+        fromMinutes: picked.fromMinutes,
+        untilMinutes: picked.untilMinutes,
       );
     } else {
       await repo.updateLocation(
@@ -134,6 +137,9 @@ class ReminderEditor extends ConsumerWidget {
         label: picked.label,
         radiusMeters: picked.radiusMeters,
         trigger: picked.trigger,
+        once: picked.once,
+        fromMinutes: picked.fromMinutes,
+        untilMinutes: picked.untilMinutes,
       );
     }
     if (context.mounted) await ensureLocationPermission(context, ref);
@@ -204,15 +210,25 @@ class ReminderEditor extends ConsumerWidget {
             for (final r in locations)
               InputChip(
                 avatar: Icon(
-                  r.trigger == LocationTrigger.leave
+                  hasRung(r)
+                      ? Icons.notifications_off_outlined
+                      : r.trigger == LocationTrigger.leave
                       ? Icons.logout
                       : Icons.place_outlined,
                   size: 18,
                 ),
-                label: Text(
-                  locationReminderLabel(l10n, r, places),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                // Two texts, not one that wraps: a chip that is nearly wide
+                // enough would cut the second line off.
+                label: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final line in [
+                      locationReminderLabel(l10n, r, places),
+                      ?locationReminderLimits(l10n, r, timeFormat),
+                    ])
+                      Text(line, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ],
                 ),
                 tooltip: phone ? null : l10n.locOnlyPhones,
                 onPressed: () =>
