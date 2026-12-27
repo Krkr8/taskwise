@@ -185,7 +185,11 @@ void main() {
     await controller().syncNow();
     expect(server.requests, ['GET /sync']);
     expect(state().serverDevices!.single.id, deviceId);
-    expect(state().account, (username: 'owner', owner: true));
+    expect(state().account, (
+      username: 'owner',
+      owner: true,
+      assistants: false,
+    ));
   });
 
   test('many pages still end with the devices and the account', () async {
@@ -207,7 +211,7 @@ void main() {
     SyncAccount? account;
     engine.onAccount = (a) => account = a;
     await engine.sync();
-    expect(account, (username: 'owner', owner: true));
+    expect(account, (username: 'owner', owner: true, assistants: false));
     expect(engine.serverDevices, hasLength(1));
   });
 

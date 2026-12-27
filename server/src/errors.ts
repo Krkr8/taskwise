@@ -24,6 +24,7 @@ export type ErrorCode =
   | 'push_not_configured'
   | 'push_failed'
   | 'photos_not_configured'
+  | 'assistants_off'
   | 'photo_too_large'
   | 'quota_full'
   | 'not_uploaded'

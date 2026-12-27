@@ -1598,6 +1598,61 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get assistantsTitle => 'Connected assistants';
+
+  @override
+  String get assistantsSubtitle => 'What Claude may see and change';
+
+  @override
+  String get assistantsHint =>
+      'Assistants that can use your tasks. You connect one in its own app, and can end it here at any time.';
+
+  @override
+  String get assistantsNone => 'Nothing is connected.';
+
+  @override
+  String get assistantLocalAi => 'Local AI';
+
+  @override
+  String get assistantMayChange => 'Read and change';
+
+  @override
+  String get assistantMayRead => 'Read only';
+
+  @override
+  String assistantLastUsed(String when) {
+    return 'Last used $when';
+  }
+
+  @override
+  String get assistantNeverUsed => 'Not used yet';
+
+  @override
+  String get assistantDisconnect => 'Disconnect';
+
+  @override
+  String assistantDisconnectText(String name) {
+    return '$name can\'t see or change your tasks any more. Your tasks stay as they are.';
+  }
+
+  @override
+  String get assistantsConnect => 'Connect Claude';
+
+  @override
+  String get assistantsConnectHow =>
+      'On claude.ai, open Settings → Connectors → Add custom connector, and enter this address. Then sign in with your Taskwise username and password.';
+
+  @override
+  String get assistantsCopyAddress => 'Copy address';
+
+  @override
+  String get assistantsAddressCopied => 'Address copied';
+
+  @override
+  String get assistantsEncrypted =>
+      'Your account is encrypted, so the server can\'t read your tasks, and neither can an assistant.';
+
+  @override
   String get peopleYourPassword => 'Your password';
 
   @override

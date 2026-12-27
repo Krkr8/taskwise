@@ -8,6 +8,7 @@ import '../../../state/providers.dart';
 import '../../../sync/sync_controller.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
+import 'assistants_page.dart';
 import 'change_password_page.dart';
 import 'devices_page.dart';
 import 'encryption_page.dart';
@@ -115,6 +116,17 @@ class SyncSection extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const PeoplePage()),
+              ),
+            ),
+          if (sync.account?.assistants ?? false)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: Text(l10n.assistantsTitle),
+              subtitle: Text(l10n.assistantsSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AssistantsPage()),
               ),
             ),
           // A server older than 1.6.0 doesn't say who is signed in, and

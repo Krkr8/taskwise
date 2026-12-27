@@ -253,11 +253,12 @@ Two types, a task can mix both:
 
 ### 3.17 Claude connector (M24)
 - Guide for people and for the rollout: `docs/claude-connector.md`. How it's built: `docs/architecture.md`. A remote MCP server at `<server>/mcp` inside the sync server, so that Claude can read and, if allowed, change the signed-in person's tasks. No app release is needed.
-- Maintainer's choices (2026-12-18): only the owner's account at first (`MCP_ACCOUNTS=1`); Claude may delete tasks, as a soft delete with restore; a web page for disconnecting is enough (no button in the app yet); tasks, subtasks, time reminders, repeats, categories and tags, no Lists or Semesters in the first version.
+- Maintainer's choices (2026-12-18): only the owner's account at first (`MCP_ACCOUNTS=1`); Claude may delete tasks, as a soft delete with restore; a web page for disconnecting is enough (since M30 the app has a page too, see below); tasks, subtasks, time reminders, repeats, categories and tags, no Lists or Semesters in the first version.
 - **Off by default:** without `MCP_PUBLIC_URL` the new addresses don't exist. Friends on the same server notice nothing either way.
 - **Sign-in:** OAuth 2.1 with PKCE on the server's own page (English and Arabic), with the Taskwise username and password and the choice Read only or Read and change. Only Claude, Claude Code and (since M25) a local AI bot are known as clients. Tokens are stored as hashes; a password change, pausing, removing and the disconnect page end access at once.
 - **Encrypted accounts are refused**, because the server can't read them.
 - 14 tools: 4 read (`get_overview`, `list_tasks`, `get_task`, `list_categories_and_tags`) and 10 that change. Completing a repeating task makes the same next copy, with the same ids, as the apps.
+- **Connected assistants (M30):** Settings → Sync lists the account's connections (Claude or Local AI, read only or read and change, last used) and ends one. The row shows only where the connector is on and open to the account; on an encrypted account the page says why nothing can connect.
 - Packages: `@modelcontextprotocol/server` 2.4.0 (2.5 and 2.6 were under two weeks old) and `zod` 4.6.7.
 
 ### 3.18 Asking for an invite (M27)
@@ -442,6 +443,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - **M26 Safety fixes, done when:** a test with one clock behind shows the lost edit and passes with the fix, for every kind of record; a nightly copy can be imported in the app, sealed or not; the setup secret has a rate limit; CI builds the Windows and Linux apps.
 - **M27 Ask for an invite, done when:** a request from the sign-in page arrives in the owner's mailbox and a reply goes to the person; a server without the settings, or an older one, says so in the app; the server stores and logs nothing about the person; the limits have tests.
 - **M29 Faster adding and finding, done when:** the lines in `shared/test/logic/quick_add_test.dart` (English and Arabic, also those that must stay titles) give the expected tasks; every design shows the date before the task is added; search finds a subtask, a tag and another Arabic spelling.
+- **M30 Reminders and assistants, done when** (two pull requests): **(a)** the app lists what is connected and ends one connection at once, nobody sees another account's, and Android asks for a background sync every 15 minutes; **(b)** a reminder in the browser has Done and Snooze, and a task that Claude adds or changes rings in the browser without a device syncing first.
 
 ---
 
@@ -459,13 +461,17 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-26, M29 faster adding and finding)
-- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are built and wait for the maintainer to merge them, in that order: each branch stands on the one before.
+### Where we left off (2026-12-26, M30a connected assistants)
+- **Status for a new chat:** M26 to M35 are approved, one pull request each (see the M26 entry below). M26, M27 and M29 are merged (2026-12-27). The first half of M30 is built and waits for the maintainer to merge it.
 - **M28 (add a device) is built but not pushed:** its branch `m28-add-a-device` is only on the Windows PC. It has migration 13, so the backup comes first (`cd server && npm run backup` on the maintainer's Fedora machine, the migration on that copy, the row counts compared).
+- **M30, first half:** `GET` and `DELETE /assistants`, the page Settings → Sync → Connected assistants (3.17), and Android's background sync every 15 minutes instead of 30. No migration and no new package.
+- **Checked on the Windows PC:** 922 app tests pass, 6 are skipped, and 2 fail (`openssl_signature_test` and "Settings → About checks for updates"), which fail there without the change too; one more failed on the busy computer (a file still in use) and passes alone. 494 server tests pass, 7 are skipped, and the 2 that need Linux fail. The analyzer is clean. Pictures of the page in all four designs, in English and Arabic, were looked at. Not tried with a real connection.
+- **Next:** the second half of M30: Done and Snooze on browser reminders, and reminders for tasks Claude adds.
+
+### Earlier (2026-12-26, M29 faster adding and finding)
 - **M29:** section 3.20. No migration and no new package. `readQuickAdd` and `foldText` in `shared/`; the four designs' quick-add fields share `QuickAddEntry` (`ui/shared/tasks/add_task.dart`), and their four copies of the calendar's "Add a task on" are one.
 - **Also fixed:** a task added at an hour in the calendar didn't get the default reminder.
 - **Checked on the Windows PC:** 916 app tests pass, 6 are skipped, and 2 fail (`openssl_signature_test` and "Settings → About checks for updates"), which fail there without the change too. 368 shared tests pass, 11 are skipped. The analyzer is clean. The server is unchanged. Pictures of the new field in all four designs, in English and Arabic, were looked at. Not tried on a real phone.
-- **Next:** M30, reminders and assistants.
 
 ### Earlier (2026-12-26, M27 ask for an invite)
 - M27's branch `m27-ask-for-an-invite` stands on M26's.
@@ -608,6 +614,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M26 Safety fixes | ✅ Built, not released | 2026-12-26 | Edits are stamped after the version they change, for every record type (12 new tests, with one clock behind); nightly copies in the app's backup format, with `npm run nightly` and an import that opens sealed records; a rate limit on the setup secret; package updates and Dependabot; CI builds Windows and Linux. |
 | M27 Ask for an invite | ✅ Built, not released | 2026-12-26 | A form on the sign-in page emails the server's owner through Resend; nothing stored; limits per IP address and per day; the app explains servers that don't take requests. |
 | M29 Faster adding and finding | ✅ Built, not released | 2026-12-26 | Dates and times typed in quick add, English and Arabic, shown before the task is added (all designs); search in subtasks and tags and in any Arabic spelling; the calendar's add gives the default reminder. |
+| M30 Reminders and assistants | 🔨 First half built | 2026-12-26 | Connected assistants in Settings → Sync, with Disconnect; Android's background sync every 15 minutes. Second half: browser reminders with Done and Snooze, reminders for Claude's tasks. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

@@ -22,7 +22,7 @@ const backgroundSyncTask = 'io.github.krkr8.taskwise.sync';
 
 /// Asks the phone to run [backgroundSyncTask] now and then. iOS decides
 /// when (often a few times a day, depending on how much Taskwise is used,
-/// never while Taskwise is open); Android runs it about every 30 minutes
+/// never while Taskwise is open); Android runs it about every 15 minutes
 /// (WorkManager). Does nothing on desktop.
 Future<void> registerBackgroundSync() async {
   if (!appTarget.isMobile) return;
@@ -34,9 +34,10 @@ Future<void> registerBackgroundSync() async {
       // On iOS this is the earliest start; later runs are scheduled by
       // AppDelegate.swift's registration.
       initialDelay: const Duration(minutes: 15),
-      // Android: about every 30 minutes with a network (Android may wait
-      // longer in battery saving or Doze). Ignored on iOS.
-      frequency: const Duration(minutes: 30),
+      // Android: about every 15 minutes, the shortest it allows, with a
+      // network (it may wait longer in battery saving or Doze). Ignored on
+      // iOS.
+      frequency: const Duration(minutes: 15),
       constraints: Constraints(networkType: NetworkType.connected),
       existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
     );

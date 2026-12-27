@@ -39,7 +39,7 @@ Android may stop apps in the background to save battery. To make sure reminders 
 
 - **Time reminders** are scheduled with Android itself, so they come on time even when Taskwise is closed or the phone restarts. A notification has **Done** and **Snooze** buttons. Android shows at most three buttons, so the third snooze length (if you picked three in Settings → Notifications) only shows on the iPhone and desktop.
 - **Location reminders** work like on the iPhone: Android watches an area of about 150 m around the place (100 m for "leave"). When you enter or leave it, Taskwise checks your position precisely for up to 5 minutes. During that check a quiet notification, "Checking your location for a reminder…", is shown, because Android requires one. "Leave" usually reminds you 150-400 m from the place, after Android notices you left the area.
-- **Sync** runs while Taskwise is open, and about every 30 minutes in the background (Android decides exactly when; less often in battery saver).
+- **Sync** runs while Taskwise is open, and about every 15 minutes in the background (Android decides exactly when; less often in battery saver).
 
 ## Uninstall
 

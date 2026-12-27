@@ -52,7 +52,8 @@ final class SyncHttpException extends SyncApiException {
 
 /// Who is signed in, as the server says (since 1.6.0): the name as it was
 /// first written, and whether this person runs the server.
-typedef SyncAccount = ({String username, bool owner});
+/// [assistants]: Claude can be connected to it (servers since M30).
+typedef SyncAccount = ({String username, bool owner, bool assistants});
 
 /// The reply to a login: the device token and the device as registered.
 /// [account] is null from a server older than 1.6.0.
@@ -82,6 +83,19 @@ typedef Person = ({
 typedef Invite = ({int id, String label, DateTime expiresAt});
 
 typedef People = ({List<Person> people, List<Invite> invites, int limit});
+
+/// One connection of Claude, or of a local AI bot, with this account.
+typedef Assistant = ({
+  String id,
+  bool localAi,
+
+  /// False: it only reads.
+  bool canWrite,
+  DateTime? lastUsedAt,
+});
+
+/// The connections, and the address to type into an assistant to add one.
+typedef Assistants = ({String url, List<Assistant> connected});
 
 /// A link the iPhone's Shortcut opens on arriving at a place or leaving it,
 /// and when it last did.
@@ -369,6 +383,29 @@ class SyncApi {
 
   Future<void> restorePerson(int id) => _send('POST', '/people/$id/restore');
 
+  // ------------------------------------------------- connected assistants
+
+  Future<Assistants> assistants() async {
+    final body = await _send('GET', '/assistants');
+    return (
+      url: body['url']! as String,
+      connected: [
+        for (final a
+            in (body['assistants']! as List).cast<Map<String, Object?>>())
+          (
+            id: a['id']! as String,
+            localAi: a['app'] == 'localAi',
+            canWrite: a['canWrite']! as bool,
+            lastUsedAt: JsonFields.parseDateTime(a['lastUsedAt']),
+          ),
+      ],
+    );
+  }
+
+  /// Ends one connection at once.
+  Future<void> disconnectAssistant(String id) =>
+      _send('DELETE', '/assistants/${Uri.encodeComponent(id)}');
+
   // ---------------------------------------------------------------- sync
 
   /// Pushes up to [maxPushChanges] changes; returns `applied`/`stale` per
@@ -493,6 +530,7 @@ class SyncApi {
         {'username': final String username, 'owner': final bool owner} => (
           username: username,
           owner: owner,
+          assistants: (body['account']! as Map)['assistants'] == true,
         ),
         _ => null,
       };

@@ -1630,6 +1630,61 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get assistantsTitle => 'المساعدات المتصلة';
+
+  @override
+  String get assistantsSubtitle => 'ما يمكن لـ Claude رؤيته وتعديله';
+
+  @override
+  String get assistantsHint =>
+      'المساعدات التي يمكنها استخدام مهامك. تربط المساعد من تطبيقه، ويمكنك فصله هنا في أي وقت.';
+
+  @override
+  String get assistantsNone => 'لا يوجد مساعد متصل.';
+
+  @override
+  String get assistantLocalAi => 'ذكاء اصطناعي محلي';
+
+  @override
+  String get assistantMayChange => 'القراءة والتعديل';
+
+  @override
+  String get assistantMayRead => 'القراءة فقط';
+
+  @override
+  String assistantLastUsed(String when) {
+    return 'آخر استخدام $when';
+  }
+
+  @override
+  String get assistantNeverUsed => 'لم يُستخدم بعد';
+
+  @override
+  String get assistantDisconnect => 'فصل';
+
+  @override
+  String assistantDisconnectText(String name) {
+    return 'لن يتمكن $name من رؤية مهامك أو تعديلها بعد الآن. تبقى مهامك كما هي.';
+  }
+
+  @override
+  String get assistantsConnect => 'ربط Claude';
+
+  @override
+  String get assistantsConnectHow =>
+      'في claude.ai افتح Settings → Connectors → Add custom connector وأدخل هذا العنوان، ثم سجّل الدخول باسم المستخدم وكلمة المرور الخاصين بك في Taskwise.';
+
+  @override
+  String get assistantsCopyAddress => 'نسخ العنوان';
+
+  @override
+  String get assistantsAddressCopied => 'نُسخ العنوان';
+
+  @override
+  String get assistantsEncrypted =>
+      'حسابك مشفّر، فلا يستطيع الخادم قراءة مهامك ولا يستطيع أي مساعد ذلك.';
+
+  @override
   String get peopleYourPassword => 'كلمة مرورك';
 
   @override

@@ -98,7 +98,11 @@ Cache-Control: no-store
 
 ## Disconnect Claude or the local AI
 
-Open `https://tasks.example.com/oauth/disconnect`, choose **Claude**, **Local AI** or **Both**, and sign in. This ends every connection of that assistant with your account at once; your tasks and devices stay as they are. Changing your Taskwise password ends them all.
+**In the app:** **Settings → Sync → Connected assistants** shows every connection, what it may do and when it was last used. **Disconnect** ends that one.
+
+**Without the app:** open `https://tasks.example.com/oauth/disconnect`, choose **Claude**, **Local AI** or **Both**, and sign in. This ends every connection of that assistant with your account.
+
+Both work at once, and your tasks and devices stay as they are. Changing your Taskwise password ends them all.
 
 ---
 

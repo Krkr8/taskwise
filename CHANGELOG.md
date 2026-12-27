@@ -11,6 +11,11 @@ When a version is released, its section becomes the text of the draft GitHub rel
 - **Ask for an invite.** Someone without an account can ask for one on the sign-in page, with their name and email address. The person who runs the server gets an email and answers it with an invite link. The server needs [two settings](docs/self-hosting.md#let-people-ask-for-an-invite) for this, and doesn't keep the name or the address.
 - **Type the date with the task.** "Math homework tomorrow 5pm" in the quick-add field adds "Math homework", due tomorrow at 5 PM. It works in English and Arabic: today, Friday, next week, in 3 days, 26 December, at 5, 17:30 and more. The date shows under the field before you press Enter. Tap its × to keep the words in the title.
 - **Search finds more.** It also looks in subtasks and tags, and finds Arabic words however they are spelled ("أحمد" and "احمد", "مدرسة" and "مدرسه"), in your tasks and in the Lists tab.
+- **Connected assistants.** Settings → Sync shows which assistants (Claude, a local AI) can use your tasks, what each may do and when it was last used, and disconnects one with a tap. It's there when your server has [the connector](docs/claude-connector.md) on.
+
+### Changed
+
+- Android syncs in the background about every 15 minutes instead of 30, as often as Android allows.
 
 ### Fixed
 

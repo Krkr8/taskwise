@@ -4,6 +4,7 @@ import type { Client } from '@libsql/client';
 
 import type { AccountRow } from '../accounts.js';
 import { hashToken, secretsEqual } from '../auth/tokens.js';
+import { appOf, type ConnectorApp } from './clients.js';
 
 /**
  * What connected programs may do (docs/claude-connector.md). A grant is one
@@ -38,10 +39,25 @@ export interface Access {
   readonly encKeyId: string | null;
 }
 
+/** One connection, as its owner sees it in the app. */
+export interface Connection {
+  readonly id: string;
+  readonly app: ConnectorApp;
+  readonly canWrite: boolean;
+  readonly createdAt: number;
+  readonly lastUsedAt: number | null;
+}
+
 /** Changes with the password, so a new password ends every connection. */
 const passwordMark = (passwordHash: string) => hashToken(`mark:${passwordHash}`);
 
+const mayWrite = (scope: unknown) => String(scope).split(' ').includes('tasks:write');
+
 const secret = (prefix: string) => `${prefix}_${randomBytes(32).toString('base64url')}`;
+
+/** Whether the connector is open to this account; without a list it is to everyone. */
+export const mayConnect = (accounts: readonly number[] | undefined, accountId: number): boolean =>
+  accounts === undefined || accounts.includes(accountId);
 
 /** The parts of a grant that must still hold each time it is used. */
 const liveGrant = `g.revoked_at IS NULL AND g.resource = ?
@@ -58,7 +74,7 @@ export class OAuthStore {
   ) {}
 
   mayConnect(accountId: number): boolean {
-    return this.accounts === undefined || this.accounts.includes(accountId);
+    return mayConnect(this.accounts, accountId);
   }
 
   /** The person said yes: makes the grant, and the code its client trades for tokens. */
@@ -227,9 +243,33 @@ export class OAuthStore {
     return {
       accountId,
       grantId,
-      canWrite: String(row['scope']).split(' ').includes('tasks:write'),
+      canWrite: mayWrite(row['scope']),
       encKeyId: row['enc_key_id'] === null ? null : String(row['enc_key_id']),
     };
+  }
+
+  /** The account's connections that still work, the newest first. */
+  async list(accountId: number): Promise<Connection[]> {
+    const result = await this.db.execute({
+      sql: `SELECT g.id, g.client_id, g.scope, g.created_at, g.last_used_at,
+                   g.password_mark, a.password_hash
+            FROM oauth_grants g JOIN accounts a ON a.id = g.account_id
+            WHERE g.account_id = ? AND ${liveGrant}
+              AND EXISTS (SELECT 1 FROM oauth_tokens t
+                          WHERE t.grant_id = g.id AND t.account_id = g.account_id
+                            AND t.kind = 'refresh' AND t.expires_at > ?)
+            ORDER BY g.created_at DESC, g.id`,
+      args: [accountId, this.resource, this.now()],
+    });
+    return result.rows
+      .filter((row) => this.stillAllowed(accountId, row['password_mark'], row['password_hash']))
+      .map((row) => ({
+        id: String(row['id']),
+        app: appOf(String(row['client_id'])),
+        canWrite: mayWrite(row['scope']),
+        createdAt: Number(row['created_at']),
+        lastUsedAt: row['last_used_at'] === null ? null : Number(row['last_used_at']),
+      }));
   }
 
   /** Ends the account's connections made with one of [clientIds]; without them, every one. */
@@ -242,7 +282,8 @@ export class OAuthStore {
     });
   }
 
-  private async revoke(accountId: number, grantId: string): Promise<void> {
+  /** Ends one connection of the account; nothing happens if it has no such one. */
+  async revoke(accountId: number, grantId: string): Promise<void> {
     await this.db.execute({
       sql: `UPDATE oauth_grants SET revoked_at = COALESCE(revoked_at, ?)
             WHERE id = ? AND account_id = ?`,
