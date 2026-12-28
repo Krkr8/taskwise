@@ -6,20 +6,22 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
 ### Added
 
 - **Add a device without typing your password.** On a device that is signed in, choose **Settings → Sync → Devices → Add a device**. Scan the code with the new device, or open the link there. The first device then asks whether to let it in, and both show the same number, so you know it's yours. The link works once, for 10 minutes. Update the server first.
-- **Ask for an invite.** Someone without an account can ask for one on the sign-in page, with their name and email address. The person who runs the server gets an email and answers it with an invite link. The server needs [two settings](docs/self-hosting.md#let-people-ask-for-an-invite) for this, and doesn't keep the name or the address.
+- **Ask for an invite.** Someone without an account can ask for one on the sign-in page, with their name and email address. The person who runs the server gets an email and answers it with an invite link. The server needs [two settings](https://github.com/Krkr8/taskwise/blob/main/docs/self-hosting.md#let-people-ask-for-an-invite) for this, and doesn't keep the name or the address.
 - **Type the date with the task.** "Math homework tomorrow 5pm" in the quick-add field adds "Math homework", due tomorrow at 5 PM. It works in English and Arabic: today, Friday, next week, in 3 days, 26 December, at 5, 17:30 and more. The date shows under the field before you press Enter. Tap its × to keep the words in the title.
 - **Search finds more.** It also looks in subtasks and tags, and finds Arabic words however they are spelled ("أحمد" and "احمد", "مدرسة" and "مدرسه"), in your tasks and in the Lists tab.
-- **Connected assistants.** Settings → Sync shows which assistants (Claude, a local AI) can use your tasks, what each may do and when it was last used, and disconnects one with a tap. It's there when your server has [the connector](docs/claude-connector.md) on.
+- **Connected assistants.** Settings → Sync shows which assistants (Claude, a local AI) can use your tasks, what each may do and when it was last used, and disconnects one with a tap. It's there when your server has [the connector](https://github.com/Krkr8/taskwise/blob/main/docs/claude-connector.md) on.
 - **Your lists and semesters in Claude.** Claude, or a local AI, can use your series, films and Watch later lists, and your semesters with classes, attendance and grades, if you allow it: "I watched Dark up to season 2, episode 5", "what do I need in the maths final to pass?". The sign-in page has a new box for it. A connection you have now keeps seeing only your tasks; to add the rest, disconnect it under Connected assistants and connect it again. A program for a local AI has to ask for the new permissions.
 - **Done and Snooze on browser reminders.** They work while Taskwise is closed. iPhones and Safari don't show buttons on notifications. On an encrypted account Done opens the task.
 - **Tasks Claude adds ring in the browser** without another device syncing first.
 - **Import from another app.** Settings → Backup → Import from another app reads the files of Todoist, Google Tasks and calendars (.ics), with due dates, repeats, reminders, subtasks, projects and labels. You see what will be added first, can undo it, and importing a file twice doesn't add its tasks twice.
 - **My order.** A new way to sort the task list: drag tasks by their handle into the order you want, within Today, Tomorrow and so on. The order is the same on all your devices. Update every device: an older app that changes a task forgets its place.
 - **Location reminders that ring only once, or only at certain hours.** Two switches where you pick the place. On an iPhone they need an account without encryption, because your server has to read them. Update every device: an older app ignores them.
-- **A setup program for Windows.** Download it, click through it in English or Arabic, and Taskwise is in the Start menu and in Windows' list of installed apps, where you can uninstall it too. It takes over from the zip and keeps your tasks. The zip is still there. See [Install on Windows](docs/install-windows.md).
+- **A setup program for Windows.** Download it, click through it in English or Arabic, and Taskwise is in the Start menu and in Windows' list of installed apps, where you can uninstall it too. It takes over from the zip and keeps your tasks. The zip is still there. See [Install on Windows](https://github.com/Krkr8/taskwise/blob/main/docs/install-windows.md).
 - **Links in notes open.** The web links in a task's notes show as buttons under them. The same goes for lists and subjects.
 - **Drag tasks in the calendar with a finger.** Hold a task for a moment, then drag it to another day.
 - **Keyboard shortcuts in Classic and Slate,** the same as in Lapis: `Ctrl+N`, `Ctrl+F`, `Ctrl+1` to `Ctrl+4` and `Esc`.
@@ -33,7 +35,7 @@ When a version is released, its section becomes the text of the draft GitHub rel
 - A task you add at an hour in the calendar now gets your default reminder, like other tasks with a time.
 - Lapis's keyboard shortcuts keep working after you click somewhere outside a text field.
 - **Edits are no longer lost when your devices' clocks differ.** If one device's clock was behind, changing a task that another device had just changed could be dropped by the server, and the devices then showed different things. Update every device.
-- **The server's nightly copy can be restored.** `npm run nightly` saves one as a file that **Settings → Backup → Import** reads, also for an encrypted account on a device that has its key. See [Backups](docs/self-hosting.md#backups).
+- **The server's nightly copy can be restored.** `npm run nightly` saves one as a file that **Settings → Backup → Import** reads, also for an encrypted account on a device that has its key. See [Backups](https://github.com/Krkr8/taskwise/blob/main/docs/self-hosting.md#backups).
 
 ### Security
 

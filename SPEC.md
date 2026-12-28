@@ -499,11 +499,11 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 ## 7. Progress Log
 
 ### Where we left off (2026-12-28, M34 Windows installer)
-- **Status for a new chat:** M26 to M35 are approved, one or two pull requests each (see the M26 entry below). M26 to M33 are merged, M34 is built; the maintainer merges it. None of them is released yet: the newest release is 2.0.1.
+- **Status for a new chat:** M26 to M35 are approved, one or two pull requests each (see the M26 entry below). M26 to M34 are merged. They are in **2.1.0** (build 33): the release workflow builds it as a draft, and the maintainer tries it and publishes it. How to release: `CONTRIBUTING.md`, "Releases".
 - **M34:** section 3.8, "Windows setup program". No server change, no migration, no new package in the app. `tool/package_windows.ps1` makes the zip and the setup program for both `release.yml` and `ci.yml`, so CI tests what is released.
 - **Checked:** 1022 app tests pass, 9 are skipped. 482 shared tests pass, 11 are skipped. The analyzer is clean. On GitHub's Windows runner, `tool/test_windows_installer.ps1` passes: setup over the running 2.0.1 zip, an update by the helper, an older setup (refused), uninstalling, a fresh install. In the Windows 11 VM, clicked through by hand: SmartScreen's warning, setup in English and Arabic, Taskwise in the tray, Cancel, uninstalling with both answers about the tasks. The release workflow, run by hand, makes both files.
 - **Not checked:** the warning a browser may show for the download, and a PC with Smart App Control on. Both come from Taskwise not being code-signed.
-- **Next:** M35, upkeep (README and changelog, SPEC's old log in its own file, accessibility tests, a version in `/health`). Then a release, when the maintainer wants one.
+- **Next:** M35, upkeep (README and changelog, SPEC's old log in its own file, accessibility tests, a version in `/health`).
 
 ### Earlier (2026-12-27, M33b semesters for Claude)
 - **M33, second half:** section 3.17, "Semesters". No migration and no new package. The rules are in `server/src/mcp/lessons.ts` and checked against the app's with `shared/test/fixtures/lessons.json`; the live test goes through the real app and the real server in both directions.

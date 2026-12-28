@@ -122,21 +122,49 @@ M8: designs and design picker
 
 ## Releases
 
-Only a maintainer does this.
+Only a maintainer does this. The example is version 2.2.0; use your own number everywhere.
 
-1. Move the "Unreleased" entries in [CHANGELOG.md](CHANGELOG.md) under a new heading `## [<version>] - <YYYY-MM-DD>` (and add a fresh empty "Unreleased" above it). Update the links at the bottom.
-2. Bump `version:` in `app/pubspec.yaml` (for example `0.6.0+9`: the part before `+` is the version, the number after it is the build number, which goes up by one every release).
-3. Commit, push, and wait for CI to turn green.
-4. Push a tag that matches the version:
+**Pick the number.** A small fix: 2.1.0 → 2.1.1. New features: 2.1.0 → 2.2.0. Every release needs a new number. Never move or reuse the tag of a published release.
+
+1. **Start from the newest code**, on a new branch:
    ```bash
-   git tag v0.6.0
-   git push origin v0.6.0
+   git switch main && git pull
+   git switch -c release-2.2.0
    ```
-5. The **Release builds** workflow builds Linux, Windows and Android, and creates a **draft** release named after the tag. The text of the release is the matching section of the changelog (or GitHub's generated notes if there is none). The workflow stops with an error if the tag and the pubspec version differ.
-6. Download the files to try them: `gh release download v0.6.0 --dir taskwise-0.6.0`.
-7. Open the draft on GitHub, check the text and the files, and press **Publish release**. Until then nobody else can see it.
+2. **Change three files:**
+   - `app/pubspec.yaml`: `version: 2.2.0+34`. The number after `+` is the build number. It goes up by one with every release, or Android refuses the update.
+   - `app/lib/version.dart`: `const appVersion = '2.2.0';` (a test fails if the two differ).
+   - [CHANGELOG.md](CHANGELOG.md): add a line `## [2.2.0] - <YYYY-MM-DD>` under `## [Unreleased]`, so what was unreleased belongs to the new version. This becomes the text of the release. Write links in full (`https://github.com/…`), because short ones don't work there.
+3. **Commit, push, and open a pull request:**
+   ```bash
+   git commit -am "Release 2.2.0"
+   git push -u origin release-2.2.0
+   gh pr create --fill
+   ```
+   Wait until its checks are green, then merge it.
+4. **Push the tag.** This starts the build:
+   ```bash
+   git switch main && git pull
+   git tag v2.2.0
+   git push origin v2.2.0
+   ```
+5. **Wait for the build** (Actions → **Release builds**). It makes the files for Windows, Linux and Android, signs them for the in-app updates, and puts them in a **draft** release that only maintainers see. It stops with an error if the tag and `app/pubspec.yaml` don't match.
+6. **Try the files** on your own devices:
+   ```bash
+   gh release download v2.2.0 --dir ~/Downloads/taskwise-2.2.0
+   ```
+7. **Publish.** On GitHub open **Releases**, open the draft (pencil icon), check the text, and press **Publish release**. From then on installed apps offer the update, and the web site and the web app move to the new version by themselves.
 
-You can also run **Release builds** by hand from the Actions tab. That makes build files you can download for a week, but no release.
+**Something is wrong with the draft?** Nobody has it yet. Delete the draft and its tag, fix the problem on `main`, and tag again:
+```bash
+gh release delete v2.2.0 --cleanup-tag
+git tag -d v2.2.0
+```
+Something is wrong **after** publishing? Leave it and release a new number with the fix.
+
+**The server isn't part of a release.** It goes live when a pull request is merged into `main`. A database change needs a backup first: see [Backups](docs/self-hosting.md#backups).
+
+You can also run **Release builds** by hand from the Actions tab. That makes files you can download for a week, but no release.
 
 ## Questions
 
