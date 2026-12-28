@@ -101,9 +101,10 @@ typedef Assistant = ({
   /// False: it only reads.
   bool canWrite,
 
-  /// Whether it may use the Lists tab too; null: an older server, which
-  /// gives only the tasks and doesn't say.
+  /// Whether it may use the lists and the semesters too; null: an older
+  /// server, which gives only the tasks and doesn't say.
   bool? canReadLists,
+  bool? canReadSemesters,
   DateTime? lastUsedAt,
 });
 
@@ -502,6 +503,7 @@ class SyncApi {
             localAi: a['app'] == 'localAi',
             canWrite: a['canWrite']! as bool,
             canReadLists: a['canReadLists'] as bool?,
+            canReadSemesters: a['canReadSemesters'] as bool?,
             lastUsedAt: JsonFields.parseDateTime(a['lastUsedAt']),
           ),
       ],

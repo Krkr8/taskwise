@@ -2834,10 +2834,22 @@ abstract class AppLocalizations {
   /// **'Tasks and lists'**
   String get assistantTasksAndLists;
 
+  /// No description provided for @assistantTasksAndSemesters.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks and semesters'**
+  String get assistantTasksAndSemesters;
+
+  /// No description provided for @assistantEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks, lists and semesters'**
+  String get assistantEverything;
+
   /// No description provided for @assistantsAddLists.
   ///
   /// In en, this message translates to:
-  /// **'To let an assistant use your lists too, disconnect it, connect it again in its own app, and tick \"Lists too\" when you sign in.'**
+  /// **'To let an assistant use your lists and semesters too, disconnect it, connect it again in its own app, and tick the box for them when you sign in.'**
   String get assistantsAddLists;
 
   /// No description provided for @assistantLastUsed.
@@ -2861,7 +2873,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantDisconnectText.
   ///
   /// In en, this message translates to:
-  /// **'{name} can\'t see or change anything in Taskwise any more. Your tasks and lists stay as they are.'**
+  /// **'{name} can\'t see or change anything in Taskwise any more. Your tasks, lists and semesters stay as they are.'**
   String assistantDisconnectText(String name);
 
   /// No description provided for @assistantsConnect.

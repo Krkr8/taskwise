@@ -63,9 +63,21 @@ const english = {
   writeMore: 'See, add, edit, complete and delete tasks',
   read: 'Read only',
   readMore: 'See tasks, change nothing',
-  lists: 'Lists too',
-  listsMore:
-    'Your series, anime, films and Watch later lists: titles, progress, ratings and notes. What you chose above holds for them too. Without this it only gets your tasks.',
+  offers: {
+    lists: {
+      name: 'Lists too',
+      more: 'Your series, anime, films and Watch later lists: titles, progress, ratings and notes.',
+    },
+    semesters: {
+      name: 'Semesters too',
+      more: 'Your subjects, class times, attendance, grades and exams, with their notes.',
+    },
+    both: {
+      name: 'Lists and semesters too',
+      more: 'Your series, anime, films and Watch later lists (titles, progress, ratings, notes), and your semesters (subjects, class times, attendance, grades, exams, notes).',
+    },
+  },
+  offersMore: 'What you chose above holds for this too. Without it, it only gets your tasks.',
   username: 'Username',
   password: 'Password',
   allow: 'Sign in and connect',
@@ -95,6 +107,8 @@ const english = {
 };
 
 export type PageTexts = typeof english;
+/** What the box adds to the tasks. */
+export type Offer = keyof PageTexts['offers'];
 /** The messages a page can show in place of, or above, its form. */
 export type PageMessage =
   | 'wrong_password'
@@ -118,9 +132,21 @@ const arabic: PageTexts = {
   writeMore: 'عرض المهام وإضافتها وتعديلها وإكمالها وحذفها',
   read: 'القراءة فقط',
   readMore: 'عرض المهام دون تغيير أي شيء',
-  lists: 'القوائم أيضًا',
-  listsMore:
-    'مسلسلاتك والأنمي والأفلام وقوائم المشاهدة لاحقًا: العناوين والتقدّم والتقييمات والملاحظات. ينطبق عليها ما اخترته أعلاه. بدون هذا لا يصل إلا إلى مهامك.',
+  offers: {
+    lists: {
+      name: 'القوائم أيضًا',
+      more: 'مسلسلاتك والأنمي والأفلام وقوائم المشاهدة لاحقًا: العناوين والتقدّم والتقييمات والملاحظات.',
+    },
+    semesters: {
+      name: 'الفصول الدراسية أيضًا',
+      more: 'موادك ومواعيد المحاضرات والحضور والدرجات والامتحانات، مع ملاحظاتها.',
+    },
+    both: {
+      name: 'القوائم والفصول الدراسية أيضًا',
+      more: 'مسلسلاتك والأنمي والأفلام وقوائم المشاهدة لاحقًا (العناوين والتقدّم والتقييمات والملاحظات)، وفصولك الدراسية (المواد ومواعيد المحاضرات والحضور والدرجات والامتحانات والملاحظات).',
+    },
+  },
+  offersMore: 'ينطبق على هذا أيضًا ما اخترته أعلاه. بدونه لا يصل إلا إلى مهامك.',
   username: 'اسم المستخدم',
   password: 'كلمة المرور',
   allow: 'تسجيل الدخول والربط',
@@ -229,16 +255,16 @@ export function signInPage(
     /** The OAuth parameters, sent back with the form and checked again. */
     hidden: Readonly<Record<string, string>>;
     canWrite: boolean;
-    /** The program asks for the lists as well. */
-    offerLists: boolean;
+    /** What the program asks for besides the tasks. */
+    offers: Offer | undefined;
     username?: string;
     /** What was chosen before, when the page is shown again. */
     access?: 'read' | 'write';
-    lists?: boolean;
+    more?: boolean;
     message?: PageMessage;
   },
 ): Markup {
-  const { client, redirectHost, hidden, canWrite, offerLists, username = '', access, message } =
+  const { client, redirectHost, hidden, canWrite, offers, username = '', access, message } =
     options;
   const checked = (value: string) => (access === value ? raw(' checked') : '');
   return page(
@@ -252,8 +278,8 @@ ${Object.entries(hidden).map(([name, value]) => html`<input type="hidden" name="
 <fieldset><legend>${t.access}</legend>
 ${canWrite ? html`<label><input type="radio" name="access" value="write" required${checked('write')}> ${t.write}<br><span class="soft">${t.writeMore}</span></label>` : ''}
 <label><input type="radio" name="access" value="read" required${checked('read')}> ${t.read}<br><span class="soft">${t.readMore}</span></label>
-${offerLists ? html`<hr>
-<label><input type="checkbox" name="lists" value="yes"${options.lists ? raw(' checked') : ''}> ${t.lists}<br><span class="soft">${t.listsMore}</span></label>` : ''}
+${offers ? html`<hr>
+<label><input type="checkbox" name="more" value="yes"${options.more ? raw(' checked') : ''}> ${t.offers[offers].name}<br><span class="soft">${t.offers[offers].more} ${t.offersMore}</span></label>` : ''}
 </fieldset>
 ${credentials(t, username)}
 <div class="row"><button class="main" type="submit">${t.allow}</button>

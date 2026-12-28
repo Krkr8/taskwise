@@ -89,8 +89,8 @@ typedef _Tool = Future<Map<String, Object?>> Function(
   Map<String, Object?>,
 );
 
-/// Connects a local AI bot to the account, lists too, as its program and
-/// the sign-in page do it; null when the server's connector is off.
+/// Connects a local AI bot to the account, with lists and semesters, as its
+/// program and the sign-in page do it; null when the server's connector is off.
 Future<_Tool?> _connectAssistant() async {
   final server = Uri.parse(_server!);
   final random = Random.secure();
@@ -109,11 +109,13 @@ Future<_Tool?> _connectAssistant() async {
       'response_type': 'code',
       'code_challenge': base64(hash.bytes),
       'code_challenge_method': 'S256',
-      'scope': 'tasks:read tasks:write lists:read lists:write',
+      'scope':
+          'tasks:read tasks:write lists:read lists:write '
+          'semesters:read semesters:write',
       'username': _user,
       'password': _password,
       'access': 'write',
-      'lists': 'yes',
+      'more': 'yes',
     };
   final approved = await approval.send();
   if (approved.statusCode == 404) return null;
@@ -437,6 +439,91 @@ void main() {
     expect((restored['seasons']! as List), hasLength(2));
     await laptop.engine.sync();
     expect(await laptop.lists.watchParts(id).first, hasLength(3));
+  }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
+
+  test('semesters are the same for an assistant and the app', () async {
+    final assistant = await _connectAssistant();
+    if (assistant == null) return markTestSkipped('The connector is off.');
+    final laptop = await _signIn('Live laptop', DateTime.now().toUtc());
+    addTearDown(laptop.db.close);
+
+    // The assistant adds a semester with a subject, marks a class and adds
+    // an exam; the app has all of it and counts the same.
+    final semester = await assistant('create_semester', {
+      'name': 'Live semester',
+      'start': '2026-10-01',
+      'end': '2027-01-31',
+      'grading_system': 'bologna',
+    });
+    final semesterId = semester['id']! as String;
+    final made = await assistant('create_subject', {
+      'semester_id': semesterId,
+      'name': 'Live maths',
+      'credits': 6,
+      'class_times': [
+        {'weekday': 'monday', 'start': '10:00', 'end': '11:30', 'room': '12'},
+      ],
+    });
+    final id = made['id']! as String;
+    await assistant('mark_class', {
+      'subject_id': id,
+      'date': '2026-11-02',
+      'mark': 'absent',
+    });
+    await assistant('create_grade_item', {
+      'subject_id': id,
+      'name': 'Midterm',
+      'full_mark': 40,
+      'score': 34,
+      'date': '2026-11-20',
+      'time': '09:00',
+    });
+    await laptop.engine.sync();
+    final inApp = (await laptop.lessons.watchSemester(semesterId).first)!;
+    final subject = (await laptop.lessons.getSubject(id))!;
+    var marks = await laptop.lessons.watchMarks(id).first;
+    var items = await laptop.lessons.watchGradeItems(id).first;
+    expect(inApp.grading, GradingScale.preset(GradingSystem.bologna));
+    expect(absences(subject, inApp, marks).absent, 1);
+    expect(subjectGrade(items, inApp.grading)!.band!.label, 'B');
+
+    // The app marks the same class again and grades another exam: one mark,
+    // and the assistant sees the same grade as the app.
+    await laptop.lessons.markClass(
+      id,
+      LocalDate(2026, 11, 2),
+      subject.classTimes.single.id,
+      MarkState.attended,
+    );
+    final last = await laptop.lessons.addGradeItem(id, 'Final', fullMark: 60);
+    await laptop.lessons.saveGradeItem(last.copyWith(score: () => 30));
+    await laptop.engine.sync();
+    marks = await laptop.lessons.watchMarks(id).first;
+    items = await laptop.lessons.watchGradeItems(id).first;
+    expect(marks, hasLength(1));
+    final seen = await assistant('get_subject', {'subject_id': id});
+    final absent = (seen['absences']! as Map)['absent'];
+    final grade = seen['grade_so_far']! as Map;
+    expect(absent, absences(subject, inApp, marks).absent);
+    expect(grade['percent'], subjectGrade(items, inApp.grading)!.percent);
+    expect(grade['band'], subjectGrade(items, inApp.grading)!.band!.label);
+
+    // Deleted in the app, restored by the assistant, with all of it.
+    await laptop.lessons.deleteSemester(semesterId);
+    await laptop.engine.sync();
+    await assistant('restore_semester_entry', {
+      'kind': 'semester',
+      'id': semesterId,
+    });
+    await laptop.engine.sync();
+    expect(await laptop.lessons.watchGradeItems(id).first, hasLength(2));
+    // The other test counts on an account without semesters.
+    await assistant('delete_semester_entry', {
+      'kind': 'semester',
+      'id': semesterId,
+    });
+    await laptop.engine.sync();
+    expect(await laptop.lessons.getSubject(id), isNull);
   }, skip: _server == null ? 'Set TASKWISE_TEST_SERVER to run' : false);
 
   test('a semester stays in step through the real server', () async {

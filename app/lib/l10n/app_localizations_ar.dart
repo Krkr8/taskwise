@@ -1753,8 +1753,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantTasksAndLists => 'المهام والقوائم';
 
   @override
+  String get assistantTasksAndSemesters => 'المهام والفصول الدراسية';
+
+  @override
+  String get assistantEverything => 'المهام والقوائم والفصول الدراسية';
+
+  @override
   String get assistantsAddLists =>
-      'للسماح لمساعد باستخدام قوائمك أيضًا، افصله ثم اربطه من جديد من تطبيقه، وحدّد «القوائم أيضًا» عند تسجيل الدخول.';
+      'للسماح لمساعد باستخدام قوائمك وفصولك الدراسية أيضًا، افصله ثم اربطه من جديد من تطبيقه، وحدّد المربع الخاص بها عند تسجيل الدخول.';
 
   @override
   String assistantLastUsed(String when) {
@@ -1769,7 +1775,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String assistantDisconnectText(String name) {
-    return 'لن يتمكن $name من رؤية أي شيء في Taskwise أو تعديله بعد الآن. تبقى مهامك وقوائمك كما هي.';
+    return 'لن يتمكن $name من رؤية أي شيء في Taskwise أو تعديله بعد الآن. تبقى مهامك وقوائمك وفصولك كما هي.';
   }
 
   @override

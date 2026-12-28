@@ -22,9 +22,16 @@ export const refreshGraceMs = 60 * 1000;
 const codeKeptMs = 24 * 60 * 60 * 1000;
 const lastUsedResolutionMs = 60 * 1000;
 
-export const scopes = ['tasks:read', 'tasks:write', 'lists:read', 'lists:write'] as const;
-/** What a person allows on top of the tasks, with a box of its own on the sign-in page. */
-export const listScopes: readonly string[] = ['lists:read', 'lists:write'];
+export const scopes = [
+  'tasks:read',
+  'tasks:write',
+  'lists:read',
+  'lists:write',
+  'semesters:read',
+  'semesters:write',
+] as const;
+/** What a person allows on top of the tasks, with one box on the sign-in page. */
+export const extraScopes: readonly string[] = scopes.filter((s) => !s.startsWith('tasks:'));
 
 export interface Tokens {
   readonly accessToken: string;
@@ -40,6 +47,9 @@ export interface Access {
   /** The Lists tab; a connection from before M33 has only the tasks. */
   readonly canReadLists: boolean;
   readonly canWriteLists: boolean;
+  /** Semesters, with classes and grades: a connection made between M33's two halves has only the lists. */
+  readonly canReadSemesters: boolean;
+  readonly canWriteSemesters: boolean;
   /** The key the account is encrypted with, or null. */
   readonly encKeyId: string | null;
 }
@@ -50,6 +60,7 @@ export interface Connection {
   readonly app: ConnectorApp;
   readonly canWrite: boolean;
   readonly canReadLists: boolean;
+  readonly canReadSemesters: boolean;
   readonly createdAt: number;
   readonly lastUsedAt: number | null;
 }
@@ -61,10 +72,13 @@ const passwordMark = (passwordHash: string) => hashToken(`mark:${passwordHash}`)
 function allowed(scope: unknown) {
   const has = (name: (typeof scopes)[number]) => String(scope).split(' ').includes(name);
   const canReadLists = has('lists:read');
+  const canReadSemesters = has('semesters:read');
   return {
     canWrite: has('tasks:write'),
     canReadLists,
     canWriteLists: canReadLists && has('lists:write'),
+    canReadSemesters,
+    canWriteSemesters: canReadSemesters && has('semesters:write'),
   };
 }
 
@@ -222,7 +236,7 @@ export class OAuthStore {
     if (!this.stillAllowed(accountId, row['password_mark'], row['password_hash'])) return undefined;
     const granted = String(row['scope']);
     const wanted = (request.scope ?? '').split(' ').filter(Boolean);
-    if (wanted.some((s) => !granted.split(' ').includes(s) && !listScopes.includes(s))) {
+    if (wanted.some((s) => !granted.split(' ').includes(s) && !extraScopes.includes(s))) {
       return 'scope';
     }
     await this.db.execute({
@@ -287,6 +301,7 @@ export class OAuthStore {
         app: appOf(String(row['client_id'])),
         canWrite: allowed(row['scope']).canWrite,
         canReadLists: allowed(row['scope']).canReadLists,
+        canReadSemesters: allowed(row['scope']).canReadSemesters,
         createdAt: Number(row['created_at']),
         lastUsedAt: row['last_used_at'] === null ? null : Number(row['last_used_at']),
       }));

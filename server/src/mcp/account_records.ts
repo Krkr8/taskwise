@@ -44,10 +44,14 @@ export interface RecordChange {
 export class AccountRecords {
   /** The sequence number each record had when it was read first, by type and id; 0: it wasn't there. */
   private readonly read = new Map<string, number>();
-  /** The tasks that [write] changed, or whose reminders or devices it did. */
-  readonly changedTasks = new Set<string>();
-  /** The list items that [write] changed. */
-  readonly changedItems = new Set<string>();
+  /** What [write] changed that has reminders, by id; a task's own reminders and devices count as the task. */
+  readonly changed = {
+    tasks: new Set<string>(),
+    items: new Set<string>(),
+    semesters: new Set<string>(),
+    subjects: new Set<string>(),
+    gradeItems: new Set<string>(),
+  };
   /** The highest sequence number in a list of all records of a type. */
   private readonly listed = new Map<RecordType, number>();
 
@@ -104,7 +108,7 @@ export class AccountRecords {
   /** The records of a type whose [parent] is one of [ids]; with [deleted], those too. */
   async childrenOf(
     type: RecordType,
-    parent: 'taskId' | 'listId' | 'itemId',
+    parent: 'taskId' | 'listId' | 'itemId' | 'semesterId' | 'subjectId',
     ids: readonly string[],
     { deleted = false } = {},
   ): Promise<SyncRecord[]> {
@@ -198,11 +202,30 @@ export class AccountRecords {
     // Can't happen: each change is newer than what it replaces, which is what was read.
     if (result.results.some((r) => r.status === 'stale')) throw new Error('stale');
     for (const { type, record } of changes) {
-      if (type === 'task') this.changedTasks.add(record.id);
-      if (type === 'reminder' || type === 'taskTargetDevice') {
-        this.changedTasks.add(String(record['taskId']));
+      switch (type) {
+        case 'task':
+          this.changed.tasks.add(record.id);
+          break;
+        case 'reminder':
+        case 'taskTargetDevice':
+          this.changed.tasks.add(String(record['taskId']));
+          break;
+        case 'listItem':
+          this.changed.items.add(record.id);
+          break;
+        case 'semester':
+          this.changed.semesters.add(record.id);
+          break;
+        case 'subject':
+          this.changed.subjects.add(record.id);
+          break;
+        case 'classMark':
+          this.changed.subjects.add(String(record['subjectId']));
+          break;
+        case 'gradeItem':
+          this.changed.gradeItems.add(record.id);
+          break;
       }
-      if (type === 'listItem') this.changedItems.add(record.id);
     }
   }
 

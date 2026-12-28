@@ -77,7 +77,7 @@ describe('who gets in', () => {
     expect(response.status).toBe(401);
     const header = response.headers.get('www-authenticate')!;
     expect(header).toContain(`resource_metadata="${publicUrl}/.well-known/oauth-protected-resource/mcp"`);
-    expect(header).toContain('scope="tasks:read tasks:write lists:read lists:write"');
+    expect(header).toContain('scope="tasks:read tasks:write lists:read lists:write semesters:read semesters:write"');
     expect(header).not.toContain('error=');
   });
 

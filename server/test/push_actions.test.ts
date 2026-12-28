@@ -412,6 +412,79 @@ describe('what Claude changes rings in the browser', () => {
     expect(await friend.planned()).toEqual(friendsPlan);
   });
 
+  it('classes and exams too, as the app would plan them', async () => {
+    const { owner, friend, connect, call } = await browsers();
+    const kept = await owner.task('rent');
+    await owner.plan(kept);
+    await friend.plan(await friend.task('rent'));
+    const friendsPlan = await friend.planned();
+    const { access_token: token } = await connect('owner', 'write', true);
+    const plan = async () =>
+      (await owner.planned())
+        .filter((i) => i.taskId !== 'rent')
+        .map((i) => [i.title, new Date(i.fireAt).toISOString().slice(0, 16)]);
+
+    const semester = await call(token, 'create_semester', {
+      name: 'Autumn',
+      start: '2026-10-01',
+      end: '2026-11-15',
+    });
+    const monday = { weekday: 'monday', start: '10:00', end: '11:30', room: '12' };
+    const maths = await call(token, 'create_subject', {
+      semester_id: semester.id,
+      name: 'Maths',
+      class_times: [monday],
+      remind_minutes_before_class: 15,
+    });
+    expect(maths.note).toContain('rings');
+    const classes = [
+      ['Maths · 12', '2026-11-02T06:45'],
+      ['Maths · 12', '2026-11-09T06:45'],
+    ];
+    expect(await plan()).toEqual(classes);
+
+    // A cancelled class doesn't ring; the mark taken away, it does again.
+    const mark = (state: string | null) =>
+      call(token, 'mark_class', { subject_id: maths.id, date: '2026-11-02', mark: state });
+    await mark('cancelled');
+    expect(await plan()).toEqual(classes.slice(1));
+    await mark(null);
+    expect(await plan()).toEqual(classes);
+
+    const exam = await call(token, 'create_grade_item', {
+      subject_id: maths.id,
+      name: 'Midterm',
+      full_mark: 30,
+      date: '2026-11-05',
+      time: '09:00',
+      remind_minutes_before: 60,
+    });
+    expect(await plan()).toContainEqual(['Midterm: Maths', '2026-11-05T05:00']);
+    // Another name, another day, a new class time: the old ones go.
+    await call(token, 'update_subject', {
+      subject_id: maths.id,
+      name: 'Algebra',
+      class_times: [{ ...monday, weekday: 'tuesday' }],
+    });
+    const moved = [
+      ['Algebra · 12', '2026-11-03T06:45'],
+      ['Midterm: Algebra', '2026-11-05T05:00'],
+      ['Algebra · 12', '2026-11-10T06:45'],
+    ];
+    expect(await plan()).toEqual(moved);
+    await call(token, 'update_semester', { semester_id: semester.id, end: '2026-11-08' });
+    expect(await plan()).toEqual(moved.slice(0, 2));
+    await call(token, 'delete_semester_entry', { kind: 'grade_item', id: exam.id });
+    expect(await plan()).toEqual(moved.slice(0, 1));
+    await call(token, 'delete_semester_entry', { kind: 'semester', id: semester.id });
+    expect(await plan()).toEqual([]);
+    await call(token, 'restore_semester_entry', { kind: 'semester', id: semester.id });
+    expect(await plan()).toEqual(moved.slice(0, 1));
+
+    expect((await owner.planned()).map((i) => i.key)).toContain(kept.key);
+    expect(await friend.planned()).toEqual(friendsPlan);
+  });
+
   it('only on the devices the task notifies', async () => {
     const { owner, connect, call } = await browsers();
     await owner.task('quiet', { notifyAllDevices: false });
