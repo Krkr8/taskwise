@@ -26,6 +26,21 @@ async function twoPeople() {
   const t = await connectorApp();
   const friendId = await t.addAccount('Friend');
   const at = new Date(t.clock.now).toISOString();
+  /** A series and a Watch later list; with [more], also some under ids that only the owner has. */
+  const lists = (who: string, more: boolean) =>
+    ['', ...(more ? ['owner-'] : [])].flatMap((prefix) => [
+      { type: 'list', record: record(`${prefix}shows`, at, { name: `${who} shelf`, type: 'series' }) },
+      { type: 'list', record: record(`${prefix}later`, at, { name: `${who} later`, type: 'watchLater' }) },
+      {
+        type: 'listItem',
+        record: record(`${prefix}show`, at, { listId: `${prefix}shows`, title: `${who} show`, notes: `${who} notes`, createdAt: at }),
+      },
+      { type: 'listItem', record: record(`${prefix}entry`, at, { listId: `${prefix}later`, title: `${who} entry`, createdAt: at }) },
+      {
+        type: 'listPart',
+        record: record(`${prefix}part`, at, { itemId: `${prefix}show`, kind: 'season', season: 1, episodeCount: 5, notes: `${who} notes` }),
+      },
+    ]);
   const seed = (token: string, who: string, ids: string[]) =>
     t.request('POST', '/sync', {
       token,
@@ -54,6 +69,7 @@ async function twoPeople() {
         ]).concat([
           { type: 'category', record: record('c1', at, { name: `${who} category`, colorValue: 1 }) },
           { type: 'tag', record: record('g1', at, { name: `${who} tag` }) },
+          ...lists(who, ids.length > 1),
         ] as any),
       },
     });
@@ -71,7 +87,7 @@ async function twoPeople() {
   });
   await seed(await t.login('web', 'web', {}, 'friend'), 'friend', ['t1']);
   await t.connect();
-  const friend = (await t.connect('friend')).access_token;
+  const friend = (await t.connect('friend', 'write', true)).access_token;
   const everything = async (accountId: number) =>
     Object.fromEntries(
       await Promise.all(tables.map(async (table) => [table, await t.rows(table, accountId)])),
@@ -130,6 +146,43 @@ const attempts: Record<string, { args: object; refused: boolean }[]> = {
     { args: { task_id: 't1' }, refused: false },
   ],
   create_category: [{ args: { name: 'owner secret category' }, refused: false }],
+  get_lists: [{ args: {}, refused: false }],
+  list_items: [
+    { args: {}, refused: false },
+    { args: { text: 'owner' }, refused: false },
+    { args: { list_id: 'owner-later' }, refused: false },
+  ],
+  get_list_item: [
+    { args: { item_id: 'owner-show' }, refused: true },
+    { args: { item_id: 'show' }, refused: false },
+  ],
+  create_list_item: [
+    { args: { type: 'watch_later', title: 'mine', list_id: 'owner-later' }, refused: true },
+    { args: { type: 'series', title: 'mine', seasons: [3] }, refused: false },
+    { args: { type: 'watch_later', title: 'mine' }, refused: false },
+  ],
+  update_list_item: [
+    { args: { item_id: 'owner-show', title: 'taken' }, refused: true },
+    { args: { item_id: 'show', title: 'mine' }, refused: false },
+    { args: { item_id: 'entry', start_watching_as: 'film' }, refused: false },
+  ],
+  update_episodes: [
+    { args: { item_id: 'owner-show', watched_up_to: { season: 1, episode: 1 } }, refused: true },
+    { args: { item_id: 'show', season_count: 2, watched_up_to: { season: 1, episode: 1 } }, refused: false },
+  ],
+  create_watch_later_list: [{ args: { name: 'owner secret later' }, refused: false }],
+  delete_list_entry: [
+    { args: { kind: 'item', id: 'owner-show' }, refused: true },
+    { args: { kind: 'watch_later_list', id: 'owner-later' }, refused: true },
+    { args: { kind: 'item', id: 'show' }, refused: false },
+    { args: { kind: 'watch_later_list', id: 'later' }, refused: false },
+  ],
+  restore_list_entry: [
+    { args: { kind: 'item', id: 'owner-show' }, refused: true },
+    { args: { kind: 'watch_later_list', id: 'owner-later' }, refused: true },
+    { args: { kind: 'item', id: 'show' }, refused: false },
+    { args: { kind: 'watch_later_list', id: 'later' }, refused: false },
+  ],
 };
 
 describe('a connector only ever touches the account that signed in', () => {
@@ -145,10 +198,10 @@ describe('a connector only ever touches the account that signed in', () => {
         const label = `${tool} ${JSON.stringify(args)}`;
         expect(answer.error !== undefined, `${label}: ${answer.error}`).toBe(refused);
         // What the call itself says may come back; nothing else of the owner's.
-        const shown = JSON.stringify(answer).replaceAll(/"name":"owner (tag|secret category)"/g, (name) =>
+        const shown = JSON.stringify(answer).replaceAll(/"name":"owner (tag|secret category|secret later)"/g, (name) =>
           JSON.stringify(args).includes(name.slice(8)) ? '' : name,
         );
-        expect(shown, label).not.toMatch(/owner (task|notes|step|tag|category|secret)/);
+        expect(shown, label).not.toMatch(/owner (task|notes|step|tag|category|secret|show|shelf|later|entry)/);
         expect(await t.everything(1), label).toEqual(before);
       }
     }

@@ -1718,6 +1718,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantMayRead => 'Read only';
 
   @override
+  String get assistantTasksOnly => 'Only tasks';
+
+  @override
+  String get assistantTasksAndLists => 'Tasks and lists';
+
+  @override
+  String get assistantsAddLists =>
+      'To let an assistant use your lists too, disconnect it, connect it again in its own app, and tick \"Lists too\" when you sign in.';
+
+  @override
   String assistantLastUsed(String when) {
     return 'Last used $when';
   }
@@ -1730,7 +1740,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assistantDisconnectText(String name) {
-    return '$name can\'t see or change your tasks any more. Your tasks stay as they are.';
+    return '$name can\'t see or change anything in Taskwise any more. Your tasks and lists stay as they are.';
   }
 
   @override

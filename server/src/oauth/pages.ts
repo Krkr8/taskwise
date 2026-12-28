@@ -24,6 +24,7 @@ label{display:block;margin:.9rem 0 .25rem}
 input[type=text],input[type=password]{width:100%;padding:.65rem;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px}
 fieldset{border:1px solid var(--line);border-radius:8px;margin:1rem 0;padding:.4rem .9rem .7rem}
 fieldset label{margin:.5rem 0}
+hr{border:0;border-top:1px solid var(--line);margin:.6rem 0}
 button{font:inherit;padding:.65rem 1.2rem;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
 button.main{background:var(--accent);border-color:var(--accent);color:var(--card)}
 .row{display:flex;gap:.75rem;margin-top:1.25rem}
@@ -62,6 +63,9 @@ const english = {
   writeMore: 'See, add, edit, complete and delete tasks',
   read: 'Read only',
   readMore: 'See tasks, change nothing',
+  lists: 'Lists too',
+  listsMore:
+    'Your series, anime, films and Watch later lists: titles, progress, ratings and notes. What you chose above holds for them too. Without this it only gets your tasks.',
   username: 'Username',
   password: 'Password',
   allow: 'Sign in and connect',
@@ -114,6 +118,9 @@ const arabic: PageTexts = {
   writeMore: 'عرض المهام وإضافتها وتعديلها وإكمالها وحذفها',
   read: 'القراءة فقط',
   readMore: 'عرض المهام دون تغيير أي شيء',
+  lists: 'القوائم أيضًا',
+  listsMore:
+    'مسلسلاتك والأنمي والأفلام وقوائم المشاهدة لاحقًا: العناوين والتقدّم والتقييمات والملاحظات. ينطبق عليها ما اخترته أعلاه. بدون هذا لا يصل إلا إلى مهامك.',
   username: 'اسم المستخدم',
   password: 'كلمة المرور',
   allow: 'تسجيل الدخول والربط',
@@ -222,13 +229,17 @@ export function signInPage(
     /** The OAuth parameters, sent back with the form and checked again. */
     hidden: Readonly<Record<string, string>>;
     canWrite: boolean;
+    /** The program asks for the lists as well. */
+    offerLists: boolean;
     username?: string;
     /** What was chosen before, when the page is shown again. */
     access?: 'read' | 'write';
+    lists?: boolean;
     message?: PageMessage;
   },
 ): Markup {
-  const { client, redirectHost, hidden, canWrite, username = '', access, message } = options;
+  const { client, redirectHost, hidden, canWrite, offerLists, username = '', access, message } =
+    options;
   const checked = (value: string) => (access === value ? raw(' checked') : '');
   return page(
     t,
@@ -241,6 +252,8 @@ ${Object.entries(hidden).map(([name, value]) => html`<input type="hidden" name="
 <fieldset><legend>${t.access}</legend>
 ${canWrite ? html`<label><input type="radio" name="access" value="write" required${checked('write')}> ${t.write}<br><span class="soft">${t.writeMore}</span></label>` : ''}
 <label><input type="radio" name="access" value="read" required${checked('read')}> ${t.read}<br><span class="soft">${t.readMore}</span></label>
+${offerLists ? html`<hr>
+<label><input type="checkbox" name="lists" value="yes"${options.lists ? raw(' checked') : ''}> ${t.lists}<br><span class="soft">${t.listsMore}</span></label>` : ''}
 </fieldset>
 ${credentials(t, username)}
 <div class="row"><button class="main" type="submit">${t.allow}</button>

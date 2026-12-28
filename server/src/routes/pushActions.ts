@@ -16,7 +16,7 @@ import {
   type ShownItem,
 } from '../push/actions.js';
 import { reminderKey } from '../push/plan.js';
-import { refreshTaskReminders } from '../push/refresh.js';
+import { refreshReminders } from '../push/refresh.js';
 import { queueDueItems } from '../push/schedule.js';
 import type { PushItemRef } from '../push/store.js';
 import type { SyncRecord } from '../sync/records.js';
@@ -50,7 +50,7 @@ export function pushActionRoutes(deps: AppDeps) {
     if (action === 'done') {
       const changed = item.encrypted ? undefined : await complete(db, deps.now, ref, item);
       if (!changed) return c.json({ result: 'open' });
-      await refreshTaskReminders(db, scheduler, deps.now(), ref.accountId, changed);
+      await refreshReminders(db, scheduler, deps.now(), ref.accountId, { tasks: changed });
       log('info', 'push_done', { device: ref.deviceId });
       return c.json({ result: 'done' });
     }

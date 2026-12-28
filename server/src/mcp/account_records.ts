@@ -3,6 +3,7 @@ import type { Client, InValue, ResultSet } from '@libsql/client';
 import { DeviceStore } from '../devices.js';
 import { ApiError } from '../errors.js';
 import {
+  maxChangesPerPush,
   parsePush,
   type RecordType,
   type SyncRecord,
@@ -22,7 +23,7 @@ export class ChangedMeanwhile extends ToolError {
 
 export const encryptedAccount = (): ToolError =>
   new ToolError(
-    'This account is encrypted: the server cannot read or change its tasks, so you cannot either. ' +
+    'This account is encrypted: the server cannot read or change what is in it, so you cannot either. ' +
       'Encryption can be turned off in Taskwise under Settings. Do not ask for the encryption key.',
   );
 
@@ -45,6 +46,8 @@ export class AccountRecords {
   private readonly read = new Map<string, number>();
   /** The tasks that [write] changed, or whose reminders or devices it did. */
   readonly changedTasks = new Set<string>();
+  /** The list items that [write] changed. */
+  readonly changedItems = new Set<string>();
   /** The highest sequence number in a list of all records of a type. */
   private readonly listed = new Map<RecordType, number>();
 
@@ -90,17 +93,27 @@ export class AccountRecords {
   }
 
   /** The records of a type that belong to one of these tasks; with [deleted], those too. */
-  async ofTasks(
+  ofTasks(
     type: RecordType,
     taskIds: readonly string[],
+    options: { deleted?: boolean } = {},
+  ): Promise<SyncRecord[]> {
+    return this.childrenOf(type, 'taskId', taskIds, options);
+  }
+
+  /** The records of a type whose [parent] is one of [ids]; with [deleted], those too. */
+  async childrenOf(
+    type: RecordType,
+    parent: 'taskId' | 'listId' | 'itemId',
+    ids: readonly string[],
     { deleted = false } = {},
   ): Promise<SyncRecord[]> {
-    if (taskIds.length === 0) return [];
+    if (ids.length === 0) return [];
     const result = await this.db.execute({
       sql: `SELECT seq, data FROM records WHERE account_id = ? AND type = ?
               ${deleted ? '' : 'AND deleted = 0'}
-              AND json_extract(data, '$.taskId') IN (${taskIds.map(() => '?').join(', ')})`,
-      args: [this.accountId, type, ...taskIds],
+              AND json_extract(data, ?) IN (SELECT value FROM json_each(?))`,
+      args: [this.accountId, type, `$.${parent}`, JSON.stringify(ids)],
     });
     return this.parsed(type, result);
   }
@@ -138,16 +151,24 @@ export class AccountRecords {
    * Throws [ChangedMeanwhile], and stores nothing, if one of these records
    * isn't as the tool read it, or if a tag or category is to be made and there
    * are new ones since the tool looked (they could have the same name).
+   *
+   * With [at], in milliseconds, the changes are stamped with that time if it
+   * is later than now: things deleted together have one time, by which they
+   * are found again to restore them.
    */
-  async write(changes: readonly RecordChange[]): Promise<void> {
+  async write(changes: readonly RecordChange[], { at = 0 } = {}): Promise<void> {
     if (changes.length === 0) return;
+    if (changes.length > maxChangesPerPush) {
+      throw new ToolError('This is too much to change at once here. It works in Taskwise.');
+    }
+    const time = Math.max(this.now(), at);
     const stamped = changes.map(({ type, record }) => {
       const before = typeof record['updatedAt'] === 'string' ? Date.parse(record['updatedAt']) : 0;
       return {
         type,
         record: {
           ...record,
-          updatedAt: new Date(Math.max(this.now(), (before || 0) + 1)).toISOString(),
+          updatedAt: new Date(Math.max(time, (before || 0) + 1)).toISOString(),
           updatedByDevice: this.writerId,
         },
       };
@@ -181,6 +202,7 @@ export class AccountRecords {
       if (type === 'reminder' || type === 'taskTargetDevice') {
         this.changedTasks.add(String(record['taskId']));
       }
+      if (type === 'listItem') this.changedItems.add(record.id);
     }
   }
 

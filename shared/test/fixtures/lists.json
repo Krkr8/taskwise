@@ -1,0 +1,420 @@
+{
+  "ids": [
+    {
+      "shelf": "series",
+      "id": "4b2f26c5-2e41-5744-878c-1ad57958a106"
+    },
+    {
+      "shelf": "anime",
+      "id": "50448048-018b-54a3-bbe3-4b709264f01a"
+    },
+    {
+      "shelf": "films",
+      "id": "9f0f7f06-ed44-5930-906b-f2ad20387afc"
+    },
+    {
+      "item": "0199a3c0-0000-7000-8000-000000000102",
+      "season": 2,
+      "id": "7d5a173a-68a2-51c3-adc0-6687cfb360e4"
+    },
+    {
+      "item": "0199a3c0-0000-7000-8000-000000000102",
+      "season": 2,
+      "episode": 5,
+      "id": "b3da0f2d-8028-522d-bb7b-4969cd93f3d1"
+    }
+  ],
+  "fold": [
+    {
+      "text": "Frieren",
+      "folded": "frieren"
+    },
+    {
+      "text": "أحمد إلى آخرهِ",
+      "folded": "احمد الي اخره"
+    },
+    {
+      "text": "مدرسة على الشاطئ",
+      "folded": "مدرسه علي الشاطي"
+    },
+    {
+      "text": "مؤتمر ٢٠٢٦",
+      "folded": "موتمر 2026"
+    },
+    {
+      "text": "کتاب ۱۲",
+      "folded": "كتاب 12"
+    },
+    {
+      "text": "ســلام ٱلله",
+      "folded": "سلام الله"
+    }
+  ],
+  "progress": [
+    {
+      "name": "nothing watched",
+      "parts": [
+        {
+          "season": 1,
+          "episodes": 12
+        },
+        {
+          "season": 2,
+          "episodes": 10
+        },
+        {
+          "season": 1,
+          "episode": 3,
+          "rating": 8
+        },
+        {
+          "season": 1,
+          "episode": 4,
+          "rating": 5
+        },
+        {
+          "season": 2,
+          "episode": 1,
+          "rating": 10
+        }
+      ],
+      "all": [
+        2,
+        10
+      ],
+      "average": 7.666666666666667,
+      "averageOfFirst": 6.5,
+      "watched": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "in the first season",
+      "season": 1,
+      "episode": 4,
+      "parts": [
+        {
+          "season": 1,
+          "episodes": 12
+        },
+        {
+          "season": 2,
+          "episodes": 10
+        },
+        {
+          "season": 1,
+          "episode": 3,
+          "rating": 8
+        },
+        {
+          "season": 1,
+          "episode": 4,
+          "rating": 5
+        },
+        {
+          "season": 2,
+          "episode": 1,
+          "rating": 10
+        }
+      ],
+      "all": [
+        2,
+        10
+      ],
+      "average": 7.666666666666667,
+      "averageOfFirst": 6.5,
+      "watched": [
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "further than the last season's count",
+      "season": 2,
+      "episode": 11,
+      "parts": [
+        {
+          "season": 1,
+          "episodes": 12
+        },
+        {
+          "season": 2,
+          "episodes": 10
+        },
+        {
+          "season": 1,
+          "episode": 3,
+          "rating": 8
+        },
+        {
+          "season": 1,
+          "episode": 4,
+          "rating": 5
+        },
+        {
+          "season": 2,
+          "episode": 1,
+          "rating": 10
+        }
+      ],
+      "all": [
+        2,
+        11
+      ],
+      "average": 7.666666666666667,
+      "averageOfFirst": 6.5,
+      "watched": [
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "name": "a last season without a count keeps what was watched",
+      "season": 3,
+      "episode": 2,
+      "parts": [
+        {
+          "season": 1,
+          "episodes": 12
+        },
+        {
+          "season": 2,
+          "episodes": 10
+        },
+        {
+          "season": 1,
+          "episode": 3,
+          "rating": 8
+        },
+        {
+          "season": 1,
+          "episode": 4,
+          "rating": 5
+        },
+        {
+          "season": 2,
+          "episode": 1,
+          "rating": 10
+        },
+        {
+          "season": 3
+        }
+      ],
+      "all": [
+        3,
+        2
+      ],
+      "average": 7.666666666666667,
+      "averageOfFirst": 6.5,
+      "watched": [
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "name": "a season that isn't listed",
+      "season": 4,
+      "episode": 1,
+      "parts": [
+        {
+          "season": 1,
+          "episodes": 12
+        },
+        {
+          "season": 2,
+          "episodes": 10
+        },
+        {
+          "season": 1,
+          "episode": 3,
+          "rating": 8
+        },
+        {
+          "season": 1,
+          "episode": 4,
+          "rating": 5
+        },
+        {
+          "season": 2,
+          "episode": 1,
+          "rating": 10
+        }
+      ],
+      "all": [
+        4,
+        1
+      ],
+      "average": 7.666666666666667,
+      "averageOfFirst": 6.5,
+      "watched": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "no seasons",
+      "parts": [],
+      "all": null,
+      "average": null,
+      "averageOfFirst": null,
+      "watched": [
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "weekly, on the start's own day",
+      "now": "2026-10-31T15:00",
+      "minutes": 1200,
+      "rule": "DTSTART=20261031;FREQ=WEEKLY;INTERVAL=1;BYDAY=SA",
+      "remind": true,
+      "plan": [
+        {
+          "key": "962265931",
+          "taskId": "list:frieren",
+          "fireAt": "2026-10-31T20:00",
+          "occurrence": "2026-10-31"
+        },
+        {
+          "key": "1712631239",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-07T20:00",
+          "occurrence": "2026-11-07"
+        },
+        {
+          "key": "1696000715",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-14T20:00",
+          "occurrence": "2026-11-14"
+        },
+        {
+          "key": "1477398799",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-21T20:00",
+          "occurrence": "2026-11-21"
+        },
+        {
+          "key": "1594842132",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-28T20:00",
+          "occurrence": "2026-11-28"
+        },
+        {
+          "key": "349731358",
+          "taskId": "list:frieren",
+          "fireAt": "2026-12-05T20:00",
+          "occurrence": "2026-12-05"
+        },
+        {
+          "key": "366361882",
+          "taskId": "list:frieren",
+          "fireAt": "2026-12-12T20:00",
+          "occurrence": "2026-12-12"
+        },
+        {
+          "key": "215363311",
+          "taskId": "list:frieren",
+          "fireAt": "2026-12-19T20:00",
+          "occurrence": "2026-12-19"
+        },
+        {
+          "key": "64857609",
+          "taskId": "list:frieren",
+          "fireAt": "2026-12-26T20:00",
+          "occurrence": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "name": "began long ago, rang half an hour ago",
+      "now": "2026-10-31T20:30",
+      "minutes": 1200,
+      "rule": "DTSTART=20250104;FREQ=WEEKLY;INTERVAL=2;BYDAY=SA",
+      "remind": true,
+      "plan": [
+        {
+          "key": "1712631239",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-07T20:00",
+          "occurrence": "2026-11-07"
+        },
+        {
+          "key": "1477398799",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-21T20:00",
+          "occurrence": "2026-11-21"
+        },
+        {
+          "key": "349731358",
+          "taskId": "list:frieren",
+          "fireAt": "2026-12-05T20:00",
+          "occurrence": "2026-12-05"
+        },
+        {
+          "key": "215363311",
+          "taskId": "list:frieren",
+          "fireAt": "2026-12-19T20:00",
+          "occurrence": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "name": "with an end",
+      "now": "2026-10-31T15:00",
+      "minutes": 60,
+      "rule": "DTSTART=20261101;FREQ=DAILY;INTERVAL=1;UNTIL=20261103",
+      "remind": true,
+      "plan": [
+        {
+          "key": "1679076001",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-01T01:00",
+          "occurrence": "2026-11-01"
+        },
+        {
+          "key": "1628743144",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-02T01:00",
+          "occurrence": "2026-11-02"
+        },
+        {
+          "key": "1645520763",
+          "taskId": "list:frieren",
+          "fireAt": "2026-11-03T01:00",
+          "occurrence": "2026-11-03"
+        }
+      ]
+    },
+    {
+      "name": "over",
+      "now": "2026-10-31T15:00",
+      "minutes": 60,
+      "rule": "DTSTART=20261001;FREQ=DAILY;INTERVAL=1;UNTIL=20261003",
+      "remind": true,
+      "plan": []
+    },
+    {
+      "name": "without a reminder",
+      "now": "2026-10-31T15:00",
+      "minutes": 1200,
+      "rule": "DTSTART=20261031;FREQ=WEEKLY;INTERVAL=1;BYDAY=SA",
+      "remind": false,
+      "plan": []
+    }
+  ]
+}

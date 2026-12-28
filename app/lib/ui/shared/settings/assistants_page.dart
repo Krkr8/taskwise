@@ -127,6 +127,8 @@ class _AssistantsPageState extends ConsumerState<AssistantsPage> {
                     _Paragraph(l10n.assistantsNone),
                   for (final assistant in assistants.connected)
                     _tile(assistant),
+                  if (assistants.connected.any((a) => a.canReadLists == false))
+                    _Paragraph(l10n.assistantsAddLists, quiet: true),
                   const Divider(height: Spacing.xl),
                   ..._howToConnect(assistants.url),
                 ],
@@ -148,6 +150,11 @@ class _AssistantsPageState extends ConsumerState<AssistantsPage> {
       title: Text(_name(l10n, assistant)),
       subtitle: Text(
         [
+          ?switch (assistant.canReadLists) {
+            true => l10n.assistantTasksAndLists,
+            false => l10n.assistantTasksOnly,
+            null => null,
+          },
           assistant.canWrite ? l10n.assistantMayChange : l10n.assistantMayRead,
           switch (assistant.lastUsedAt) {
             final at? => l10n.assistantLastUsed(l10n.timeAgo(at, now)),

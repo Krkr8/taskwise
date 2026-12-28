@@ -40,7 +40,7 @@ export async function connectorApp(mcp: Partial<McpDeps> = {}, push?: PushDeps) 
       code_challenge: challengeOf(verifier),
       code_challenge_method: 'S256',
       state: 'state-1',
-      scope: 'tasks:read tasks:write',
+      scope: 'tasks:read tasks:write lists:read lists:write',
       resource,
       ...over,
     };
@@ -52,8 +52,15 @@ export async function connectorApp(mcp: Partial<McpDeps> = {}, push?: PushDeps) 
   /** Signs in on the consent page. */
   const approve = (
     fields: Record<string, string>,
-    { username = 'owner', secret = password, access = 'write' } = {},
-  ) => form('/oauth/authorize', { ...fields, username, password: secret, access });
+    { username = 'owner', secret = password, access = 'write', lists = false } = {},
+  ) =>
+    form('/oauth/authorize', {
+      ...fields,
+      username,
+      password: secret,
+      access,
+      ...(lists ? { lists: 'yes' } : {}),
+    });
 
   const codeOf = (response: Response) =>
     new URL(response.headers.get('location')!).searchParams.get('code')!;
@@ -79,9 +86,9 @@ export async function connectorApp(mcp: Partial<McpDeps> = {}, push?: PushDeps) 
     });
 
   /** The whole sign-in, as Claude does it. */
-  const connect = async (username = 'owner', access = 'write') => {
+  const connect = async (username = 'owner', access = 'write', lists = false) => {
     const verifier = randomBytes(32).toString('base64url');
-    const approved = await approve(params(verifier), { username, access });
+    const approved = await approve(params(verifier), { username, access, lists });
     const response = await exchange(codeOf(approved), verifier);
     return (await response.json()) as {
       access_token: string;

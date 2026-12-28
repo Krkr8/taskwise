@@ -26,7 +26,7 @@ import {
   signInPage,
   type PageMessage,
 } from './pages.js';
-import { accessLifeMs, OAuthStore, scopes, type Tokens } from './store.js';
+import { accessLifeMs, listScopes, OAuthStore, scopes, type Tokens } from './store.js';
 
 const maxFormBytes = 64 * 1024;
 
@@ -82,7 +82,12 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
   const showSignIn = (
     c: Context<AppEnv>,
     request: Authorization,
-    options: { username?: string; access?: 'read' | 'write'; message?: PageMessage } = {},
+    options: {
+      username?: string;
+      access?: 'read' | 'write';
+      lists?: boolean;
+      message?: PageMessage;
+    } = {},
     status: 200 | 400 | 403 | 429 = 200,
     headers: Record<string, string> = {},
   ) => {
@@ -94,6 +99,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
         redirectHost: new URL(request.client.redirectUri).host,
         hidden: request.hidden,
         canWrite: request.scope.includes('tasks:write'),
+        offerLists: request.scope.includes('lists:read'),
         ...options,
       }),
       status,
@@ -148,19 +154,22 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
       if (request.error !== undefined) return back(c, request, { error: request.error });
       if (form.get('decision') === 'deny') return back(c, request, { error: 'access_denied' });
       const access = form.get('access');
+      const lists = form.get('lists') === 'yes';
       const username = form.get('username') ?? '';
       if (access !== 'read' && access !== 'write') {
-        return showSignIn(c, request, { username, message: 'choose' }, 400);
+        return showSignIn(c, request, { username, lists, message: 'choose' }, 400);
       }
 
       const signedIn = await signIn(c, deps, username, form.get('password') ?? '');
       if ('retryAfter' in signedIn) {
-        return showSignIn(c, request, { username, access, message: 'rate_limited' }, 429, {
+        return showSignIn(c, request, { username, access, lists, message: 'rate_limited' }, 429, {
           'Retry-After': signedIn.retryAfter,
         });
       }
       const { account } = signedIn;
-      if (!account) return showSignIn(c, request, { username, access, message: 'wrong_password' }, 403);
+      if (!account) {
+        return showSignIn(c, request, { username, access, lists, message: 'wrong_password' }, 403);
+      }
       const store = storeOf(c);
       const refused = account.removedAt !== null
         ? 'removed'
@@ -173,7 +182,9 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
               : 'not_allowed';
       if (refused) return showMessage(c, refused, 403, appOf(request.clientId));
 
-      const scope = request.scope.filter((s) => access === 'write' || s === 'tasks:read');
+      const scope = request.scope.filter(
+        (s) => (access === 'write' || s.endsWith(':read')) && (lists || !listScopes.includes(s)),
+      );
       if (scope.length === 0) return back(c, request, { error: 'invalid_scope' });
       const code = await store.approve(account, {
         clientId: request.clientId,
@@ -185,6 +196,7 @@ export function oauthRoutes(deps: AppDeps, mcp: McpDeps) {
         account: account.id,
         client: request.client.name,
         write: scope.includes('tasks:write'),
+        lists: scope.includes('lists:read'),
       });
       return back(c, request, { code });
     })
@@ -309,7 +321,9 @@ function readAuthorization(
 
   const codeChallenge = params.get('code_challenge') ?? '';
   const asked = (params.get('scope') ?? '').split(' ').filter(Boolean);
-  const scope = scopes.filter((s) => asked.length === 0 || asked.includes(s));
+  const all = scopes.filter((s) => asked.length === 0 || asked.includes(s));
+  // The lists come only on top of the tasks.
+  const scope = all.includes('tasks:read') ? all : all.filter((s) => !listScopes.includes(s));
   const error =
     params.get('response_type') !== 'code'
       ? 'unsupported_response_type'

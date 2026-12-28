@@ -1747,6 +1747,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantMayRead => 'القراءة فقط';
 
   @override
+  String get assistantTasksOnly => 'المهام فقط';
+
+  @override
+  String get assistantTasksAndLists => 'المهام والقوائم';
+
+  @override
+  String get assistantsAddLists =>
+      'للسماح لمساعد باستخدام قوائمك أيضًا، افصله ثم اربطه من جديد من تطبيقه، وحدّد «القوائم أيضًا» عند تسجيل الدخول.';
+
+  @override
   String assistantLastUsed(String when) {
     return 'آخر استخدام $when';
   }
@@ -1759,7 +1769,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String assistantDisconnectText(String name) {
-    return 'لن يتمكن $name من رؤية مهامك أو تعديلها بعد الآن. تبقى مهامك كما هي.';
+    return 'لن يتمكن $name من رؤية أي شيء في Taskwise أو تعديله بعد الآن. تبقى مهامك وقوائمك كما هي.';
   }
 
   @override

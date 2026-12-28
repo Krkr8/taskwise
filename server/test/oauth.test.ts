@@ -76,7 +76,7 @@ describe('discovery', () => {
       expect(await response.json()).toMatchObject({
         resource,
         authorization_servers: [publicUrl],
-        scopes_supported: ['tasks:read', 'tasks:write'],
+        scopes_supported: ['tasks:read', 'tasks:write', 'lists:read', 'lists:write'],
       });
     }
   });
@@ -386,6 +386,15 @@ describe('tokens', () => {
     const t = await connectorApp();
     const tokens = await t.connect('owner', 'read');
     expect(await error(await t.refresh(tokens.refresh_token, { scope: 'tasks:read tasks:write' }))).toEqual([400, 'invalid_scope']);
+  });
+
+  it('a refresh that also names the lists goes on with what was allowed', async () => {
+    const t = await connectorApp();
+    const tokens = await t.connect();
+    const all = 'tasks:read tasks:write lists:read lists:write';
+    const response = await t.refresh(tokens.refresh_token, { scope: all });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ scope: 'tasks:read tasks:write' });
   });
 
   it('a new password, pausing, removing and MCP_ACCOUNTS end refreshing', async () => {

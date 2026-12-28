@@ -34,12 +34,12 @@ import {
 import { checkDate, idField } from './read.js';
 import { tool } from './tool.js';
 
-const adds = { readOnly: false, destructive: false } as const;
-const changes = { readOnly: false, destructive: true } as const;
+export const adds = { readOnly: false, destructive: false } as const;
+export const changes = { readOnly: false, destructive: true } as const;
 
 const taskId = idField('From list_tasks');
-const title = z.string().min(1).max(500);
-const notes = z.string().max(50_000).describe('Plain text or simple markdown');
+export const title = z.string().min(1).max(500);
+export const notes = z.string().max(50_000).describe('Plain text or simple markdown');
 const dueDate = z.string().max(10).describe("YYYY-MM-DD, in the person's time zone");
 const dueTime = z.string().max(5).describe('HH:MM, 24 hours; needs a due date. Without it the task is all-day');
 const priority = z.enum(priorities);
@@ -50,7 +50,7 @@ const reminders = z
   .max(10)
   .describe('Minutes before the due time (0: at that time). Needs a due date');
 const weekday = z.enum(weekdayNames);
-const repeat = z
+export const repeat = z
   .strictObject({
     frequency: z.enum(frequencies),
     interval: z.number().int().min(1).max(999).optional().describe('2 with weekly: every two weeks'),
@@ -83,7 +83,11 @@ const repeat = z
   .describe('Needs a due date, the first time. Completing the task makes the next one');
 
 /** The text a task keeps for a repeat rule that starts on its due date. */
-function checkRepeat(given: Repeat, start: string): string {
+export function checkRepeat(
+  given: Repeat,
+  start: string,
+  startName = 'the due date',
+): string {
   const { frequency, nth_weekday: nth } = given;
   if (given.weekdays && frequency !== 'weekly') {
     throw new ToolError('repeat.weekdays only goes with weekly.');
@@ -102,7 +106,7 @@ function checkRepeat(given: Repeat, start: string): string {
   }
   const until = given.until === undefined ? null : checkDate(given.until);
   if (until !== null && until < start) {
-    throw new ToolError(`repeat.until (${until}) is before the due date (${start}).`);
+    throw new ToolError(`repeat.until (${until}) is before ${startName} (${start}).`);
   }
   const number = (name: (typeof weekdayNames)[number]) => weekdayNames.indexOf(name) + 1;
   return formatRule({
@@ -118,9 +122,9 @@ function checkRepeat(given: Repeat, start: string): string {
 }
 
 /** Minutes after midnight of a time given by Claude. */
-function checkTime(time: string): number {
+export function checkTime(time: string, field = 'due_time'): number {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
-    throw new ToolError(`${time} is not a due_time. Use HH:MM from 00:00 to 23:59.`);
+    throw new ToolError(`${time} is not a ${field}. Use HH:MM from 00:00 to 23:59.`);
   }
   return minutesOf(time);
 }
@@ -180,7 +184,7 @@ async function subtaskRecord(records: AccountRecords, id: string) {
 }
 
 /** The app's category colours (`categoryPalette`), as ARGB. */
-const colors = {
+export const colors = {
   red: 0xffe53935,
   pink: 0xffd81b60,
   purple: 0xff8e24aa,
