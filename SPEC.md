@@ -190,6 +190,7 @@ Two types, a task can mix both:
 - Check: `GET api.github.com/repos/Krkr8/taskwise/releases/latest` (published releases only) at start + 15 s and when 20 h have passed, if "Check for updates automatically" is on (device setting); Settings → About → Check for updates. Versions compared as semver (`AppVersion` in shared).
 - Safety: the release workflow writes `SHA256SUMS` and an Ed25519 `SHA256SUMS.sig` (`tool/sign_release.sh`, secret `UPDATE_SIGNING_KEY`, checked against the app's key); the app verifies the signature with the built-in public key (`app/lib/update/update_key.dart`, package `cryptography`), then the file's SHA-256, before installing. A verified download is kept for a retry (Android permission, Cancel).
 - Install (`app/lib/update/update_installer.dart`): Windows: a PowerShell helper (robocopy, no deletes) after Taskwise quits; Linux AppImage: rename over `$APPIMAGE`; Linux tar.gz: swap `~/.local/share/taskwise`; both restart through a detached `sh` that waits for the old process (single instance). Android: `PackageInstaller` session (`AppUpdater.kt`, `REQUEST_INSTALL_PACKAGES`). iPhone and source builds: notice + release page (`url_launcher`). Each release also has `sidestore-source.json` for SideStore. Guide: `docs/updates.md`.
+- **Windows setup program (M34):** `taskwise-<v>-windows-x64-setup.exe`, Inno Setup, `app/windows/installer/taskwise.iss`; built with the zip by `tool/package_windows.ps1`. For the user only, always in `%LOCALAPPDATA%\Programs\Taskwise` (where the zip's guide puts it), English and Arabic. The app keeps updating itself **from the zip**, for both kinds of install; the helper then writes the new version into Windows' list of installed apps. Setup and uninstall end a running Taskwise themselves, because its window only hides to the tray. Uninstalling removes files by name and what Taskwise and its packages put in the registry, and keeps the tasks unless the person says otherwise (default No; a silent uninstall never asks). Not code-signed: that costs money or an identity check, and could show the maintainer's name.
 
 ### 3.9 Web app (M14)
 - Design: `docs/superpowers/specs/2026-11-27-web-app-design.md`, plan `docs/superpowers/plans/2026-11-27-m14-web-app.md`. User guide: `docs/web-app.md`.
@@ -478,6 +479,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - **M31 Import, done when:** files of all three kinds give the expected tasks in `shared/test/logic/task_import_test.dart`; the page shows them before adding, can undo it, and adds nothing twice; what can't be read is counted and kept in the notes.
 - **M32 Order, links and shortcuts, done when** (two pull requests): **(a)** in every design a dragged task stays where it was dropped, also on another device; links in notes open; the shortcuts work in Classic and Slate; a finger moves a task to another day; **(b)** a location reminder can ring once, or only at certain hours, on Android and through the iPhone's Shortcut.
 - **M33 Lists for Claude, done when** (two pull requests): **(a)** Claude reads and changes series, films and Watch later lists as the app itself would, only on connections where the person ticked the box, and new episodes ring in the browser without a device syncing first; **(b)** the same for semesters, classes and grades.
+- **M34 Windows installer, done when:** on a real Windows, setup installs without admin rights, takes over a running 2.0.1 from the zip with its tasks, refuses to replace a newer version, and uninstalls everything but the tasks; the updates inside the app still work and show in Windows' list of apps; the zip is still released.
 
 
 ---
@@ -496,13 +498,18 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 
 ## 7. Progress Log
 
-### Where we left off (2026-12-27, M33b semesters for Claude)
-- **Status for a new chat:** M26 to M35 are approved, one or two pull requests each (see the M26 entry below). M26, M27 and M29 to M32 are merged (2026-12-27). M28, M33a and M33b are built and stand on each other in that order; the maintainer merges them.
+### Where we left off (2026-12-28, M34 Windows installer)
+- **Status for a new chat:** M26 to M35 are approved, one or two pull requests each (see the M26 entry below). M26 to M33 are merged, M34 is built; the maintainer merges it. None of them is released yet: the newest release is 2.0.1.
+- **M34:** section 3.8, "Windows setup program". No server change, no migration, no new package in the app. `tool/package_windows.ps1` makes the zip and the setup program for both `release.yml` and `ci.yml`, so CI tests what is released.
+- **Checked:** 1022 app tests pass, 9 are skipped. 482 shared tests pass, 11 are skipped. The analyzer is clean. On GitHub's Windows runner, `tool/test_windows_installer.ps1` passes: setup over the running 2.0.1 zip, an update by the helper, an older setup (refused), uninstalling, a fresh install. In the Windows 11 VM, clicked through by hand: SmartScreen's warning, setup in English and Arabic, Taskwise in the tray, Cancel, uninstalling with both answers about the tasks. The release workflow, run by hand, makes both files.
+- **Not checked:** the warning a browser may show for the download, and a PC with Smart App Control on. Both come from Taskwise not being code-signed.
+- **Next:** M35, upkeep (README and changelog, SPEC's old log in its own file, accessibility tests, a version in `/health`). Then a release, when the maintainer wants one.
+
+### Earlier (2026-12-27, M33b semesters for Claude)
 - **M33, second half:** section 3.17, "Semesters". No migration and no new package. The rules are in `server/src/mcp/lessons.ts` and checked against the app's with `shared/test/fixtures/lessons.json`; the live test goes through the real app and the real server in both directions.
 - **Checked on the Fedora laptop:** 1020 app tests pass, 9 are skipped. 482 shared tests pass, 11 are skipped. 637 server tests pass, 7 are skipped. The live test passes. None fail. The analyzer is clean. Pictures of the sign-in page and of Connected assistants (all four designs), in English and Arabic, were looked at.
 - **Not checked:** Claude itself, or a local AI bot, with the new permission.
-- **For the maintainer:** after merging, disconnect Claude under Settings → Sync → Connected assistants and connect it again with the box ticked. The local AI bot's program has to ask for the new scopes.
-- **Next:** M34, the Windows installer.
+- **For the maintainer:** disconnect Claude under Settings → Sync → Connected assistants and connect it again with the box ticked. The local AI bot's program has to ask for the new scopes.
 
 ### Earlier (2026-12-27, M33a lists for Claude)
 - **M33, first half:** section 3.17, "Lists". No migration and no new package. The rules are in `server/src/mcp/lists.ts` and checked against the app's with `shared/test/fixtures/lists.json`; the live test goes through the real app and the real server in both directions.
@@ -622,7 +629,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 - **Checked:** 225 server tests, 167 shared, 548 app tests; the live test with two people; the invite/reset/pause/remove/undo flow in a real browser (English, Arabic, iPhone guide); an invite pasted into the Android app; a real 1.5.0 app syncing with the new server; an independent review for access across accounts.
 - **Still to do by the maintainer:** publish, invite someone, and follow the iPhone guide on their iPhone. Nobody has tried the Shortcut steps yet; fix the guide's texts (`shortcut…` in the two `.arb` files and `docs/iphone-location-reminders.md`) from what they see.
 - **1.7.1 (draft, publish this one; it contains 1.6.0 and 1.7.0):** tested in the maintainer's Windows 11 VM (update from 1.5.0, invite, account switch, change password, tray, reminders, Arabic). Found and fixed there: Done/Snooze did nothing on Windows (the plugin reports a button's own arguments as the payload), "Start on login" opened the window, the tray didn't slow syncing down, and on **every** platform local changes waited for the sync timer instead of going out after 2 s (drift doesn't see what triggers write; `AppDatabase.streamUpdateRules` now tells it).
-- **Testing in the Windows VM:** libvirt domain `win11` (`qemu:///system`, 6 GB; not next to the emulator). Start it without touching its disk: `virsh dumpxml win11`, add `<transient/>` to the disk, make the interface `type='user'` (the guest then reaches a server on this laptop at `10.0.2.2`), and `virsh create` that file. Drive it with `virsh screenshot`, `virsh send-key` and QMP `input-send-event`.
+- **Testing in the Windows VM:** libvirt domain `win11` (`qemu:///system`, 6 GB; not next to the emulator). Start it without touching its disk: `virsh dumpxml win11`, add `<transient/>` to the disk, make the interface `type='user'` (the guest then reaches a server on this laptop at `10.0.2.2`), and `virsh create` that file. Windows asks for its PIN: get it with the private secret box. The maintainer's own accounts are signed in there, so stay out of everything but Taskwise. Drive it with `virsh screenshot`, `virsh send-key` and QMP `input-send-event`.
 - **Next:** M18, optional encryption, with its own plan.
 
 ### Earlier (2026-12-04)
@@ -686,6 +693,7 @@ Each milestone ends with: tests passing, commit + push, Progress Log updated, an
 | M31 Import | ✅ Built, not released | 2026-12-27 | Tasks from Todoist, Google Tasks and calendar files, with a preview and Undo; importing twice adds nothing twice. |
 | M32 Order, links and shortcuts | ✅ Built, not released | 2026-12-27 | "My order" by dragging, synced; links in notes open; keyboard shortcuts in Classic and Slate; dragging in the calendar with a finger; location reminders that ring once, or only at certain hours. |
 | M33 Lists for Claude | ✅ Built, not released | 2026-12-27 | Claude and a local AI can use series, films and Watch later lists, and semesters with classes, attendance and grades, if the person ticks the box for it when connecting; new episodes, classes and exams ring in the browser without a device syncing first. |
+| M34 Windows installer | ✅ Built, not released | 2026-12-28 | A setup program next to the zip, for the user only, in English and Arabic; it takes over from the zip, and uninstalling asks about the tasks. |
 
 ### How to test the latest milestone
 Test steps are given to the maintainer in the chat at the end of each milestone. They are not kept here, because this file is public.

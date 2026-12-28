@@ -14,6 +14,10 @@ const windowsUpdateLogName = 'taskwise-update.log';
 /// The helper script's file name, next to the zip.
 const windowsUpdateScriptName = 'taskwise-update.ps1';
 
+/// The setup program's AppId (`app/windows/installer/taskwise.iss`), which
+/// names its entry in Windows' list of installed apps.
+const windowsSetupAppId = '{94DC726B-AD65-4140-912A-D2B19C5FC9ED}';
+
 /// Writes [windowsUpdateScript] to [scriptPath] and starts it hidden, so it
 /// outlives Taskwise: it waits for process [processId] to exit, copies the
 /// update in [zip] over [target], logs its steps to [logPath] and starts
@@ -151,7 +155,9 @@ Future<List<String>> takeWindowsUpdateLog(String path) async {
 /// are on PSModulePath) and copies it over the folder with robocopy (adding
 /// and replacing, never deleting; it retries files still locked for a
 /// moment; exit codes of 8 and above are failures). Every step goes to the
-/// log. It always cleans up and starts Taskwise again, the new version or
+/// log. If the setup program installed this folder, Windows' list of installed
+/// apps gets the new version too (the zip has no entry there); failing at that
+/// doesn't fail the update. It always cleans up and starts Taskwise again, the new version or
 /// the old one, unless the old one never quit.
 const windowsUpdateScript = r'''
 param([int]$ProcessId, [string]$Zip, [string]$Target, [string]$Exe, [string]$Log)
@@ -188,6 +194,17 @@ try {
     } else {
       Write-Log ('robocopy exit code ' + $code)
       Write-Log 'updated'
+      try {
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{94DC726B-AD65-4140-912A-D2B19C5FC9ED}_is1'
+        $entry = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+        if ($entry -and "$($entry.InstallLocation)".TrimEnd('\') -eq $Target.TrimEnd('\')) {
+          $version = ("$((Get-Item -LiteralPath $Exe).VersionInfo.ProductVersion)" -split '\+')[0].Trim()
+          Set-ItemProperty -LiteralPath $key -Name DisplayVersion -Value $version
+          Write-Log ('list of installed apps: version ' + $version)
+        }
+      } catch {
+        Write-Log ('list of installed apps not changed: ' + $_)
+      }
     }
   }
 } catch {

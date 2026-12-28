@@ -49,13 +49,13 @@ Download the newest build from **[Releases](https://github.com/Krkr8/taskwise/re
 |---|---|---|
 | Linux (x64): any distribution (Debian, Ubuntu, Arch, Fedora…) | `taskwise-<version>-linux-x86_64.AppImage` | [Install on Linux](docs/install-linux.md#appimage-any-distribution) |
 | Linux (x64), installed for your user | `taskwise-<version>-linux-x64.tar.gz` | [Install on Linux](docs/install-linux.md#install-or-update-targz) |
-| Windows 11 (x64) | `taskwise-<version>-windows-x64.zip` | [Install on Windows](docs/install-windows.md) |
+| Windows 11 (x64) | `taskwise-<version>-windows-x64-setup.exe` | [Install on Windows](docs/install-windows.md) |
 | iPhone and iPad (iOS 16.4+) | nothing to install: open **[taskwise-web.vercel.app](https://taskwise-web.vercel.app)** in Safari and add it to the Home Screen | [On an iPhone](docs/web-app.md#on-an-iphone-add-it-to-the-home-screen) |
 | Android (8.0+) | `taskwise-<version>-android.apk` | [Install on Android](docs/install-android.md) |
 | Web browser (any) | nothing to install: open **[taskwise-web.vercel.app](https://taskwise-web.vercel.app)** <!-- WEB_APP_URL --> | [Taskwise in the browser](docs/web-app.md) |
 
 - **Linux:** the AppImage is one file that runs on Debian 12+, Ubuntu 22.04+, Arch, Fedora and most other distributions: make it executable and open it. Or extract the tar.gz and run `./install.sh`, which installs for your user only, with no `sudo`.
-- **Windows:** a portable folder. Extract the zip and run `taskwise.exe`; no installer and no admin rights. Windows warns about it once because the app isn't code-signed.
+- **Windows:** a setup program, for your user only, with no admin rights. Windows warns about it once because the app isn't code-signed. There's also a portable zip.
 - **Web:** the same app in a browser, with Brutal and Lapis. On an iPhone, add it to the Home Screen first. [Details](docs/web-app.md).
 - **Android:** Taskwise isn't on Google Play. Download the APK on the phone and install it (Android asks you to allow installing from your browser once). Updates install over the old version.
 - **iPhone:** use the web app. Up to 1.5.0 there was also an app to sideload; it had to be installed again every 7 days, so it's no longer released. Its code is still here.

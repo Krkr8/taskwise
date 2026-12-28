@@ -82,7 +82,8 @@ final class AppVersion implements Comparable<AppVersion> {
 /// How this copy of Taskwise was installed, which decides the file an
 /// update needs.
 enum UpdateTarget {
-  /// The portable folder from `taskwise-<v>-windows-x64.zip`.
+  /// The program folder, from `taskwise-<v>-windows-x64.zip` or made by the
+  /// setup program (`…-windows-x64-setup.exe`). Both update from the zip.
   windows('-windows-x64.zip'),
 
   /// `taskwise-<v>-linux-x86_64.AppImage`.
