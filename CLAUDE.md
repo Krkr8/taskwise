@@ -20,7 +20,7 @@
 - Performance with 2,000 tasks: `docs/performance.md` (profile build: `cd app && flutter drive --profile -d linux --driver=test_driver/integration_test.dart --target=integration_test/performance_test.dart`).
 - Logs: `appLog` (`app/lib/logging/app_log.dart`), shown in Settings → About → View logs. Never log task titles, notes, places or tokens.
 - Releases:
-  - Add the version's section to `CHANGELOG.md` and bump `app/pubspec.yaml` and `app/lib/version.dart`, then push a tag `v<version>`. The release workflow builds draft releases for Linux (tar.gz + AppImage), Windows and Android (signed APK; key in GitHub secrets and `~/.config/taskwise/android-*`). The web site deploys when the release is published.
+  - Add the version's section to `CHANGELOG.md` and bump `app/pubspec.yaml` and `app/lib/version.dart`, then push a tag `v<version>`. The release workflow builds draft releases for Linux (tar.gz + AppImage), Windows (setup program + zip) and Android (signed APK; key in GitHub secrets and `~/.config/taskwise/android-*`). The web site deploys when the release is published.
   - Download the files for the maintainer with `gh release download v<version> --dir ~/Downloads/taskwise-<version>`.
   - Releases are signed for the in-app updates (`tool/sign_release.sh`, GitHub secret `UPDATE_SIGNING_KEY`, private key in `~/.config/taskwise/update-signing-key.pem`; `docs/updates.md`). Installed apps (1.1.0+) see a release only once it's **published**.
 - Secrets live only in `~/.config/taskwise/server-secrets.env` on the maintainer's machine. Never in the repo or in chat. Ask for a new secret with the private secret box, never in chat.

@@ -172,6 +172,32 @@ void main() {
       expect(windowsUpdateScript, contains('FAILED: robocopy exit code'));
     });
 
+    test('gives Windows\' list of installed apps the new version', () {
+      final updated = windowsUpdateScript.indexOf("Write-Log 'updated'");
+      final entry = windowsUpdateScript.indexOf(
+        '\\Uninstall\\${windowsSetupAppId}_is1',
+      );
+      expect(updated, greaterThan(0));
+      expect(entry, greaterThan(updated));
+      // Only for the folder setup installed, and never as a failed update.
+      final part = windowsUpdateScript.substring(
+        updated,
+        windowsUpdateScript.indexOf('} finally {'),
+      );
+      expect(
+        part,
+        contains(r'''.InstallLocation)".TrimEnd('\') -eq $Target'''),
+      );
+      expect(part, contains('-Name DisplayVersion'));
+      expect(part, contains('list of installed apps not changed'));
+    });
+
+    test('the setup program has the same AppId', () {
+      final setup = File('windows/installer/taskwise.iss').readAsStringSync();
+      // Inno Setup writes a literal `{` as `{{`.
+      expect(setup, contains('\nAppId={$windowsSetupAppId\n'));
+    });
+
     test('always cleans up and starts Taskwise again', () {
       final cleanup = windowsUpdateScript.substring(
         windowsUpdateScript.indexOf('} finally {'),

@@ -200,7 +200,7 @@ class TarballInstaller implements UpdateInstaller {
   }
 }
 
-/// Windows portable folder: a hidden PowerShell helper waits for Taskwise
+/// Windows, installed by the setup program or from the zip: a hidden PowerShell helper waits for Taskwise
 /// to exit, unzips the update, copies the new files over the folder (adding
 /// and replacing, never deleting) and starts Taskwise again. It is started
 /// through a short PowerShell that hands off with `Start-Process` (a

@@ -1,8 +1,8 @@
 name: Release builds
 
-# Builds the app for Linux (tar.gz and AppImage), Windows and Android (signed
-# APK), and signs the list of files for the in-app updates. (The iPhone app
-# was dropped after 1.5.0: iPhones use the web app.)
+# Builds the app for Linux (tar.gz and AppImage), Windows (setup program and
+# zip) and Android (signed APK), and signs the list of files for the in-app
+# updates. (The iPhone app was dropped after 1.5.0: iPhones use the web app.)
 # - Manual run (Actions tab → "Release builds" → Run workflow): artifacts only.
 # - Pushing a tag like v0.1.0: also creates a draft GitHub Release, with the
 #   matching CHANGELOG.md section as its text.
@@ -81,24 +81,17 @@ jobs:
       - name: Build
         working-directory: app
         run: flutter build windows --release
-      - name: Package
+      # The portable zip (also what the app updates itself from) and the
+      # setup program. CI tests the same script (ci.yml, windows-build).
+      - name: Package (zip and setup program)
         shell: pwsh
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          $release = "app/build/windows/x64/runner/Release"
-          # Bundle the VC++ runtime so the app runs on PCs without it installed.
-          foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
-            Copy-Item "$env:WINDIR/System32/$dll" $release
-          }
-          New-Item -ItemType Directory -Force dist | Out-Null
-          $stage = "dist/Taskwise"
-          Copy-Item -Recurse $release $stage
-          Compress-Archive -Path $stage -DestinationPath "dist/taskwise-$env:VERSION-windows-x64.zip"
+        run: tool/package_windows.ps1
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: windows
-          path: dist/taskwise-${{ needs.version.outputs.version }}-windows-x64.zip
+          path: |
+            dist/taskwise-${{ needs.version.outputs.version }}-windows-x64.zip
+            dist/taskwise-${{ needs.version.outputs.version }}-windows-x64-setup.exe
           if-no-files-found: error
           retention-days: 7
 

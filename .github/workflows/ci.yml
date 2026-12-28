@@ -209,6 +209,22 @@ jobs:
       - name: Build
         working-directory: app
         run: flutter build windows --release
+      - name: Package (zip and setup program)
+        shell: pwsh
+        run: tool/package_windows.ps1
+      # Installs over the released 2.0.1, updates, uninstalls, installs again.
+      - name: Test the setup program
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tool/test_windows_installer.ps1
+      # To try a pull request's setup program by hand.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: windows-setup
+          path: dist/taskwise-*-windows-x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
 
   # The sync server (TypeScript, deployed on Vercel). Its contract tests
   # read the JSON fixtures in shared/test/fixtures/sync.

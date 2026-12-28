@@ -13,6 +13,7 @@ Map<String, Object?> release({
   'body': '### Added\n\n- **Siri** on the iPhone ([guide](https://x)).\n',
   'assets': [
     for (final name in [
+      'taskwise-1.2.0-windows-x64-setup.exe',
       'taskwise-1.2.0-windows-x64.zip',
       'taskwise-1.2.0-linux-x86_64.AppImage',
       'taskwise-1.2.0-linux-x64.tar.gz',
@@ -69,7 +70,8 @@ void main() {
       final info = ReleaseInfo.tryFromGitHub(release())!;
       expect(info.version.toString(), '1.2.0');
       expect(info.pageUrl, endsWith('/tag/v1.2.0'));
-      expect(info.assets, hasLength(8));
+      expect(info.assets, hasLength(9));
+      // The setup program is for people; the app updates from the zip.
       expect(
         info.assetFor(UpdateTarget.windows)?.name,
         'taskwise-1.2.0-windows-x64.zip',

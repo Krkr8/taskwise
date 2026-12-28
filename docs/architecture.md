@@ -25,7 +25,7 @@ Taskwise is three projects in one repository:
 | `notifications/` | Time reminders: scheduling, the desktop notifier and the phones' notifier (`mobile_notifier.dart`, iPhone and Android). |
 | `location/` | Location reminders: the address search, the bridge to the phones' native code (`taskwise/location` channel: Swift on the iPhone, Kotlin on Android, same methods), keeping the phone's list up to date. |
 | `background/` | The phones' background sync job (iOS background refresh, Android WorkManager). |
-| `update/` | In-app updates: checking GitHub Releases, verifying the signed `SHA256SUMS`, and the installers for Windows, the Linux AppImage and tar.gz, and Android (`AppUpdater.kt`, channel `taskwise/update`). See `docs/updates.md`. |
+| `update/` | In-app updates: checking GitHub Releases, verifying the signed `SHA256SUMS`, and the installers for Windows (the same for the setup program and the zip), the Linux AppImage and tar.gz, and Android (`AppUpdater.kt`, channel `taskwise/update`). See `docs/updates.md`. |
 | `assistant/` | Siri's inbox and snapshot on the iPhone, and Android's "New task" shortcut and share (channel `taskwise/assistant`: `AssistantPlugin.swift` and `AssistantIntents.swift` on the iPhone, `TaskwiseAndroidPlugin.kt` on Android). See `docs/assistants.md`. |
 | `desktop/` | Tray icon, single window, start on login. |
 | `platform/` | Which kind of device the app runs on. `AppTarget` (`app_target.dart`) replaces `Platform.isX` checks (`dart:io`'s `Platform` throws in a browser). Browser-only code (`package:web`, `dart:js_interop`: storage, the service worker, the browser name, the Home Screen guide) sits behind conditional imports, `if (dart.library.js_interop)`, with a plain Dart twin for the VM so tests still compile. Tests set `debugAppTargetOverride` (`test/flutter_test_config.dart` sets it to the host). |
@@ -242,6 +242,7 @@ Keep new screens in `shared/` unless a design really needs its own version, so a
 | Speed with 2,000 tasks, every design | `flutter drive --profile -d linux --driver=test_driver/integration_test.dart --target=integration_test/performance_test.dart` (see `docs/performance.md`) |
 | The web app in Chrome against a local server | `flutter drive -d web-server ... --target=integration_test/web_smoke_test.dart` (see `docs/dev-setup-fedora.md`, "The browser test") |
 | The built site | `web/build_site.sh <version> <out_dir> && web/test_site.sh <out_dir>` |
+| The Windows setup program (`app/windows/installer/taskwise.iss`, Inno Setup; built with the zip by `tool/package_windows.ps1`) | `tool/test_windows_installer.ps1`, only in CI: it installs and removes Taskwise |
 | Shared logic | `cd shared && dart test` |
 | Server | `cd server && npm test` |
 | iPhone location logic and Siri's inbox | `tools/geofence_sim/run.sh test` and `tools/geofence_sim/run.sh` |

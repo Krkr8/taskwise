@@ -19,6 +19,7 @@ When a version is released, its section becomes the text of the draft GitHub rel
 - **Import from another app.** Settings → Backup → Import from another app reads the files of Todoist, Google Tasks and calendars (.ics), with due dates, repeats, reminders, subtasks, projects and labels. You see what will be added first, can undo it, and importing a file twice doesn't add its tasks twice.
 - **My order.** A new way to sort the task list: drag tasks by their handle into the order you want, within Today, Tomorrow and so on. The order is the same on all your devices. Update every device: an older app that changes a task forgets its place.
 - **Location reminders that ring only once, or only at certain hours.** Two switches where you pick the place. On an iPhone they need an account without encryption, because your server has to read them. Update every device: an older app ignores them.
+- **A setup program for Windows.** Download it, click through it in English or Arabic, and Taskwise is in the Start menu and in Windows' list of installed apps, where you can uninstall it too. It takes over from the zip and keeps your tasks. The zip is still there. See [Install on Windows](docs/install-windows.md).
 - **Links in notes open.** The web links in a task's notes show as buttons under them. The same goes for lists and subjects.
 - **Drag tasks in the calendar with a finger.** Hold a task for a moment, then drag it to another day.
 - **Keyboard shortcuts in Classic and Slate,** the same as in Lapis: `Ctrl+N`, `Ctrl+F`, `Ctrl+1` to `Ctrl+4` and `Esc`.

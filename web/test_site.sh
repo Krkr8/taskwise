@@ -23,10 +23,10 @@ for page in index.html ar/index.html; do
   [ -f "$out/$page" ] || continue
   links=$(grep -o 'https://github.com/Krkr8/taskwise/releases/download/[^"]*' "$out/$page" || true)
   n=$(printf '%s\n' "$links" | grep -c . || true)
-  [ "$n" -eq 4 ] || bad "$page: expected 4 download links, found $n"
+  [ "$n" -eq 5 ] || bad "$page: expected 5 download links, found $n"
   while IFS= read -r l; do
     [ -n "$l" ] || continue
-    if [[ "$l" =~ ^https://github\.com/Krkr8/taskwise/releases/download/v([0-9]+\.[0-9]+\.[0-9]+)/taskwise-([0-9]+\.[0-9]+\.[0-9]+)-(windows-x64\.zip|linux-x86_64\.AppImage|linux-x64\.tar\.gz|android\.apk)$ ]]; then
+    if [[ "$l" =~ ^https://github\.com/Krkr8/taskwise/releases/download/v([0-9]+\.[0-9]+\.[0-9]+)/taskwise-([0-9]+\.[0-9]+\.[0-9]+)-(windows-x64-setup\.exe|windows-x64\.zip|linux-x86_64\.AppImage|linux-x64\.tar\.gz|android\.apk)$ ]]; then
       [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] || bad "$page: version mismatch in $l"
       [ -z "$version" ] && version="${BASH_REMATCH[1]}"
       [ "$version" = "${BASH_REMATCH[1]}" ] || bad "$page: different version in $l"
