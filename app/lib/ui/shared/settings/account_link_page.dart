@@ -13,20 +13,26 @@ import '../common/messages.dart';
 import '../tasks/labels.dart';
 import '../theme/tokens.dart';
 import 'account_form.dart';
+import 'join_account_page.dart';
 import 'sign_in_errors.dart';
 import 'sign_in_page.dart';
 
-/// Opens an invite or reset link. Returns true once signed in.
+/// Opens an invite or reset link, or one from another device. Returns true
+/// once signed in.
 Future<bool> showAccountLinkPage(
   BuildContext context,
   AccountLink link,
 ) async =>
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => AccountLinkPage(link: link)),
+      MaterialPageRoute(
+        builder: (_) => link.kind == AccountLinkKind.device
+            ? JoinAccountPage(link: link)
+            : AccountLinkPage(link: link),
+      ),
     ) ??
     false;
 
-/// Copies an invite or reset link and says so.
+/// Copies a link and says so.
 Future<void> copyAccountLink(BuildContext context, AccountLink link) async {
   await Clipboard.setData(ClipboardData(text: link.toUrl()));
   if (context.mounted) showMessage(context, context.l10n.linkCopied);
@@ -359,7 +365,7 @@ class _AccountLinkPageState extends ConsumerState<AccountLinkPage> {
   }
 }
 
-/// Asks for a pasted invite or reset link; null when cancelled.
+/// Asks for a pasted link; null when cancelled.
 Future<AccountLink?> askForAccountLink(BuildContext context) =>
     showDialog<AccountLink>(
       context: context,
@@ -441,7 +447,7 @@ class LaunchAccountLink extends Notifier<AccountLink?> {
   }
 }
 
-/// Shows the invite or reset link the web app was opened with. Wraps the
+/// Shows the account link the web app was opened with. Wraps the
 /// design's shell (see app.dart); does nothing outside the browser.
 class AccountLinkListener extends ConsumerStatefulWidget {
   const AccountLinkListener({super.key, required this.child});

@@ -66,6 +66,15 @@ typedef AccountLinkInfo = ({bool invite, String? username, DateTime expiresAt});
 /// A link the owner just made: the only time its [token] is known.
 typedef NewAccountLink = ({String token, DateTime expiresAt});
 
+/// A link for a new device, just made on this one.
+typedef NewDeviceLink = ({int id, String token, DateTime expiresAt});
+
+/// The device that opened a link made here, and the number it shows.
+typedef AskingDevice = ({String name, DeviceType type, String code});
+
+/// What became of a link made here; [asking] is null until someone opens it.
+typedef DeviceLinkStatus = ({bool approved, AskingDevice? asking});
+
 /// Someone with an account on the server, as its owner sees them.
 typedef Person = ({
   int id,
@@ -226,13 +235,13 @@ class SyncApi {
       body: {
         'username': username,
         'password': password,
-        'device': {
-          'id': deviceId,
-          'name': deviceName,
-          'type': deviceType.name,
-          'timeZone': ?timeZone,
-          'allDayMinutes': ?allDayMinutes,
-        },
+        'device': _device(
+          deviceId,
+          deviceName,
+          deviceType,
+          timeZone,
+          allDayMinutes,
+        ),
       },
     );
     return (
@@ -283,6 +292,98 @@ class SyncApi {
             },
           ))['username']!
           as String;
+
+  // ------------------------------------------------------ adding a device
+
+  /// Makes a link for a new device. `not_found`: a server from before M28.
+  Future<NewDeviceLink> createDeviceLink() async {
+    final body = await _send('POST', '/devices/links');
+    return (
+      id: body['id']! as int,
+      token: body['token']! as String,
+      expiresAt: JsonFields.parseRequiredDateTime(body['expiresAt']),
+    );
+  }
+
+  /// Who asks with the link made here; `link_invalid` once it's too old.
+  Future<DeviceLinkStatus> deviceLinkStatus(int id) async {
+    final body = await _send('GET', '/devices/links/$id');
+    return (
+      approved: body['state'] == 'approved',
+      asking: body['state'] == 'open'
+          ? null
+          : (
+              name: body['deviceName']! as String,
+              type: DeviceType.fromName(body['deviceType'] as String?),
+              code: body['code']! as String,
+            ),
+    );
+  }
+
+  /// Lets the asking device in, and returns it.
+  Future<Device> approveDeviceLink(int id) async =>
+      Device.fromJson(await _send('POST', '/devices/links/$id/approve'));
+
+  /// Refuses the asking device, or takes the link back.
+  Future<void> cancelDeviceLink(int id) =>
+      _send('DELETE', '/devices/links/$id');
+
+  /// Asks the device that made the link to let this one in. The [token] is
+  /// this device's sign-in from the moment it says yes.
+  Future<({String token, String code})> askToJoin({
+    required String linkToken,
+    required String deviceId,
+    required String deviceName,
+    required DeviceType deviceType,
+    String? timeZone,
+    int? allDayMinutes,
+  }) async {
+    final body = await _send(
+      'POST',
+      '/auth/device-link',
+      body: {
+        'token': linkToken,
+        'device': _device(
+          deviceId,
+          deviceName,
+          deviceType,
+          timeZone,
+          allDayMinutes,
+        ),
+      },
+    );
+    return (token: body['token']! as String, code: body['code']! as String);
+  }
+
+  /// Whether the other device has let this one in, asked with the [token]
+  /// from [askToJoin]: the sign-in, or null while it hasn't answered.
+  /// `link_invalid` if it said no or the link is too old.
+  Future<LoginResult?> joinResult() async {
+    final body = await _send('GET', '/auth/device-link');
+    if (body['state'] != 'approved') return null;
+    return (
+      token: token!,
+      device: Device.fromJson((body['device']! as Map).cast()),
+      account: _account(body),
+    );
+  }
+
+  /// This device doesn't want in any more.
+  Future<void> withdrawJoin() => _send('DELETE', '/auth/device-link');
+
+  static Map<String, Object?> _device(
+    String id,
+    String name,
+    DeviceType type,
+    String? timeZone,
+    int? allDayMinutes,
+  ) => {
+    'id': id,
+    'name': name,
+    'type': type.name,
+    'timeZone': ?timeZone,
+    'allDayMinutes': ?allDayMinutes,
+  };
 
   /// Asks the person who runs the server for an invite; the server emails
   /// them. `invite_requests_off` when it isn't set up for that (servers

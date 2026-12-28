@@ -12,7 +12,7 @@ If you change the API, change the fixtures first. Then both test suites tell you
 - Base path: `/api/v1` (`AppInfo.apiBasePath` in shared). Example: `https://<app>.vercel.app/api/v1/health`.
 - JSON in, JSON out. Send `Content-Type: application/json` with bodies. Request bodies are limited to 1 MiB.
 - Times are UTC ISO 8601 strings ending in `Z`, e.g. `2026-10-31T12:00:00.000Z`.
-- **Auth:** every endpoint except `/health`, `/cron/daily`, and `/auth/setup`, `/auth/login`, `/auth/link`, `/auth/invite`, `/auth/invite-request`, `/auth/reset`, `/auth/owner-reset` and `/place/…` needs a device token:
+- **Auth:** every endpoint except `/health`, `/cron/daily`, and `/auth/setup`, `/auth/login`, `/auth/link`, `/auth/invite`, `/auth/invite-request`, `/auth/device-link`, `/auth/reset`, `/auth/owner-reset` and `/place/…` needs a device token:
   `Authorization: Bearer tw_…`
 - **Errors** always look like this, with one of the codes below:
   ```json
@@ -29,13 +29,13 @@ If you change the API, change the fixtures first. Then both test suites tell you
 | 403 | `account_paused` | The owner paused this account. The app keeps its token: syncing works again once resumed |
 | 403 | `account_limit` | The server has as many accounts as it allows |
 | 403 | `owner_only` | `/people/…` by someone who isn't the server's owner |
-| 404 | `link_invalid` | An invite or reset link that was used, cancelled, is too old or never existed |
+| 404 | `link_invalid` | An invite, a reset link or a link for a new device that was used, cancelled, refused, is too old or never existed |
 | 404 | `invite_requests_off` | `/auth/invite-request` when the server has no mail settings |
 | 404 | `not_found` | Unknown endpoint or device; a push plan for a device that isn't an active web device |
 | 404 | `push_not_configured` | Any `/push/…` endpoint when the server has no VAPID keys (see [Web reminders](#web-reminders-push)) |
 | 404 | `assistants_off` | `/assistants…` when the server's connector is off, or not open to this account |
 | 404 | `photos_not_configured` | Any `/photos…` endpoint when the server has no photo storage (see [Photos](#photos)) |
-| 409 | `conflict` | `/auth/setup` when the account already exists; a reset link for a removed account; `/encryption…` when encryption is on, off or not finished already |
+| 409 | `conflict` | `/auth/setup` when the account already exists; a reset link for a removed account; `/auth/device-link` by the device that made the link; `/encryption…` when encryption is on, off or not finished already |
 | 409 | `encryption_key` | The `Taskwise-Key` header isn't the key the account is encrypted with (see [Encryption](#encryption)) |
 | 409 | `quota_full` | `POST /photos` when the account's photos would pass its quota |
 | 409 | `not_uploaded` | `POST /photos/{id}/done` before the photo is in the storage |
@@ -187,6 +187,20 @@ The endpoints:
 - `POST /devices/claim-main` with `{"password": "…"}` makes the calling device the main one. A wrong password gets `403 wrong_password`. Failures count towards the same rate limit as logins.
 
 `lastSeenAt` is updated at most once a minute, by any authenticated request.
+
+### Adding a device
+
+A signed-in device can let another one in without the password (since migration 13). Nothing is signed in before it says yes:
+
+1. The signed-in device makes a link: `POST /devices/links` answers `201 {"id": 1, "token": "tw_…", "expiresAt": "…"}`. The app shows it as a QR code of `<web app>#server=<server>&user=<username>&device=<token>`. It works for 10 minutes, for one device; a device's new link replaces its earlier one.
+2. The new device asks: `POST /auth/device-link` with `{"token": "<from the link>", "device": {…}}` (the same `device` as in a login) answers `{"token": "tw_…", "code": "0427", "expiresAt": "…"}`. This token isn't good for anything yet. The new device shows the `code`.
+3. The signed-in device asks `GET /devices/links/{id}` every 2 seconds: `{"state": "open", "expiresAt": "…"}`, then `{"state": "asking", "code": "0427", "deviceName": "Pixel", "deviceType": "android", "expiresAt": "…"}`. The person compares the two numbers.
+4. `POST /devices/links/{id}/approve` registers the new device and returns it. `DELETE /devices/links/{id}` refuses it, or takes the link back.
+5. The new device asks `GET /auth/device-link` every 2 seconds, with its token as the bearer: `{"state": "waiting"}`, then `{"state": "approved", "device": {…}, "account": {…}}`. From then on the token is its device token. `DELETE /auth/device-link` takes the question back (and signs the device out again if the yes came just before).
+
+- Only the device that made a link sees or answers it. Once someone has asked, there are at least 2 minutes to answer.
+- After a no, or when the link is too old, both sides get `404 link_invalid`. A server from before this answers `POST /devices/links` with `404 not_found`.
+- The server stores only hashes of both tokens. An encrypted account stays locked on the new device until its key is entered there.
 
 ## Sync
 

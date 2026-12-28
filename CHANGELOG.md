@@ -8,6 +8,7 @@ When a version is released, its section becomes the text of the draft GitHub rel
 
 ### Added
 
+- **Add a device without typing your password.** On a device that is signed in, choose **Settings → Sync → Devices → Add a device**. Scan the code with the new device, or open the link there. The first device then asks whether to let it in, and both show the same number, so you know it's yours. The link works once, for 10 minutes. Update the server first.
 - **Ask for an invite.** Someone without an account can ask for one on the sign-in page, with their name and email address. The person who runs the server gets an email and answers it with an invite link. The server needs [two settings](docs/self-hosting.md#let-people-ask-for-an-invite) for this, and doesn't keep the name or the address.
 - **Type the date with the task.** "Math homework tomorrow 5pm" in the quick-add field adds "Math homework", due tomorrow at 5 PM. It works in English and Arabic: today, Friday, next week, in 3 days, 26 December, at 5, 17:30 and more. The date shows under the field before you press Enter. Tap its × to keep the words in the title.
 - **Search finds more.** It also looks in subtasks and tags, and finds Arabic words however they are spelled ("أحمد" and "احمد", "مدرسة" and "مدرسه"), in your tasks and in the Lists tab.

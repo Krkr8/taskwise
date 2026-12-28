@@ -95,7 +95,7 @@ it('migration 12 only adds tables: every table from before keeps its form and ro
   );
   const snapshot = async () => {
     const schema = await db.execute(
-      "SELECT name, sql FROM sqlite_schema WHERE tbl_name NOT LIKE 'oauth_%' ORDER BY name",
+      "SELECT name, sql FROM sqlite_schema WHERE tbl_name NOT LIKE 'oauth_%' AND tbl_name <> 'device_links' ORDER BY name",
     );
     const accounts = await db.execute('SELECT * FROM accounts');
     const records = await db.execute('SELECT * FROM records');

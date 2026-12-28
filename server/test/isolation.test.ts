@@ -38,7 +38,7 @@ async function twoPeople() {
   /** Every row of an account, to check it didn't change. */
   const rowsOf = async (accountId: number) => {
     const out: Record<string, unknown> = {};
-    for (const table of ['devices', 'records', 'push_subscriptions', 'push_items', 'place_links', 'place_items', 'backups', 'photos']) {
+    for (const table of ['devices', 'records', 'push_subscriptions', 'push_items', 'place_links', 'place_items', 'backups', 'photos', 'device_links']) {
       out[table] = (
         await t.db.execute({
           sql: `SELECT * FROM ${table} WHERE account_id = ? ORDER BY 1, 2, 3`,
@@ -130,6 +130,29 @@ describe('accounts are separate', () => {
     expect((await t.plan(token, 'hello', 'owner-phone')).status).toBe(404);
     expect(await t.rowsOf(1)).toEqual(before);
     expect((await request('GET', '/devices', { token: phone })).status).toBe(200);
+  });
+
+  it('a link for a new device adds it to the account that made it, and no other', async () => {
+    const t = await twoPeople();
+    const { friend: token, request } = t;
+    const mine = (await request('POST', '/devices/links', { token: t.owner })).body;
+    const theirs = (await request('POST', '/devices/links', { token })).body;
+    const ask = async (link: string) =>
+      (await request('POST', '/auth/device-link', {
+        body: { token: link, device: { id: 'phone', name: 'Phone', type: 'web' } },
+      })).body.token;
+    await ask(mine.token);
+    const phone = await ask(theirs.token);
+    const before = await t.rowsOf(1);
+    // Both made theirs on a device called "web".
+    expect((await request('GET', `/devices/links/${mine.id}`, { token })).status).toBe(404);
+    expect((await request('POST', `/devices/links/${mine.id}/approve`, { token })).status).toBe(404);
+    await request('DELETE', `/devices/links/${mine.id}`, { token });
+    expect((await request('POST', `/devices/links/${theirs.id}/approve`, { token })).status).toBe(200);
+    await request('DELETE', '/devices/web', { token });
+    expect(await t.rowsOf(1)).toEqual(before);
+    expect(await t.pull(phone)).toEqual([]);
+    expect((await request('GET', '/devices', { token: phone })).body.devices).toHaveLength(2);
   });
 
   it('encryption stays in the account', async () => {
@@ -278,6 +301,7 @@ describe('paused and removed accounts', () => {
     ]);
     const cron = () => t.request('GET', '/cron/daily', { token: cronSecret });
     await cron(); // a backup of both
+    await t.request('POST', '/devices/links', { token: t.friend });
     const before = await t.rowsOf(1);
     await new AccountStore(t.db, () => t.clock.now).remove(t.friendId);
     t.clock.now += removedKeptMs;

@@ -109,6 +109,42 @@ enum LocalDataChoice {
   cancel,
 }
 
+/// This device asked another one to let it in ([SyncController.askToJoin])
+/// and waits for the answer.
+class JoinRequest {
+  JoinRequest._(this._api, this._username, this.code, this._sent);
+
+  /// Signed in with the token that starts working once the answer is yes.
+  final SyncApi _api;
+
+  /// Whose account it is, as the link says.
+  final String _username;
+
+  /// The number the other device shows too.
+  final String code;
+  final _ThisDevice _sent;
+
+  bool _withdrawn = false;
+
+  /// The answer was yes, and this device is signing in with it.
+  bool _signingIn = false;
+
+  /// Stops asking, unless the answer is there already. Best effort: the link
+  /// soon ends by itself.
+  Future<void> withdraw() async {
+    if (_signingIn) return;
+    _withdrawn = true;
+    try {
+      await _api.withdrawJoin();
+    } on SyncApiException {
+      // Offline.
+    }
+  }
+}
+
+/// What this device tells the server about itself when it signs in.
+typedef _ThisDevice = ({String? timeZone, int? allDay});
+
 /// What the UI shows about sync.
 final class SyncState {
   const SyncState({
@@ -298,26 +334,93 @@ class SyncController extends Notifier<SyncState> {
         password: password,
       );
     }
-    final deviceId = ref.read(deviceIdProvider);
-    final timeZone = await ref.read(deviceTimeZoneProvider.future);
-    final allDay = _reportsAllDay
-        ? ref.read(appSettingsProvider).allDayReminderMinutes
-        : null;
+    final sent = await _thisDevice();
     final login = await api.login(
       username: username,
       password: password,
-      deviceId: deviceId,
+      deviceId: ref.read(deviceIdProvider),
       deviceName: deviceName,
       deviceType: ref.read(deviceTypeProvider),
-      timeZone: timeZone,
-      allDayMinutes: allDay,
+      timeZone: sent.timeZone,
+      allDayMinutes: sent.allDay,
     );
+    return _signedIn(api, login, username, sent, onOtherAccountData);
+  }
+
+  /// Asks the device that made [link] to let this one in (docs/sync-api.md,
+  /// "Adding a device"). Call [finishJoin] until it has answered.
+  Future<JoinRequest> askToJoin(
+    AccountLink link, {
+    required String deviceName,
+  }) async {
+    final api = SyncApi(
+      baseUrl: link.server,
+      client: ref.read(syncHttpClientProvider),
+    );
+    final sent = await _thisDevice();
+    final asked = await api.askToJoin(
+      linkToken: link.token,
+      deviceId: ref.read(deviceIdProvider),
+      deviceName: deviceName,
+      deviceType: ref.read(deviceTypeProvider),
+      timeZone: sent.timeZone,
+      allDayMinutes: sent.allDay,
+    );
+    return JoinRequest._(
+      api.withToken(asked.token),
+      link.username!,
+      asked.code,
+      sent,
+    );
+  }
+
+  /// Signs in if the other device said yes. Null while it hasn't answered;
+  /// otherwise like [signIn]. Throws `link_invalid` if it said no.
+  Future<bool?> finishJoin(
+    JoinRequest request, {
+    required Future<LocalDataChoice> Function() onOtherAccountData,
+  }) async {
+    final login = await request._api.joinResult();
+    if (request._withdrawn) return false;
+    if (login == null) return null;
+    request._signingIn = true;
+    try {
+      return await _signedIn(
+        request._api,
+        login,
+        request._username,
+        request._sent,
+        onOtherAccountData,
+      );
+    } finally {
+      request._signingIn = false;
+    }
+  }
+
+  Future<_ThisDevice> _thisDevice() async => (
+    timeZone: await ref.read(deviceTimeZoneProvider.future),
+    allDay: _reportsAllDay
+        ? ref.read(appSettingsProvider).allDayReminderMinutes
+        : null,
+  );
+
+  /// The rest of signing in, once the server has let this device in as
+  /// [username].
+  Future<bool> _signedIn(
+    SyncApi api,
+    LoginResult login,
+    String username,
+    _ThisDevice sent,
+    Future<LocalDataChoice> Function() onOtherAccountData,
+  ) async {
+    final deviceId = ref.read(deviceIdProvider);
     final url = api.baseUri.toString();
     final name = login.account?.username ?? username.trim();
     final db = ref.read(databaseProvider);
     final settings = ref.read(settingsRepositoryProvider);
-    // By the name the person typed: if the server could say they're someone
-    // else, it could have their tasks uploaded without encryption.
+    // By the name the person typed, or their other device put in the link:
+    // if the server could say they're someone else, it could have their
+    // tasks uploaded without encryption.
     final owner = SettingsRepository.syncDataOwnerOf(url, username);
     final before = await settings.getSyncDataOwner();
     var remove = false;
@@ -339,8 +442,8 @@ class SyncController extends Notifier<SyncState> {
     _stop();
     // A sync still running would write the old account's records after this.
     await _running;
-    _timeZoneSent = timeZone;
-    _allDaySent = allDay;
+    _timeZoneSent = sent.timeZone;
+    _allDaySent = sent.allDay;
     // The old account's token goes first and the new one comes last, so if
     // the app is closed in between, no tasks go to the wrong account.
     final tokens = ref.read(tokenStoreProvider);
@@ -452,6 +555,35 @@ class SyncController extends Notifier<SyncState> {
     final engine = _requireEngine();
     await engine.api.revokeDevice(id);
     await engine.refreshDevices();
+  }
+
+  /// Makes a link for a new device (see [askToJoin] for the other side).
+  Future<NewDeviceLink> createDeviceLink() =>
+      _requireEngine().api.createDeviceLink();
+
+  Future<DeviceLinkStatus> deviceLinkStatus(int id) =>
+      _requireEngine().api.deviceLinkStatus(id);
+
+  /// Lets in the device that asks with the link.
+  Future<Device> approveDeviceLink(int id) async {
+    final engine = _requireEngine();
+    final device = await engine.api.approveDeviceLink(id);
+    try {
+      await engine.refreshDevices();
+    } on SyncApiException {
+      // It's in; the next sync lists it.
+    }
+    return device;
+  }
+
+  /// Refuses the device that asks, or takes the link back. Best effort: the
+  /// link ends by itself, and nobody gets in without a yes.
+  Future<void> cancelDeviceLink(int id) async {
+    try {
+      await _engine?.api.cancelDeviceLink(id);
+    } on SyncApiException {
+      // Offline.
+    }
   }
 
   /// Hands the main role to another device (from the main device).

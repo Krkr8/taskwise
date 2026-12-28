@@ -11,6 +11,7 @@ import { connectorRoutes } from './mcp/routes.js';
 import { assistantRoutes } from './routes/assistants.js';
 import { authRoutes } from './routes/auth.js';
 import { cronRoutes } from './routes/cron.js';
+import { askDeviceLinkRoutes, deviceLinkRoutes } from './routes/deviceLinks.js';
 import { deviceRoutes } from './routes/devices.js';
 import { encryptionRoutes } from './routes/encryption.js';
 import { healthRoutes } from './routes/health.js';
@@ -58,10 +59,12 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     .route('/', authRoutes(deps))
     .route('/', linkRoutes(deps))
     .route('/', inviteRequestRoutes(deps))
+    .route('/', askDeviceLinkRoutes(deps))
     .route('/', cronRoutes(deps))
     .route('/', placeCallRoutes(deps))
     .route('/', pushActionRoutes(deps))
     .use(requireDevice(deps))
+    .route('/', deviceLinkRoutes(deps))
     .route('/', deviceRoutes(deps))
     .route('/', passwordRoutes(deps))
     .route('/', peopleRoutes(deps))

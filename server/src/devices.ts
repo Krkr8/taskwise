@@ -31,6 +31,15 @@ export interface DeviceRow {
   readonly allDayMinutes: number | null;
 }
 
+/** What a device says about itself when it signs in. */
+export interface NewDevice {
+  id: string;
+  name: string;
+  type: DeviceType;
+  timeZone?: string;
+  allDayMinutes?: number;
+}
+
 /** JSON shape of a device; matches `Device.toJson` in shared. */
 export interface DeviceJson {
   id: string;
@@ -205,20 +214,12 @@ export class DeviceStore {
 
   /**
    * Registers a device, or gives an existing device id a new token (which
-   * also un-revokes it: the user has just logged in with the password).
+   * also un-revokes it: the user has just logged in with the password, or
+   * said yes on another device).
    * Without a [timeZone] or [allDayMinutes] (apps before 1.4.0) the stored
    * one is kept.
    */
-  async register(
-    device: {
-      id: string;
-      name: string;
-      type: DeviceType;
-      timeZone?: string;
-      allDayMinutes?: number;
-    },
-    tokenHash: string,
-  ): Promise<DeviceRow> {
+  async register(device: NewDevice, tokenHash: string): Promise<DeviceRow> {
     const now = this.now();
     await this.db.execute({
       sql: `INSERT INTO devices
@@ -294,7 +295,7 @@ export class DeviceStore {
   /**
    * Revokes the device's token. Returns false if the id is unknown. If it
    * was the main device, the most recently seen other device takes over.
-   * Its push subscriptions, unsent push items and place links go with it.
+   * Its push subscriptions, unsent push items and links go with it.
    */
   async revoke(id: string): Promise<boolean> {
     const now = this.now();
@@ -331,6 +332,10 @@ export class DeviceStore {
         },
         {
           sql: 'DELETE FROM place_items WHERE account_id = ? AND device_id = ?',
+          args: [this.accountId, id],
+        },
+        {
+          sql: 'DELETE FROM device_links WHERE account_id = ? AND made_by = ?',
           args: [this.accountId, id],
         },
       ],

@@ -19,6 +19,15 @@ class FakeSyncServer {
 
   String setupSecret = 'the setup secret';
 
+  /// The link that adds a device (M28), if there is one: its `id`, `token`
+  /// and `madeBy`; once someone asks also `asked` (their token) and
+  /// `device`; then `approved`.
+  Map<String, Object?>? deviceLink;
+  int _deviceLinkCount = 0;
+
+  /// True: a server from before M28.
+  bool deviceLinksMissing = false;
+
   /// Invite and reset links that still work: token -> kind.
   final links = <String, String>{};
 
@@ -200,20 +209,7 @@ class FakeSyncServer {
       }
       final device = (body['device']! as Map).cast<String, Object?>();
       final token = 'tw_${_tokenCount++}';
-      tokens.removeWhere((_, id) => id == device['id']);
-      tokens[token] = device['id']! as String;
-      final hasMain = devices.values.any(
-        (d) => d['main'] == true && d['deleted'] != true,
-      );
-      final existing = devices[device['id']];
-      devices[device['id']! as String] = {
-        ...device,
-        'main': (existing?['main'] ?? false) == true || !hasMain,
-        'lastSeenAt': '2026-11-02T10:00:00.000Z',
-        'updatedAt': '2026-11-02T10:00:00.000Z',
-        'deleted': false,
-        'updatedByDevice': null,
-      };
+      _register(device, token);
       return _json({
         'token': token,
         'device': devices[device['id']],
@@ -226,6 +222,9 @@ class FakeSyncServer {
     }
 
     final auth = request.headers['authorization']?.replaceFirst('Bearer ', '');
+    if (path == '/auth/device-link' && !deviceLinksMissing) {
+      return _askDeviceLink(request.method, body, auth);
+    }
     final deviceId = tokens[auth];
     if (deviceId == null || devices[deviceId]?['deleted'] == true) {
       return _error(401, 'unauthorized');
@@ -397,6 +396,10 @@ class FakeSyncServer {
     }
     if (path == '/devices') return _json({'devices': devices.values.toList()});
     final me = devices[deviceId]!;
+    if (path.startsWith('/devices/links')) {
+      if (deviceLinksMissing) return _error(404, 'not_found');
+      return _deviceLinks(request.method, path, deviceId);
+    }
     if (path == '/devices/claim-main') {
       if (body!['password'] != password) return _error(403, 'wrong_password');
       for (final d in devices.values) {
@@ -535,6 +538,121 @@ class FakeSyncServer {
     return bytes == null
         ? http.Response('<Error>NoSuchKey</Error>', 404)
         : http.Response.bytes(bytes, 200);
+  }
+
+  void _register(Map<String, Object?> device, String token) {
+    tokens.removeWhere((_, id) => id == device['id']);
+    tokens[token] = device['id']! as String;
+    final hasMain = devices.values.any(
+      (d) => d['main'] == true && d['deleted'] != true,
+    );
+    final existing = devices[device['id']];
+    devices[device['id']! as String] = {
+      ...device,
+      'main': (existing?['main'] ?? false) == true || !hasMain,
+      'lastSeenAt': '2026-11-02T10:00:00.000Z',
+      'updatedAt': '2026-11-02T10:00:00.000Z',
+      'deleted': false,
+      'updatedByDevice': null,
+    };
+  }
+
+  static const _soon = '2026-11-02T10:10:00.000Z';
+
+  /// Another device opens the link made here; the number it shows is 0427.
+  void askWithDeviceLink({String name = 'Pixel', String type = 'android'}) {
+    deviceLink!.addAll({
+      'asked': 'tw_waiting_0123456789',
+      'device': <String, Object?>{'id': 'new-one', 'name': name, 'type': type},
+    });
+  }
+
+  /// The device that made the link says yes.
+  void approveDeviceLink() {
+    final link = deviceLink!;
+    _register(
+      (link['device']! as Map).cast<String, Object?>(),
+      link['asked']! as String,
+    );
+    link['approved'] = true;
+  }
+
+  /// `/auth/device-link`: the new device's side.
+  http.Response _askDeviceLink(
+    String method,
+    Map<String, Object?>? body,
+    String? auth,
+  ) {
+    final link = deviceLink;
+    if (method == 'POST') {
+      final device = (body!['device']! as Map).cast<String, Object?>();
+      if (link == null ||
+          link['token'] != body['token'] ||
+          link['asked'] != null) {
+        return _error(404, 'link_invalid');
+      }
+      if (link['madeBy'] == device['id']) return _error(409, 'conflict');
+      link.addAll({'asked': 'tw_waiting_0123456789', 'device': device});
+      return _json({
+        'token': link['asked'],
+        'code': '0427',
+        'expiresAt': _soon,
+      });
+    }
+    if (method == 'DELETE') {
+      if (link?['asked'] == auth) deviceLink = null;
+      return _json({});
+    }
+    if (link == null || link['asked'] != auth) {
+      return _error(404, 'link_invalid');
+    }
+    if (link['approved'] != true) return _json({'state': 'waiting'});
+    return _json({
+      'state': 'approved',
+      'device': devices[(link['device']! as Map)['id']],
+      'account': _account,
+    });
+  }
+
+  /// `/devices/links`: the side of the device that is signed in.
+  http.Response _deviceLinks(String method, String path, String deviceId) {
+    if (path == '/devices/links') {
+      final made = deviceLink = {
+        'id': ++_deviceLinkCount,
+        'token': 'tw_device_link_0123456789_$_deviceLinkCount',
+        'madeBy': deviceId,
+      };
+      return _json({...made, 'expiresAt': _soon}, 201);
+    }
+    final parts = path.split('/');
+    final link = deviceLink;
+    if (link == null ||
+        '${link['id']}' != parts[3] ||
+        link['madeBy'] != deviceId) {
+      return method == 'DELETE' ? _json({}) : _error(404, 'link_invalid');
+    }
+    if (method == 'DELETE') {
+      if (link['approved'] != true) deviceLink = null;
+      return _json({});
+    }
+    final device = link['device'] as Map<String, Object?>?;
+    if (method == 'POST') {
+      if (device == null) return _error(404, 'link_invalid');
+      approveDeviceLink();
+      return _json(devices[device['id']]!);
+    }
+    return _json({
+      'state': switch (device) {
+        null => 'open',
+        _ => link['approved'] == true ? 'approved' : 'asking',
+      },
+      'expiresAt': _soon,
+      if (device != null) ...{
+        'code': '0427',
+        'deviceName': device['name'],
+        'deviceType': device['type'],
+      },
+    });
   }
 
   /// The endpoints of people who aren't signed in.
