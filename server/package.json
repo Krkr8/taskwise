@@ -18,11 +18,11 @@
     "nightly": "tsx scripts/nightly.ts"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.13",
+    "@hono/node-server": "2.2.0",
     "@libsql/client": "0.18.0",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@node-rs/argon2": "2.2.2",
-    "@vercel/queue": "0.11.0",
+    "@vercel/queue": "0.12.1",
     "aws4fetch": "1.0.20",
     "hono": "4.13.28",
     "web-push": "4.0.0",
@@ -31,9 +31,9 @@
   "devDependencies": {
     "@types/node": "24.19.2",
     "@types/web-push": "3.6.4",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "@vercel/cli-config": {
